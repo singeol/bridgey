@@ -1,0 +1,163 @@
+import AppKit
+import BridgeyShareCore
+import UniformTypeIdentifiers
+
+struct ExtractedShareItem {
+    let payload: ShareItemPayload
+    /// A readable copy or original, used if Bridgey asks for the bytes.
+    let localFileURL: URL?
+    /// The extension made `localFileURL` and must delete it.
+    let ownsTemporaryFile: Bool
+}
+
+enum ShareItemExtractor {
+    private static let stageRoot = FileManager.default.temporaryDirectory
+        .appendingPathComponent("bridgey-ext-stage", isDirectory: true)
+
+    static func extract(from inputItems: [Any]) async -> [ExtractedShareItem] {
+        var result: [ExtractedShareItem] = []
+        var seen = Set<String>()
+        for case let extensionItem as NSExtensionItem in inputItems {
+            var produced = false
+            for provider in extensionItem.attachments ?? [] {
+                guard let item = await extract(provider) else { continue }
+                produced = true
+                let key = item.payload.path ?? item.payload.url ?? item.payload.text ?? UUID().uuidString
+                if result.count >= ShareIPC.maxItemsPerShare || (!item.ownsTemporaryFile && !seen.insert(key).inserted) {
+                    cleanup([item])
+                } else {
+                    result.append(item)
+                }
+            }
+            if !produced,
+               let text = extensionItem.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+               !text.isEmpty, result.count < ShareIPC.maxItemsPerShare {
+                result.append(textItem(text))
+            }
+        }
+        return result
+    }
+
+    static func cleanup(_ items: [ExtractedShareItem]) {
+        for item in items where item.ownsTemporaryFile {
+            if let url = item.localFileURL { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        }
+    }
+
+    private static func extract(_ provider: NSItemProvider) async -> ExtractedShareItem? {
+        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            if let url = await loadURL(provider, .fileURL), let item = fileItem(url) { return item }
+        }
+        if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+           let url = await loadURL(provider, .url), !url.isFileURL,
+           let valid = SharePathClassifier.validatedWebURL(url.absoluteString) {
+            return ExtractedShareItem(payload: ShareItemPayload(kind: .webURL, url: valid), localFileURL: nil, ownsTemporaryFile: false)
+        }
+        for type in [UTType.image, .movie, .pdf, .data] where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+            if let item = await copyRepresentation(provider, type) { return item }
+        }
+        if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+           let loaded = await loadItem(provider, .plainText) {
+            let text = (loaded as? String) ?? (loaded as? Data).flatMap { String(data: $0, encoding: .utf8) }
+            if let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { return textItem(text) }
+        }
+        return nil
+    }
+
+    private static func textItem(_ text: String) -> ExtractedShareItem {
+        if let link = SharePathClassifier.validatedWebURL(text) {
+            return ExtractedShareItem(payload: ShareItemPayload(kind: .webURL, url: link), localFileURL: nil, ownsTemporaryFile: false)
+        }
+        return ExtractedShareItem(payload: ShareItemPayload(kind: .text, text: text), localFileURL: nil, ownsTemporaryFile: false)
+    }
+
+    private static func fileItem(_ url: URL) -> ExtractedShareItem? {
+        guard url.isFileURL else { return nil }
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        if values?.isDirectory == true {
+            return ExtractedShareItem(
+                payload: ShareItemPayload(kind: .folder, path: url.path, displayName: url.lastPathComponent),
+                localFileURL: nil, ownsTemporaryFile: false
+            )
+        }
+        let size = Int64(values?.fileSize ?? 0)
+        let kind: ShareItemKind = SharePathClassifier.shouldStreamFile(at: url) ? .streamedFile : .file
+        return ExtractedShareItem(
+            payload: ShareItemPayload(kind: kind, path: url.path, displayName: url.lastPathComponent, size: size),
+            localFileURL: url, ownsTemporaryFile: false
+        )
+    }
+
+    private static func loadItem(_ provider: NSItemProvider, _ type: UTType) async -> Any? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Any?, Never>) in
+            provider.loadItem(forTypeIdentifier: type.identifier, options: nil) { item, _ in
+                continuation.resume(returning: item)
+            }
+        }
+    }
+
+    private static func loadURL(_ provider: NSItemProvider, _ type: UTType) async -> URL? {
+        guard let item = await loadItem(provider, type) else { return nil }
+        if let url = item as? URL { return url }
+        if let data = item as? Data { return URL(dataRepresentation: data, relativeTo: nil) }
+        if let text = item as? String { return URL(string: text) }
+        return nil
+    }
+
+    private static func copyRepresentation(_ provider: NSItemProvider, _ type: UTType) async -> ExtractedShareItem? {
+        let suggested = provider.suggestedName
+        let stage = stageRoot
+        let copied: URL? = await withCheckedContinuation { (continuation: CheckedContinuation<URL?, Never>) in
+            provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in
+                guard let url else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                // The system deletes `url` when this closure returns, so copy it now.
+                var name = suggested ?? url.lastPathComponent
+                if (name as NSString).pathExtension.isEmpty, !url.pathExtension.isEmpty {
+                    name += "." + url.pathExtension
+                }
+                let directory = stage.appendingPathComponent(UUID().uuidString.lowercased(), isDirectory: true)
+                let destination = directory.appendingPathComponent(SharePathClassifier.sanitizeFileName(name))
+                do {
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: url, to: destination)
+                    continuation.resume(returning: destination)
+                } catch {
+                    try? FileManager.default.removeItem(at: directory)
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
+        guard let copied else { return nil }
+        let size = (try? copied.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init) ?? 0
+        return ExtractedShareItem(
+            payload: ShareItemPayload(kind: .streamedFile, path: copied.path, displayName: copied.lastPathComponent, size: size),
+            localFileURL: copied, ownsTemporaryFile: true
+        )
+    }
+}
+
+extension Array where Element == ExtractedShareItem {
+    var summaryTitle: String {
+        guard count == 1, let payload = first?.payload else { return "\(count) items" }
+        switch payload.kind {
+        case .file, .folder, .streamedFile: return payload.displayName ?? "File"
+        case .webURL: return URL(string: payload.url ?? "")?.host ?? "Link"
+        case .text: return String((payload.text ?? "").prefix(60))
+        }
+    }
+
+    var summarySymbol: String {
+        guard count == 1, let kind = first?.payload.kind else { return "square.stack.3d.up" }
+        switch kind {
+        case .file, .streamedFile: return "doc"
+        case .folder: return "folder"
+        case .webURL: return "link"
+        case .text: return "text.alignleft"
+        }
+    }
+
+    func contains(_ kinds: ShareItemKind...) -> Bool { contains { kinds.contains($0.payload.kind) } }
+}

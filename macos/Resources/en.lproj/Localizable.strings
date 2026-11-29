@@ -6,3 +6,6 @@
 "drop.detail" = "This window stays open while you switch to Finder.";
 "drop.ready" = "Drop one file anywhere in this area";
 "drop.unavailable" = "Connect an Android device and enable File transfer first.";
+"sharing.settings.title" = "Sharing extension";
+"sharing.settings.note" = "Enable Bridgey in macOS Sharing settings to send files, links, and text directly from Finder and other apps.";
+"sharing.settings.open" = "Open Sharing Settings";
