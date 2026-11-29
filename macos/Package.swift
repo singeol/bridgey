@@ -4,11 +4,15 @@ import PackageDescription
 let package = Package(
     name: "BridgeyMac",
     platforms: [.macOS(.v13)],
-    products: [.executable(name: "BridgeyMac", targets: ["BridgeyMac"])],
+    products: [
+        .executable(name: "BridgeyMac", targets: ["BridgeyMac"]),
+        .executable(name: "BridgeyShareExtension", targets: ["BridgeyShareExtension"]),
+    ],
     targets: [
-        .executableTarget(name: "BridgeyMac"),
-        .testTarget(name: "BridgeyMacTests", dependencies: ["BridgeyMac"]),
+        .target(name: "BridgeyShareCore"),
+        .executableTarget(name: "BridgeyMac", dependencies: ["BridgeyShareCore"]),
+        .executableTarget(name: "BridgeyShareExtension", dependencies: ["BridgeyShareCore"]),
+        .testTarget(name: "BridgeyMacTests", dependencies: ["BridgeyMac", "BridgeyShareCore"]),
     ],
     swiftLanguageVersions: [.v5]
 )
-

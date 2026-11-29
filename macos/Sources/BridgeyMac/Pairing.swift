@@ -1,4 +1,5 @@
 import AppKit
+import BridgeyShareCore
 import Combine
 import CryptoKit
 import Foundation
@@ -231,6 +232,12 @@ final class PairingCoordinator: ObservableObject {
     private var lastSentBattery: LocalBatteryStatus?
     private let diagnostics = BridgeyDiagnostics()
     private let notificationHistoryStore: NotificationHistoryStore
+    private var shareIPCServer: ShareIPCServer?
+    private var shareDrainCancellable: AnyCancellable?
+    private var queuedShareFiles: [URL] = []
+    private var shareTempFiles: Set<URL> = []
+    private var pendingShares: [PendingShareEntry<ResolvedShareRequest>] = []
+    private var pendingShareExpiryWorkItem: DispatchWorkItem?
 
     init(deviceID: String, deviceName: String, settings: BridgeySettings) {
         self.deviceID = deviceID
@@ -271,6 +278,24 @@ final class PairingCoordinator: ObservableObject {
         UNUserNotificationCenter.current().delegate = notificationPresenter
         refreshNotificationAuthorization()
         startListener()
+        let shareServer = ShareIPCServer(
+            statusProvider: { [weak self] in
+                self?.shareStatusSnapshot() ?? ShareStatusResponse(devices: [], selectedDeviceID: nil)
+            },
+            shareHandler: { [weak self] request in
+                guard let self else {
+                    request.cleanupTempFiles()
+                    return ShareSubmitResponse(status: .rejected, message: "Bridgey is not ready")
+                }
+                return self.handleIncomingShare(request)
+            }
+        )
+        shareServer.start()
+        shareIPCServer = shareServer
+        shareDrainCancellable = $fileTransferActive.sink { [weak self] active in
+            guard !active else { return }
+            DispatchQueue.main.async { self?.startNextSharedFile() }
+        }
         quickActions.available = { [weak self] in self?.isFeatureAvailable($0) == true }
         quickActions.send = { [weak self] in self?.sendQuickPayload(kind: $0, payload: $1) == true }
         mediaController.allowed = { [weak self] in
@@ -478,6 +503,7 @@ final class PairingCoordinator: ObservableObject {
     func forget(deviceID: String) {
         trustRegistry.remove(deviceID: deviceID)
         trustedDeviceIDs.remove(deviceID)
+        dropPendingShares { $0.targetDeviceID == deviceID }
         settings.removeDevice(deviceID)
         if case let .connected(connectedID, _) = state, connectedID == deviceID { dismiss() }
         NSLog("PAIRING revoked peerId=%@", String(deviceID.prefix(8)))
@@ -1039,6 +1065,7 @@ final class PairingCoordinator: ObservableObject {
     func clearTransferHistory() {
         let inactiveIDs = fileTransfers.values.filter { !$0.active }.map(\.id)
         inactiveIDs.forEach { outgoingFileSources.removeValue(forKey: $0) }
+        if queuedShareFiles.isEmpty { removeSharedTempFiles() }
         fileTransfers = fileTransfers.filter { $0.value.active }
         fileTransferActive = fileTransfers.values.contains(where: { $0.active })
     }
@@ -1060,6 +1087,199 @@ final class PairingCoordinator: ObservableObject {
     private func beginFileTransferUI() {
         fileTransferActive = true
         showFileTransferWindow()
+    }
+
+    // MARK: - Share extension
+
+    private func connectedDeviceID() -> String? {
+        if case let .connected(id, _) = state { return id }
+        return nil
+    }
+
+    private func shareStatusSnapshot() -> ShareStatusResponse {
+        var devices: [ShareDeviceSnapshot] = []
+        let connectedID = connectedDeviceID()
+        if case let .connected(id, name) = state {
+            devices.append(ShareDeviceSnapshot(
+                id: id, name: name, connected: true, selected: true,
+                filesAvailable: isFeatureAvailable(.files),
+                foldersAvailable: false,
+                linksAvailable: isFeatureAvailable(.links),
+                clipboardAvailable: isFeatureAvailable(.clipboard)
+            ))
+        }
+        for trusted in trustedDevices where trusted.id != connectedID {
+            devices.append(ShareDeviceSnapshot(
+                id: trusted.id, name: trusted.name, connected: false, selected: false,
+                filesAvailable: settings.isEnabled(.files, for: trusted.id),
+                foldersAvailable: false,
+                linksAvailable: settings.isEnabled(.links, for: trusted.id),
+                clipboardAvailable: settings.isEnabled(.clipboard, for: trusted.id)
+            ))
+        }
+        return ShareStatusResponse(devices: devices, selectedDeviceID: connectedID)
+    }
+
+    private func handleIncomingShare(_ request: ResolvedShareRequest) -> ShareSubmitResponse {
+        prunePendingShares()
+        guard !trustedDevices.isEmpty || connectedDeviceID() != nil else {
+            request.cleanupTempFiles()
+            return ShareSubmitResponse(status: .rejected, message: "Pair an Android device in Bridgey first")
+        }
+        let ready = connectedDeviceID() != nil && remoteFeatureStateReceived
+        if let target = request.targetDeviceID {
+            if ready, connectedDeviceID() == target { return dispatchShare(request) }
+            guard let name = trustedDevices.first(where: { $0.id == target })?.name else {
+                request.cleanupTempFiles()
+                return ShareSubmitResponse(status: .rejected, message: "Selected device is no longer paired")
+            }
+            enqueuePendingShare(request)
+            return ShareSubmitResponse(status: .queuedWaitingForConnection, message: "Waiting for \(name) to connect…")
+        }
+        if ready { return dispatchShare(request) }
+        enqueuePendingShare(request)
+        return ShareSubmitResponse(status: .queuedWaitingForConnection, message: "Waiting for Android device to connect…")
+    }
+
+    private func enqueuePendingShare(_ request: ResolvedShareRequest) {
+        pendingShares.append(PendingShareEntry(targetDeviceID: request.targetDeviceID, payload: request))
+        let trimmed = trimPendingShares(queue: pendingShares)
+        pendingShares = trimmed.kept
+        trimmed.evicted.forEach { $0.payload.cleanupTempFiles() }
+        schedulePendingShareExpiry()
+    }
+
+    private func prunePendingShares() {
+        let parts = partitionExpiredPendingShares(queue: pendingShares)
+        guard !parts.expired.isEmpty else { return }
+        pendingShares = parts.active
+        parts.expired.forEach { $0.payload.cleanupTempFiles() }
+    }
+
+    private func dropPendingShares(where matches: (PendingShareEntry<ResolvedShareRequest>) -> Bool) {
+        let dropped = pendingShares.filter(matches)
+        pendingShares.removeAll(where: matches)
+        dropped.forEach { $0.payload.cleanupTempFiles() }
+        schedulePendingShareExpiry()
+    }
+
+    private func schedulePendingShareExpiry() {
+        pendingShareExpiryWorkItem?.cancel()
+        pendingShareExpiryWorkItem = nil
+        guard !pendingShares.isEmpty else { return }
+        let work = DispatchWorkItem { [weak self] in
+            self?.prunePendingShares()
+            self?.schedulePendingShareExpiry()
+        }
+        pendingShareExpiryWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
+    }
+
+    private func flushPendingSharesIfPossible() {
+        prunePendingShares()
+        guard let id = connectedDeviceID(), remoteFeatureStateReceived else { return }
+        let devices = [PendingShareDevice(id: id, name: "", ready: true)]
+        let matches = matchingPendingShares(queue: pendingShares, connections: devices, selectedDeviceID: id)
+        if !matches.isEmpty {
+            let ids = Set(matches.map(\.entry.id))
+            pendingShares.removeAll { ids.contains($0.id) }
+            for match in matches { _ = dispatchShare(match.entry.payload) }
+            schedulePendingShareExpiry()
+        }
+        startNextSharedFile()
+    }
+
+    private func dispatchShare(_ request: ResolvedShareRequest) -> ShareSubmitResponse {
+        let peerName: String
+        if case let .connected(_, name) = state { peerName = name } else { peerName = "Android" }
+        var done: [String] = []
+        var failed: [String] = []
+
+        if !request.fileURLs.isEmpty {
+            let files = request.fileURLs.filter {
+                (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+            }
+            cleanupShareTempFiles(request.tempFileURLs.subtracting(files))
+            if files.isEmpty {
+                failed.append("Folders can’t be sent yet. Share files instead.")
+            } else if !isFeatureAvailable(.files) {
+                cleanupShareTempFiles(request.tempFileURLs)
+                failed.append("File transfer is turned off on one of your devices")
+            } else {
+                shareTempFiles.formUnion(request.tempFileURLs.intersection(files))
+                queuedShareFiles.append(contentsOf: files)
+                startNextSharedFile()
+                done.append("Sending to \(peerName)")
+            }
+        }
+
+        if !request.webURLs.isEmpty {
+            if request.webURLs.count == 1, isFeatureAvailable(.links) {
+                quickActions.sendLink(request.webURLs[0])
+                done.append("Link sent to \(peerName)")
+            } else if isFeatureAvailable(.clipboard), sendSharedClipboardText(request.webURLs.joined(separator: "\n")) {
+                done.append("Link copied to \(peerName)")
+            } else {
+                failed.append("Web links and clipboard are turned off for \(peerName)")
+            }
+        }
+
+        if !request.texts.isEmpty {
+            let combined = request.texts.joined(separator: "\n\n")
+            if clipboardTextFits(combined), isFeatureAvailable(.clipboard), sendSharedClipboardText(combined) {
+                done.append("Text sent to \(peerName)")
+            } else if combined.utf8.count <= ShareIPC.maxLargeTextFileBytes, isFeatureAvailable(.files),
+                      let url = stageSharedText(combined) {
+                shareTempFiles.insert(url)
+                queuedShareFiles.append(url)
+                startNextSharedFile()
+                done.append("Sending text file to \(peerName)")
+            } else {
+                failed.append("Clipboard is turned off or text is too large")
+            }
+        }
+
+        if done.isEmpty {
+            return ShareSubmitResponse(status: .rejected, message: failed.first ?? "Nothing to share")
+        }
+        return ShareSubmitResponse(status: .accepted, message: done.joined(separator: " · "))
+    }
+
+    /// Sends shared files one after another; each starts when the previous transfer ends.
+    private func startNextSharedFile() {
+        guard !fileTransferActive, session != nil, case .connected = state, isFeatureAvailable(.files),
+              !queuedShareFiles.isEmpty else { return }
+        prepareFile(queuedShareFiles.removeFirst())
+    }
+
+    private func sendSharedClipboardText(_ text: String) -> Bool {
+        guard clipboardTextFits(text), let current = session, case .connected = state,
+              let key = current.pairingKey, let sealed = try? encrypt(Data(text.utf8), key: key) else { return false }
+        current.send(PairingMessage(
+            kind: "clipboard.update",
+            sessionId: current.id,
+            messageId: UUID().uuidString.lowercased(),
+            nonce: sealed.nonce,
+            ciphertext: sealed.ciphertext
+        ))
+        return true
+    }
+
+    private func stageSharedText(_ text: String) -> URL? {
+        let directory = shareIncomingStagingRoot.appendingPathComponent(UUID().uuidString.lowercased(), isDirectory: true)
+        let url = directory.appendingPathComponent("Shared text.txt")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    private func removeSharedTempFiles() {
+        cleanupShareTempFiles(shareTempFiles)
+        shareTempFiles.removeAll()
     }
 
     private func startListener() {
@@ -1265,6 +1485,7 @@ final class PairingCoordinator: ObservableObject {
                     androidRinging = false
                 }
                 flushPendingCallIfPossible()
+                flushPendingSharesIfPossible()
                 publishLocalBattery(force: true)
             case "ping.request":
                 try receivePing(message, in: current)
@@ -1529,7 +1750,9 @@ final class PairingCoordinator: ObservableObject {
             case "files.complete.ack":
                 guard let transferID = message.transferId,
                       let transfer = outgoingFiles.removeValue(forKey: transferID) else { return }
-                outgoingFileSources.removeValue(forKey: transferID)
+                if let source = outgoingFileSources.removeValue(forKey: transferID), shareTempFiles.remove(source) != nil {
+                    cleanupShareTempFiles([source])
+                }
                 fileTransferStatus = "\(transfer.displayName) saved on Android"
                 updateFileTransfer(id: transferID, name: transfer.displayName, status: fileTransferStatus!, active: false)
                 fileTransferActive = fileTransfers.values.contains(where: { $0.active })

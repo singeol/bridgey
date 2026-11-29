@@ -49,7 +49,7 @@ jobs:
         run: |
           sh -n build-app.sh package-release.sh
           python3 -m py_compile create-icns.py
-          plutil -lint Resources/Info.plist
+          plutil -lint Resources/Info.plist Resources/Bridgey.entitlements Resources/ShareExtension/Info.plist Resources/ShareExtension/BridgeyShareExtension.entitlements
         working-directory: macos
       - run: ./build-app.sh
         working-directory: macos

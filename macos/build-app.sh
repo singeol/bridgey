@@ -43,13 +43,27 @@ if xcrun --find actool >/dev/null 2>&1; then
 else
   echo "warning: actool is unavailable; keeping the compatible Bridgey.icns icon only" >&2
 fi
+APPEX_PATH="$APP_PATH/Contents/PlugIns/BridgeyShareExtension.appex"
+rm -rf "$APP_PATH/Contents/PlugIns"
+mkdir -p "$APPEX_PATH/Contents/MacOS" "$APPEX_PATH/Contents/Resources"
+cp ".build/$CONFIGURATION/BridgeyShareExtension" "$APPEX_PATH/Contents/MacOS/BridgeyShareExtension"
+cp "Resources/ShareExtension/Info.plist" "$APPEX_PATH/Contents/Info.plist"
+cp "$APP_PATH/Contents/Resources/Bridgey.icns" "$APPEX_PATH/Contents/Resources/Bridgey.icns"
+
+# Sign the extension first, then the app. Never use --deep: it would replace the
+# extension's sandbox entitlements with the app's.
 if [ -n "${MACOS_SIGNING_IDENTITY:-}" ]; then
-  codesign --force --deep --options runtime --timestamp --entitlements Resources/Bridgey.entitlements --sign "$MACOS_SIGNING_IDENTITY" "$APP_PATH"
+  codesign --force --options runtime --timestamp --entitlements Resources/ShareExtension/BridgeyShareExtension.entitlements --sign "$MACOS_SIGNING_IDENTITY" "$APPEX_PATH"
+  codesign --force --options runtime --timestamp --entitlements Resources/Bridgey.entitlements --sign "$MACOS_SIGNING_IDENTITY" "$APP_PATH"
 else
   # Keep an explicit, stable designated requirement for ad-hoc builds. System
   # services such as Notification Center and Local Network privacy otherwise
   # see only a changing code hash after each update and can lose bundle metadata.
-  codesign --force --deep --sign - \
+  codesign --force --sign - \
+    --entitlements Resources/ShareExtension/BridgeyShareExtension.entitlements \
+    --requirements '=designated => identifier "dev.bridgey.mac.ShareExtension"' \
+    "$APPEX_PATH"
+  codesign --force --sign - \
     --entitlements Resources/Bridgey.entitlements \
     --requirements '=designated => identifier "dev.bridgey.mac"' \
     "$APP_PATH"
