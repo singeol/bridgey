@@ -12,4 +12,6 @@
     <string name="presentation_stop">End slideshow</string>
     <string name="presentation_sent">Command sent to Keynote</string>
     <string name="presentation_declined">Command declined. Check that the remote is enabled on the Mac and Keynote is open, then try again.</string>
+    <string name="file_queued">Queued</string>
+    <string name="transfers_cancel_all">Cancel all</string>
 </resources>
