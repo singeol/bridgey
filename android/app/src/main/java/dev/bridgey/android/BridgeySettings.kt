@@ -14,11 +14,12 @@ enum class BridgeyFeature(val key: String, val title: String) {
     PING("ping", "Ping"),
     LINKS("links", "Web links"),
     MEDIA("media", "Mac media controls"),
+    PRESENTATION("presentation", "Keynote remote"),
     CALLS("calls", "Calls from Mac"),
 }
 
 internal fun featureEnabledByLegacyPeer(feature: BridgeyFeature): Boolean =
-    feature !in setOf(BridgeyFeature.CALLS, BridgeyFeature.PING, BridgeyFeature.LINKS, BridgeyFeature.MEDIA)
+    feature !in setOf(BridgeyFeature.CALLS, BridgeyFeature.PING, BridgeyFeature.LINKS, BridgeyFeature.MEDIA, BridgeyFeature.PRESENTATION)
 
 data class BridgeySettingsState(
     val deviceName: String,

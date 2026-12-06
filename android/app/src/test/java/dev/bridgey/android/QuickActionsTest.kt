@@ -32,6 +32,16 @@ class QuickActionsTest {
     @Test fun newFeaturesAreNotAdvertisedByLegacyPeers() {
         assertFalse(featureEnabledByLegacyPeer(BridgeyFeature.LINKS))
         assertFalse(featureEnabledByLegacyPeer(BridgeyFeature.MEDIA))
+        assertFalse(featureEnabledByLegacyPeer(BridgeyFeature.PRESENTATION))
+    }
+
+    @Test fun presentationRequiresAnExplicitFeatureAndACompleteGrant() {
+        val grant = "11223344-5566-7788-99aa-bbccddeeff00"
+        assertEquals(grant, validatedPresentationGrant(true, grant))
+        assertNull(validatedPresentationGrant(false, grant))
+        listOf(null, 123, "", "1-1-1-1-1", grant.dropLast(1) + "z").forEach {
+            assertNull(validatedPresentationGrant(true, it))
+        }
     }
 
     @Test fun newComponentsCannotBeInvokedByArbitraryApplications() {

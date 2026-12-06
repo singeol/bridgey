@@ -127,6 +127,7 @@ private struct CallRequestPayload: Codable {
 private struct FeatureStatePayload: Codable {
     let version: Int
     let features: [String: Bool]
+    var presentationGrant: String?
 }
 
 private func defaultRemoteFeatureState() -> [BridgeyFeature: Bool] {
@@ -164,7 +165,12 @@ private final class NotificationPresenter: NSObject, UNUserNotificationCenterDel
 
 @MainActor
 final class PairingCoordinator: ObservableObject {
-    @Published private(set) var state: PairingState = .idle
+    @Published private(set) var state: PairingState = .idle {
+        didSet {
+            if case .connected = state { return }
+            resetPresentation()
+        }
+    }
     @Published private(set) var trustedDeviceIDs: Set<String>
     @Published private(set) var clipboardStatus: String? = nil
     @Published private(set) var remoteBattery: RemoteBatteryStatus? = nil
@@ -180,6 +186,7 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var remoteCall: RemoteCallStatus?
     @Published private(set) var callStatus: String?
     @Published private(set) var pingStatus: String?
+    @Published private(set) var presentation = PresentationRemote()
     let quickActions = QuickActions()
     let mediaController = MediaController()
     let shortcuts = ShortcutSettings()
@@ -196,7 +203,9 @@ final class PairingCoordinator: ObservableObject {
     private let identity: MacIdentity
     private let trustRegistry: MacTrustRegistry
     private var listener: NWListener?
-    private var session: Session?
+    private var session: Session? {
+        didSet { if oldValue !== session { resetPresentation() } }
+    }
     private var discoveryCancellable: AnyCancellable?
     private var settingsCancellable: AnyCancellable?
     private var reconnectWorkItem: DispatchWorkItem?
@@ -301,6 +310,7 @@ final class PairingCoordinator: ObservableObject {
                     if !self.featureEnabled(.battery) { self.remoteBattery = nil }
                     if !self.featureEnabled(.ping) { self.clearPingStatus() }
                     if !self.isFeatureAvailable(.links) { self.quickActions.reset() }
+                    if !self.isFeatureAvailable(.presentation) { self.resetPresentation() }
                     self.mediaController.reset()
                     if !self.featureEnabled(.clipboard) { self.clearClipboardSendStatus() }
                     if !self.featureEnabled(.notifications) { self.clearRemoteCall() }
@@ -345,7 +355,7 @@ final class PairingCoordinator: ObservableObject {
 
     private func requestNotificationAuthorization() {
         let notificationCenter = UNUserNotificationCenter.current()
-        notificationCenter.requestAuthorization(options: [.alert, .sound]) { granted, error in
+        notificationCenter.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, error in
             DispatchQueue.main.async { [weak self] in
                 self?.notificationsAuthorized = granted
                 self?.notificationPermissionDetermined = true
@@ -741,6 +751,35 @@ final class PairingCoordinator: ObservableObject {
         return true
     }
 
+    func startPresentationRemote() {
+        guard let current = session, case .connected = state, isFeatureAvailable(.presentation),
+              trustedDeviceIDs.contains(current.remoteDeviceID) else { return }
+        let player = KeynoteAction.runningPlayer
+        guard let attempt = presentation.beginAuthorization(playerRunning: player != nil), let player else { return }
+        let pid = player.processIdentifier
+        Task {
+            let permitted = await Task.detached { KeynoteAction.requestPermission(pid: pid) }.value
+            guard session === current, case .connected = state, isFeatureAvailable(.presentation),
+                  presentation.state == .checking(attempt) else { return }
+            presentation.finishAuthorization(attempt, permitted: permitted && !player.isTerminated)
+            if presentation.grant != nil {
+                diagnostics.record(category: "presentation", event: "remote_enabled")
+                sendFeatureState()
+            }
+        }
+    }
+
+    private func resetPresentation() {
+        guard presentation.state != .idle else { return }
+        if presentation.grant != nil { diagnostics.record(category: "presentation", event: "remote_stopped") }
+        presentation = PresentationRemote()
+    }
+
+    func stopPresentationRemote() {
+        resetPresentation()
+        sendFeatureState()
+    }
+
     private func receiveQuickPayload(_ message: PairingMessage, current: Session) {
         guard session === current, case .connected = state, message.sessionId == current.id,
               let key = current.pairingKey, let id = message.messageId, current.acceptMessageID(id),
@@ -752,17 +791,27 @@ final class PairingCoordinator: ObservableObject {
             guard let feature = payload["feature"] as? String, let sequence = payload["sequence"] as? Int,
                   current.quickSequence.accept(feature: feature, sequence: sequence) else { return }
         }
-        if message.kind == "quick.request", payload["feature"] as? String == "media" {
+        if message.kind == "quick.request", let feature = payload["feature"] as? String,
+           feature == "media" || feature == "presentation" {
             guard let requestID = payload["requestId"] as? String, UUID(uuidString: requestID) != nil else { return }
             let reply: (Bool) -> Void = { [weak self, weak current] accepted in
                 guard let self, let current, self.session === current else { return }
                 _ = self.sendQuickPayload(kind: "quick.result", payload: [
-                    "version": 1, "requestId": requestID, "feature": "media", "accepted": accepted
+                    "version": 1, "requestId": requestID, "feature": feature, "accepted": accepted
                 ])
             }
-            guard isFeatureAvailable(.media), let action = payload["action"] as? String,
+            guard let action = payload["action"] as? String,
                   let value = payload["value"] as? String else { reply(false); return }
-            mediaController.command(action: action, value: value, completion: reply)
+            if feature == "presentation" {
+                guard isFeatureAvailable(.presentation),
+                      let command = presentation.command(action: action, grant: value, now: ProcessInfo.processInfo.systemUptime)
+                else { reply(false); return }
+                reply(command.dispatch())
+            } else if isFeatureAvailable(.media) {
+                mediaController.command(action: action, value: value, completion: reply)
+            } else {
+                reply(false)
+            }
         } else {
             quickActions.receive(message.kind, payload: payload)
         }
@@ -1248,6 +1297,7 @@ final class PairingCoordinator: ObservableObject {
                     ($0, payload.features[$0.rawValue] ?? false)
                 })
                 remoteFeatureStateReceived = true
+                if !isFeatureAvailable(.presentation), presentation.state != .idle { stopPresentationRemote() }
                 if !isFeatureAvailable(.links) { quickActions.reset() }
                 mediaController.reset()
                 mediaController.refresh()
@@ -1581,10 +1631,12 @@ final class PairingCoordinator: ObservableObject {
 
     private func sendFeatureState() {
         guard let current = session, case .connected = state, let key = current.pairingKey else { return }
-        let features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
+        var features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, settings.isEnabled($0, for: current.remoteDeviceID))
         })
-        guard let payload = try? JSONEncoder().encode(FeatureStatePayload(version: 1, features: features)),
+        let grant = isFeatureAvailable(.presentation) ? presentation.grant : nil
+        features[BridgeyFeature.presentation.rawValue] = grant != nil
+        guard let payload = try? JSONEncoder().encode(FeatureStatePayload(version: 1, features: features, presentationGrant: grant)),
               let encrypted = try? encrypt(payload, key: key) else { return }
         current.send(PairingMessage(
             kind: "features.update",

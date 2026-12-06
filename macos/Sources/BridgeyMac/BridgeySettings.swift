@@ -11,6 +11,7 @@ enum BridgeyFeature: String, CaseIterable, Identifiable {
     case ping
     case links
     case media
+    case presentation
     case calls
 
     var id: String { rawValue }
@@ -24,13 +25,14 @@ enum BridgeyFeature: String, CaseIterable, Identifiable {
         case .ping: "Ping"
         case .links: "Web links"
         case .media: "Media controls"
+        case .presentation: L10n.text("presentation.title", fallback: "Keynote remote")
         case .calls: "Calls from Mac"
         }
     }
 }
 
 func featureEnabledByLegacyPeer(_ feature: BridgeyFeature) -> Bool {
-    ![.calls, .ping, .links, .media].contains(feature)
+    ![.calls, .ping, .links, .media, .presentation].contains(feature)
 }
 
 func effectiveFeatureEnabled(globalEnabled: Bool, deviceEnabled: Bool?) -> Bool {
@@ -75,7 +77,7 @@ final class BridgeySettings: ObservableObject {
         hasCompletedOnboarding = storedDefaults.bool(forKey: "settings.onboarding.completed")
         notificationHistoryEnabled = storedDefaults.bool(forKey: "settings.notificationHistory.enabled")
         globalFeatures = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
-            ($0, storedDefaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ($0 != .media))
+            ($0, storedDefaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ![.media, .presentation].contains($0))
         })
         var perDevice: [String: [BridgeyFeature: Bool]] = [:]
         for (key, value) in storedDefaults.dictionaryRepresentation() where key.hasPrefix("settings.device.") {

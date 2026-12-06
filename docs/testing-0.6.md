@@ -66,7 +66,8 @@ audio to Mac, read SMS history, or replace the dialer.
 | --- | --- |
 | Kotlin/JVM protocol, policy, URL and manifest tests; Android lint/build | Automated; inspect the candidate commit's Build workflow |
 | Swift protocol, policy, URL, media allowlist/artwork and replay tests | Automated on macOS CI with Xcode |
-| Samsung S25+ / user's MacBook | Pending full candidate acceptance; earlier 0.5 results do not certify new media features |
+| User's Android phone / Mac | On 2026-12-06 the maintainer reported that rc.2 worked on this pair. Model, OS versions and individual checklist results were not recorded. |
+| Samsung S25+ / user's MacBook | Earlier 0.5 results are on record. A full 0.6 checklist for these specific devices is still pending. |
 | Pixel/AOSP | Pending physical-device call/notification and Quick Settings checks |
 | Other OEM (e.g. Xiaomi/HyperOS) | Pending; do not claim multi-OEM certification |
 

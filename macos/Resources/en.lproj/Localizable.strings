@@ -6,3 +6,10 @@
 "drop.detail" = "This window stays open while you switch to Finder.";
 "drop.ready" = "Drop one file anywhere in this area";
 "drop.unavailable" = "Connect an Android device and enable File transfer first.";
+"presentation.title" = "Keynote remote";
+"presentation.active" = "Keynote remote active";
+"presentation.allow" = "Allow Keynote remote for this connection";
+"presentation.revoke" = "Stop Keynote remote";
+"presentation.cancel" = "Cancel Keynote authorization";
+"presentation.open" = "Open a presentation in Keynote, then try again.";
+"presentation.permission" = "Allow Bridgey to control Keynote in System Settings → Privacy & Security → Automation.";

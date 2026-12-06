@@ -96,11 +96,38 @@ validation; unit-test coverage is not a substitute.
 
 - [ ] Use Android as an opt-in macOS touchpad and keyboard
 - [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
-- [ ] Add presentation actions for previous/next, start/full screen, escape, and laser pointer
+- [x] Start and end a Keynote slideshow and step backward or forward from Android
+- [ ] Add a laser pointer
 - [ ] Request macOS Accessibility access only when remote input is explicitly enabled
 - [ ] Require a visible active-session indicator and an immediate local stop control
 - [ ] Rate-limit remote input and keep a private audit log of remote-control sessions
 - [ ] Grant remote-control capabilities independently for every trusted device
+
+In the 0.7.0-alpha.1 development build, open a presentation in Keynote. On
+the Mac, enable **Keynote remote** in Bridgey Settings, open the Bridgey menu
+for the connected phone, then choose **Allow Keynote remote for this connection**.
+Approve macOS Automation access when prompted. The phone shows the slideshow
+controls and the Mac menu bar displays **Keynote** while the remote is active.
+**End slideshow** on Android ends playback. **Stop Keynote remote** on the
+Mac revokes this phone's control. Reconnecting requires a new grant.
+
+<a id="usb-internet-sharing--experimental"></a>
+
+### USB tethering — experimental
+
+The goal is to share an Android phone's internet connection with a Mac over a
+USB cable. With **USB tethering** enabled on the phone, the planned macOS
+driver will present it as an Ethernet adapter.
+
+- [x] Verify two-way Ethernet over USB with an Android phone in RNDIS tethering mode.
+  The macOS prototype received a DHCP offer from a Samsung phone on 2026-12-06.
+- [ ] Expose the USB connection as a macOS network interface, let macOS obtain
+  a lease and DNS settings, and verify internet access through that interface.
+- [ ] Test unplugging the phone, turning tethering off and on, and coexistence
+  with Wi-Fi and VPNs before selecting a release.
+
+The prototype runs separately from the app. A release version and date are
+open. See the [USB test and driver plan](docs/usb-tethering.md).
 
 ### v0.8.0 — Files 2.0 and multiple devices
 

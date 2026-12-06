@@ -10,18 +10,30 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, mediaEnabled: Boolean) {
+internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, mediaEnabled: Boolean, presentationEnabled: Boolean) {
     val link by actions.receivedLink.collectAsState()
     val status by actions.status.collectAsState()
     val media by actions.media.collectAsState()
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (presentationEnabled) {
+                Text(stringResource(R.string.presentation_title), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { actions.present("previous") }) { Text(stringResource(R.string.presentation_previous)) }
+                    Button(onClick = { actions.present("next") }) { Text(stringResource(R.string.presentation_next)) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { actions.present("start") }) { Text(stringResource(R.string.presentation_start)) }
+                    TextButton(onClick = { actions.present("stop") }) { Text(stringResource(R.string.presentation_stop)) }
+                }
+            }
             if (linksEnabled) {
                 Text("Web links", style = MaterialTheme.typography.titleMedium)
                 Button(onClick = {

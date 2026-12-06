@@ -27,13 +27,21 @@ struct BridgeyApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("Bridgey", systemImage: menuBarSymbol) {
+        MenuBarExtra {
             BridgeyPanel(
                 discovery: discovery,
                 pairing: pairing,
                 settings: settings,
                 onOpenSettings: settingsWindow.show
             )
+        } label: {
+            if pairing.presentation.grant != nil {
+                Label("Keynote", systemImage: "play.rectangle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityLabel(L10n.text("presentation.active", fallback: "Keynote remote active"))
+            } else {
+                Image(systemName: menuBarSymbol).accessibilityLabel("Bridgey")
+            }
         }
         .menuBarExtraStyle(.window)
     }
@@ -211,6 +219,9 @@ private struct BridgeyPanel: View {
                     actionButton("Link", icon: "link") { pairing.quickActions.sendClipboardLink() }
                 }
             }
+            if pairing.isFeatureAvailable(.presentation) {
+                presentationControls
+            }
             QuickActionsPanel(actions: pairing.quickActions)
             if pairing.isFeatureAvailable(.files) {
                 Button { pairing.showFileDropWindow() } label: {
@@ -240,6 +251,7 @@ private struct BridgeyPanel: View {
                 !pairing.isFeatureAvailable(.findDevice) &&
                 !pairing.isFeatureAvailable(.ping) &&
                 !pairing.isFeatureAvailable(.links) &&
+                !pairing.isFeatureAvailable(.presentation) &&
                 !pairing.isFeatureAvailable(.calls) {
                 Text("Quick actions are turned off in Settings on one of your devices.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -274,6 +286,23 @@ private struct BridgeyPanel: View {
         }
         .padding(14)
         .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    @ViewBuilder private var presentationControls: some View {
+        switch pairing.presentation.state {
+        case .active:
+            Button(L10n.text("presentation.revoke", fallback: "Stop Keynote remote"), action: pairing.stopPresentationRemote)
+        case .checking:
+            Button(L10n.text("presentation.cancel", fallback: "Cancel Keynote authorization"), action: pairing.stopPresentationRemote)
+        default:
+            Button(L10n.text("presentation.allow", fallback: "Allow Keynote remote for this connection"),
+                   action: pairing.startPresentationRemote)
+            if pairing.presentation.state == .needsKeynote {
+                Text(L10n.text("presentation.open", fallback: "Open a presentation in Keynote, then try again.")).font(.caption)
+            } else if pairing.presentation.state == .needsPermission {
+                Text(L10n.text("presentation.permission", fallback: "Allow Bridgey to control Keynote in System Settings → Privacy & Security → Automation.")).font(.caption)
+            }
+        }
     }
 
     private var welcomeCard: some View {

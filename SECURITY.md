@@ -87,6 +87,14 @@ defaults off and requires a locally selected player and Automation consent. Brid
 does not weaken platform background/privacy controls to obtain clipboard or
 notification data.
 
+The Keynote remote defaults off on macOS. Enabling it in Settings makes a
+local, per-connection grant available for the connected phone. Only the Mac
+user can request Automation consent. Each command must carry the active grant
+and pass the session sequence check and rate limit. The Mac dispatches one
+of four fixed slideshow events to running Keynote. Local Stop, disconnect,
+and disabling the feature revoke the grant. Session start and stop appear in
+the bounded local diagnostics with no grant, document name, or slide content.
+
 Remote call requests are accepted only from an authenticated paired session,
 are encrypted and replay-protected, and are subject to per-peer feature policy,
 strict phone-number validation, and rate limiting. Android requires local

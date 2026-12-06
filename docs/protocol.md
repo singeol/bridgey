@@ -92,11 +92,12 @@ optional details. Error text must not disclose secrets.
 
 The current native clients also exchange an authenticated, encrypted
 `features.update` message after pairing and whenever local policy changes. Its
-version 1 payload contains a complete boolean map for `clipboard`, `files`,
-`notifications`, `battery`, `find_device`, `ping`, `calls`, `links`, and `media`. A UI action is
+version 1 payload contains a boolean map for `clipboard`, `files`,
+`notifications`, `battery`, `find_device`, `ping`, `calls`, `links`, `media`,
+and (since 0.7) `presentation`. A UI action is
 available only when both peers report the corresponding feature as enabled. Clients
 predating this message are treated as enabling the original v1 features for
-compatibility; the later `calls`, `ping`, `links`, and `media` features are disabled unless a peer
+compatibility; the later `calls`, `ping`, `links`, `media`, and `presentation` features are disabled unless a peer
 advertises them explicitly.
 
 ## Pairing flow
@@ -153,6 +154,23 @@ that an operation definitely never reached the other peer.
   (0…604800), `volume` (0…100), bounded `detail`. Optional base64 `artwork`
   contains at most 16 KiB JPEG, at most 128×128 pixels. The receiver validates
   both encoded size and decoded dimensions before allocating a bitmap.
+
+### Keynote remote (native 0.7)
+
+Android advertises the optional `presentation` feature when local policy
+allows it. macOS advertises it only after the user grants the connected phone
+control in the Bridgey panel. That encrypted `features.update` also carries
+`presentationGrant`, a fresh UUID string for this grant. A missing feature
+or grant disables the Android controls. Each grant ends on local Stop,
+policy disable, or disconnect.
+
+Android sends `quick.request` with feature `presentation`, the grant string
+in `value`, and one of `start`, `previous`, `next`, or `stop` in `action`.
+The existing sequence, request ID, result, and timeout rules apply. macOS
+checks the current grant and both feature policies before each dispatch and
+allows one command per 250 ms. A positive result means the Mac dispatched
+the Apple event to running Keynote. Keynote controls slide builds and playback.
+The phone's `stop` ends the slideshow. The Mac's Stop Remote revokes control.
 
 Music artwork comes from player automation, not filesystem browsing; it is
 optional and may be unavailable. Spotify artwork is not downloaded. Metadata

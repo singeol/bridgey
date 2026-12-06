@@ -590,7 +590,7 @@ private fun SettingsScreen(
         }
         items(BridgeyFeature.entries, key = { it.key }) { feature ->
             FeatureToggle(
-                title = feature.title,
+                title = if (feature == BridgeyFeature.PRESENTATION) stringResource(R.string.presentation_title) else feature.title,
                 enabled = state.globalFeatures[feature] != false,
                 onChanged = { onGlobalFeatureChanged(feature, it) },
             )
@@ -674,7 +674,8 @@ private fun SettingsScreen(
                         val disabledRemotely = device.id == connectedDeviceId && remoteFeatures[feature] == false
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
-                                Text(feature.title, color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (feature == BridgeyFeature.PRESENTATION) stringResource(R.string.presentation_title) else feature.title,
+                                    color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (disabledRemotely) {
                                     Text("Off on ${device.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                                 }
@@ -766,10 +767,11 @@ private fun DeviceScreen(
                     onPing = pairing::sendPing,
                 )
             }
-            if (enabledFeatures[BridgeyFeature.LINKS] == true || enabledFeatures[BridgeyFeature.MEDIA] == true) {
+            val presentationEnabled = enabledFeatures[BridgeyFeature.PRESENTATION] == true
+            if (enabledFeatures[BridgeyFeature.LINKS] == true || enabledFeatures[BridgeyFeature.MEDIA] == true || presentationEnabled) {
                 item {
                     QuickActionsCard(pairing.quickActions, enabledFeatures[BridgeyFeature.LINKS] == true,
-                        enabledFeatures[BridgeyFeature.MEDIA] == true)
+                        enabledFeatures[BridgeyFeature.MEDIA] == true, presentationEnabled)
                 }
             }
         } else {
