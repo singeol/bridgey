@@ -111,7 +111,13 @@ controls and the Mac menu bar displays **Keynote** while the remote is active.
 **End slideshow** on Android ends playback. **Stop Keynote remote** on the
 Mac revokes this phone's control. Reconnecting requires a new grant.
 
-### USB internet sharing — experimental
+<a id="usb-internet-sharing--experimental"></a>
+
+### USB tethering — experimental
+
+The goal is to share an Android phone's internet connection with a Mac over a
+USB cable. With **USB tethering** enabled on the phone, the planned macOS
+driver will present it as an Ethernet adapter.
 
 - [x] Verify two-way Ethernet over USB with an Android phone in RNDIS tethering mode.
   The macOS prototype received a DHCP offer from a Samsung phone on 2026-12-06.
