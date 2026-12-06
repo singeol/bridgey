@@ -84,6 +84,11 @@
         </ol>
         <div class="docs-note">Android may warn that the APK came from outside Google Play. Verify that it came from the official release page and compare the published SHA-256 checksum.</div>
         <h3>macOS</h3>
+        <p>Install the stable release with Homebrew on an Apple Silicon Mac running macOS 13 or later.</p>
+        <pre><code>brew tap singeol/bridgey https://github.com/singeol/bridgey.git
+brew install --cask singeol/bridgey/bridgey</code></pre>
+        <p>If Homebrew asks you to trust the cask, run <code>brew trust --cask singeol/bridgey/bridgey</code> and repeat the install command.</p>
+        <h4>Manual installation</h4>
         <ol>
           <li>Download and extract the Bridgey macOS archive from the same release.</li>
           <li>Move <code>Bridgey.app</code> to Applications.</li>

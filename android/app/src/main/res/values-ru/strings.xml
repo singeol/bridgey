@@ -12,4 +12,6 @@
     <string name="presentation_stop">Завершить показ</string>
     <string name="presentation_sent">Команда отправлена в Keynote</string>
     <string name="presentation_declined">Mac отклонил команду. Убедитесь, что пульт включён на Mac и Keynote открыт, и повторите попытку.</string>
+    <string name="file_queued">В очереди</string>
+    <string name="transfers_cancel_all">Отменить все</string>
 </resources>
