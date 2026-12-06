@@ -83,6 +83,27 @@ final class FolderTransferTests: XCTestCase {
         }
     }
 
+    func testScanStopsDuringAFlatDirectory() throws {
+        try write("a.txt")
+        try write("b.txt")
+        var checks = 0
+        XCTAssertThrowsError(try FolderScanner.scan(root) {
+            checks += 1
+            return checks == 3
+        }) { error in
+            XCTAssertEqual(error as? FolderScanError, .cancelled)
+        }
+    }
+
+    func testScanRejectsASymbolicLinkAsTheSelectedRoot() throws {
+        try write("nested/a.txt")
+        let link = root.appendingPathComponent("alias")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: root.appendingPathComponent("nested"))
+        XCTAssertThrowsError(try FolderScanner.scan(link)) { error in
+            XCTAssertEqual(error as? FolderScanError, .unreadable)
+        }
+    }
+
     func testPagesRespectEntryAndSizeLimits() {
         let entries = (0..<600).map { FolderEntry(path: "file-\($0).txt", isDirectory: false, size: 1) }
         let manifest = OutgoingFolderManifest(name: "Many", entries: entries, fileURLs: [:], skippedItems: 0)

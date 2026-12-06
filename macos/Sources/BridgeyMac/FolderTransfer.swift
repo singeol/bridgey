@@ -93,6 +93,8 @@ enum FolderScanner {
     private static let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
 
     static func scan(_ root: URL, isCancelled: () -> Bool = { false }) throws -> OutgoingFolderManifest {
+        guard let directory = try? root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+              directory.isDirectory == true, directory.isSymbolicLink == false else { throw FolderScanError.unreadable }
         let rootName = FolderRules.isValidName(root.lastPathComponent) ? root.lastPathComponent : "Folder"
         var entries: [FolderEntry] = []
         var fileURLs: [Int: URL] = [:]
@@ -116,6 +118,7 @@ enum FolderScanner {
                 return
             }
             for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                guard !isCancelled() else { throw FolderScanError.cancelled }
                 let name = child.lastPathComponent
                 let path = prefix.isEmpty ? name : "\(prefix)/\(name)"
                 guard FolderRules.isValidPath(path), !name.hasSuffix(".bridgey-part"),

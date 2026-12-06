@@ -2,8 +2,7 @@ cask "bridgey" do
   version "0.5.0"
   sha256 "c3f1be39ff599eb83d27e09985f2d806ed1393c266b37f4b649e50e7185fbe02"
 
-  url "https://github.com/singeol/bridgey/releases/download/v#{version}/Bridgey-macOS.zip",
-      verified: "github.com/singeol/bridgey/"
+  url "https://github.com/singeol/bridgey/releases/download/v#{version}/Bridgey-macOS.zip"
   name "Bridgey"
   desc "Connect an Android phone to a Mac over the local network"
   homepage "https://bridgey.ai/"
