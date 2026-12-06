@@ -19,6 +19,20 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
+## Install on Mac with Homebrew
+
+On an Apple Silicon Mac running macOS 13 or later, install the stable release
+from the project's tap:
+
+```sh
+brew tap singeol/bridgey https://github.com/singeol/bridgey.git
+brew install --cask singeol/bridgey/bridgey
+```
+
+If Homebrew asks you to trust the cask, run
+`brew trust --cask singeol/bridgey/bridgey` and repeat the install command.
+Download the matching Android APK from [GitHub Releases](https://github.com/singeol/bridgey/releases/latest).
+
 ## MVP scope
 
 - Explicit two-device pairing with a shared verification code
@@ -254,6 +268,10 @@ configured.
 Pull requests and pushes to `main` build both clients. Tags matching `v*`
 attach a signed Android APK, a macOS DMG/ZIP, and SHA-256 checksums to a GitHub
 Release.
+
+After publishing a stable release, update the version and ZIP checksum in
+`Casks/bridgey.rb` using the published release's `SHA256SUMS-macOS.txt`.
+Check the executable's architectures before changing the cask's requirements.
 
 Configure these GitHub Actions secrets before creating the first tag:
 
