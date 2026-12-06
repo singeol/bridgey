@@ -1384,7 +1384,7 @@ class PairingCoordinator(
     }
 
     private fun receiveFeatureState(current: Session, message: Message) {
-        if (mutableState.value !is PairingState.Connected || message.sessionId != current.id) return
+        if (session !== current || mutableState.value !is PairingState.Connected || message.sessionId != current.id) return
         val messageId = message.messageId ?: return
         if (!current.acceptMessageId(messageId)) return
         val plaintext = Crypto.decrypt(
@@ -1404,7 +1404,9 @@ class PairingCoordinator(
             if (values.opt(feature.key) !is Boolean) return fail("Invalid feature state")
             values.getBoolean(feature.key)
         }
-        mutableRemoteFeatures.value = received
+        val grant = validatedPresentationGrant(received[BridgeyFeature.PRESENTATION] == true, payload.opt("presentationGrant"))
+        quickActions.setPresentationGrant(grant)
+        mutableRemoteFeatures.value = received + (BridgeyFeature.PRESENTATION to (grant != null))
         quickActions.policyChanged()
         if (received[BridgeyFeature.CLIPBOARD] == false) mutableClipboardStatus.value = null
         if (received[BridgeyFeature.BATTERY] == false) mutableRemoteBattery.value = null

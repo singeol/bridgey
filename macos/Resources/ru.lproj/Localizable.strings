@@ -6,3 +6,10 @@
 "drop.detail" = "Это окно останется открытым при переходе в Finder.";
 "drop.ready" = "Перетащите один файл в эту область";
 "drop.unavailable" = "Сначала подключите Android-устройство и включите передачу файлов.";
+"presentation.title" = "Пульт Keynote";
+"presentation.active" = "Пульт Keynote включён";
+"presentation.allow" = "Разрешить пульт Keynote до отключения";
+"presentation.revoke" = "Отключить пульт Keynote";
+"presentation.cancel" = "Отменить запрос доступа к Keynote";
+"presentation.open" = "Откройте презентацию в Keynote и повторите попытку.";
+"presentation.permission" = "Разрешите Bridgey управлять Keynote в Системных настройках → Конфиденциальность и безопасность → Автоматизация.";

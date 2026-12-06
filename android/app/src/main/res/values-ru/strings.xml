@@ -5,4 +5,11 @@
     <string name="welcome_title">Добро пожаловать в Bridgey</string>
     <string name="welcome_body">Подключите Mac и телефон к одной локальной сети. Выберите Mac, сравните код сопряжения и подтвердите его на обоих устройствах. Необязательные разрешения запрашиваются только при включении соответствующей функции.</string>
     <string name="welcome_continue">Начать</string>
+    <string name="presentation_title">Пульт Keynote</string>
+    <string name="presentation_previous">Предыдущий слайд</string>
+    <string name="presentation_next">Следующий слайд</string>
+    <string name="presentation_start">Начать показ</string>
+    <string name="presentation_stop">Завершить показ</string>
+    <string name="presentation_sent">Команда отправлена в Keynote</string>
+    <string name="presentation_declined">Mac отклонил команду. Убедитесь, что пульт включён на Mac и Keynote открыт, и повторите попытку.</string>
 </resources>

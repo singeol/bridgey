@@ -30,6 +30,12 @@ internal fun validatedWebLink(value: String): String? {
         !uri.host.isNullOrBlank() && uri.rawUserInfo == null && (uri.port == -1 || uri.port in 1..65535) }
 }
 
+internal fun validatedPresentationGrant(enabled: Boolean, value: Any?): String? {
+    if (!enabled || value !is String || value.length != 36) return null
+    val id = runCatching { UUID.fromString(value) }.getOrNull() ?: return null
+    return value.takeIf { id.toString().equals(it, ignoreCase = true) }
+}
+
 data class MacMediaState(
     val player: String = "", val title: String = "", val artist: String = "",
     val playing: Boolean = false, val position: Int = 0, val duration: Int = 0, val volume: Int = 0,
@@ -50,6 +56,7 @@ class QuickActions(
     private val mutableMedia = MutableStateFlow(MacMediaState())
     val media = mutableMedia.asStateFlow()
     private val pending = mutableMapOf<String, Pair<String, Job>>()
+    private var presentationGrant: String? = null
     private var sequence = 0L
 
     @Synchronized fun request(feature: BridgeyFeature, action: String, value: String = "") {
@@ -81,6 +88,20 @@ class QuickActions(
         request(BridgeyFeature.LINKS, "offer", url)
     }
 
+    @Synchronized fun setPresentationGrant(grant: String?) {
+        if (presentationGrant == grant) return
+        presentationGrant = grant
+        pending.remove(BridgeyFeature.PRESENTATION.key)?.let { (_, timer) ->
+            timer.cancel()
+            mutableStatus.value = null
+        }
+    }
+
+    @Synchronized fun present(action: String) {
+        val grant = presentationGrant ?: return
+        request(BridgeyFeature.PRESENTATION, action, grant)
+    }
+
     @Synchronized fun receive(kind: String, payload: JSONObject) {
         if (payload.opt("version") != 1) return
         when (kind) {
@@ -98,7 +119,9 @@ class QuickActions(
                 val feature = payload.optString("feature")
                 if (pending[feature]?.first != payload.optString("requestId")) return
                 pending.remove(feature)?.second?.cancel()
-                mutableStatus.value = if (payload.opt("accepted") == true) {
+                mutableStatus.value = if (feature == BridgeyFeature.PRESENTATION.key) {
+                    context.getString(if (payload.opt("accepted") == true) R.string.presentation_sent else R.string.presentation_declined)
+                } else if (payload.opt("accepted") == true) {
                     if (feature == "links") "Link delivered — waiting for the user to open it" else "Media command completed"
                 } else if (feature == "media") "Player unavailable or busy — check Mac media settings and try again"
                 else "Link declined — check settings or dismiss the previous link"
@@ -138,6 +161,7 @@ class QuickActions(
         }
     }
     @Synchronized fun reset() {
+        presentationGrant = null
         pending.values.forEach { it.second.cancel() }; pending.clear()
         mutableLink.value = null; mutableMedia.value = MacMediaState(); mutableStatus.value = null
     }
