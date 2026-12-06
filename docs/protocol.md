@@ -99,6 +99,8 @@ available only when both peers report the corresponding feature as enabled. Clie
 predating this message are treated as enabling the original v1 features for
 compatibility; the later `calls`, `ping`, `links`, `media`, and `presentation` features are disabled unless a peer
 advertises them explicitly.
+Clients ignore unknown keys. The folder transfer proposal reserves `folders`.
+Clients advertise it only when they implement folder transfers.
 
 ## Pairing flow
 
@@ -268,6 +270,74 @@ An offer repeats its transfer ID in the outer session message so a receiver
 whose local file policy is disabled can return `files.rejected` without
 decrypting or accepting the offer. It then resends `features.update` to repair
 stale UI state on the sender.
+
+### Folders (`folders`)
+
+A folder transfer sends a directory tree as one unit and reuses the file
+stream above for its contents. It is offered only while both peers report
+`files` and `folders`. The messages are direction-neutral; the current clients
+send folders from macOS to Android.
+
+Folder payloads are AES-GCM encrypted, carry `version: 1` and a lowercase UUID
+`folderId`, and are accepted only in the connected session after the replay
+check. Plaintext is limited to 32 KiB. `folders.offer`, `folders.rejected`,
+`folders.cancel` and `folders.cancel.ack` repeat the folder ID in the outer
+`transferId`. As with files, a receiver whose local policy disables files or
+folders answers an outer-only `folders.rejected` without decrypting the offer
+and resends `features.update`; `folders.cancel` and its acknowledgement are
+outer-only like `files.cancel`.
+
+1. The sender sends `folders.offer` `{version, folderId, name, fileCount,
+   folderCount, totalSize, pageCount}`, then `pageCount` (1 to 64)
+   `folders.manifest` pages `{version, folderId, page, entries}` in order
+   without waiting. A page holds at most 256 entries, each `{type: "dir",
+   path}` or `{type: "file", path, size}`. An entry's index is its position
+   across all pages. Senders list a directory before its contents.
+2. The receiver validates the complete manifest before writing anything:
+   `name` and every path component are 1 to 255 UTF-8 bytes, are not `.` or
+   `..`, and contain no `/`, NUL or other control character (U+0000 to U+001F,
+   U+007F); paths are relative, joined with `/`, at most 32 components and
+   1,024 UTF-8 bytes; every entry's parent is the folder itself or a `dir`
+   entry listed earlier; no path repeats; there are 1 to 10,000 files and at
+   most 2,000 folders, each file is at most 10 GB, at most 1 TiB in total, and
+   the counts and total match the offer. Only one incoming folder is active per
+   session.
+3. Within 15 seconds of the last page the receiver answers `folders.accept`
+   `{version, folderId, name}` with the local folder name, or an encrypted
+   `folders.rejected` `{version, folderId, code}` with `policy`, `unsupported`,
+   `busy`, `invalid_manifest`, `limit_exceeded`, `insufficient_space` or
+   `io_error`. A rejection leaves the session open; pages for a folder that is
+   not being collected are ignored.
+4. Each file entry is then sent as a normal file transfer, one at a time in
+   manifest order. The encrypted `files.offer` adds `folderId` and `entry`. The
+   receiver accepts it only while that folder is active, when `entry` is a
+   `file` entry after the previous one, `name` equals the entry's last path
+   component and `size` equals its manifest size. A sender may skip a file it
+   cannot read. Paths are never taken from `files.offer` itself.
+5. The sender ends with `folders.complete` `{version, folderId, sentFiles}`.
+   The receiver answers `folders.result` `{version, folderId, savedFiles}` and
+   forgets the folder.
+
+Either peer may send `folders.cancel`; the sender also cancels the file in
+progress with `files.cancel`. Files already saved stay and the partial file is
+deleted. A disconnect ends the folder transfer. Version 1 does not resume: a
+retry sends the whole folder again as a new folder.
+
+Conflict handling is deterministic and never overwrites or merges. A received
+folder is always saved as a new folder in the receive directory; when its name
+is taken, the receiver uses the first free numbered name (`Photos (1)`).
+Inside the new folder each name is made safe for local storage (NFC, `"`, `*`,
+`:`, `<`, `>`, `?`, `\`, `|` and control characters become `_`, leading spaces
+and trailing spaces and dots are removed, at most 200 UTF-8 bytes with the
+extension kept). When two siblings then match ignoring case, the later one in
+manifest order gets the first free number (`photo (1).jpg`, `Album (1)`).
+
+Android saves received folders through `MediaStore` under
+`Download/Bridgey/<folder>/` with `IS_PENDING` set on each file until it is
+verified, so no storage permission is needed. MediaStore stores files only, so
+empty folders are not created on Android. The macOS sender skips hidden items,
+symbolic links, special files and partial `.bridgey-part` files, and anything
+outside the limits above, and does not send a folder without files.
 
 ### Notifications (`notifications.send.v1`, `notifications.dismiss.v1`)
 
