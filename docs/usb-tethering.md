@@ -15,6 +15,17 @@ received a matching DHCPOFFER over USB bulk IN. It released both interfaces
 after the exchange. This verified the USB link through DHCP discovery.
 Internet access, DNS and system routing still need end-to-end testing.
 
+## Test the Ethernet framing
+
+The probe uses [a shared RNDIS packet codec](../macos/USB/rndis-packet.h) to
+wrap outbound Ethernet frames and read inbound frames, including multiple
+padded messages in one USB transfer. The codec can be tested without a phone:
+
+```sh
+cc -std=c17 -Wall -Wextra -Werror macos/Tests/USB/rndis-packet-test.c -o /tmp/bridgey-rndis-packet-test
+/tmp/bridgey-rndis-packet-test
+```
+
 ## Reproduce the exchange
 
 With the phone connected and USB tethering enabled, run the following from the
@@ -41,4 +52,5 @@ allow macOS to use the other available network paths. Distribution of this
 driver requires the appropriate Apple DriverKit entitlements.
 [Apple networking drivers](https://developer.apple.com/documentation/networkingdriverkit) ·
 [DriverKit entitlements](https://developer.apple.com/documentation/driverkit/requesting-entitlements-for-driverkit-development) ·
+[RNDIS packet format](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/remote-ndis-packet-msg) ·
 [RNDIS USB mapping](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/remote-ndis-to-usb-mapping)

@@ -2,6 +2,7 @@
  * The phone's DHCP offer verifies both USB data directions without installing
  * a network interface or requesting a lease. See docs/usb-tethering.md.
  */
+#include "../USB/rndis-packet.h"
 #include <libusb.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -10,22 +11,14 @@
 #include <string.h>
 
 enum {
-    RNDIS_PACKET = 1, RNDIS_INITIALIZE = 2, RNDIS_HALT = 3, RNDIS_QUERY = 4,
-    RNDIS_SET = 5, RNDIS_HEADER = 44, MAX_TRANSFER = 16384, CONTROL_TIMEOUT = 1500
+    RNDIS_INITIALIZE = 2, RNDIS_HALT = 3, RNDIS_QUERY = 4,
+    RNDIS_SET = 5, MAX_TRANSFER = 16384, CONTROL_TIMEOUT = 1500
 };
 
 struct modem {
     libusb_device_handle *usb;
     uint8_t control, data, notify, bulk_in, bulk_out;
 };
-
-static uint32_t le32(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-static void put32(uint8_t *p, uint32_t value) {
-    for (unsigned i = 0; i < 4; i++) p[i] = (uint8_t)(value >> (8 * i));
-}
 
 static uint16_t be16(const uint8_t *p) {
     return ((uint16_t)p[0] << 8) | p[1];
@@ -104,27 +97,23 @@ static size_t exchange(struct modem *m, uint8_t *request, uint16_t length, uint8
         int used = 0;
         int r = libusb_interrupt_transfer(m->usb, m->notify, note, sizeof(note), &used, CONTROL_TIMEOUT);
         if (!usb_ok("Wait for control notification", r)) return 0;
-        if (used != 8 || le32(note) != 1) continue;
+        if (used != 8 || rndis_read_le32(note) != 1) continue;
         int n = libusb_control_transfer(m->usb, 0xa1, 1, 0, m->control, reply, 1024, CONTROL_TIMEOUT);
         if (!usb_ok("Read encapsulated response", n)) return 0;
-        if (n < 16 || le32(reply) != (le32(request) | UINT32_C(0x80000000)) ||
-            le32(reply + 8) != le32(request + 8)) continue;
-        uint32_t size = le32(reply + 4);
-        if (size >= 16 && size <= (uint32_t)n && le32(reply + 12) == 0) return size;
+        if (n < 16 || rndis_read_le32(reply) != (rndis_read_le32(request) | UINT32_C(0x80000000)) ||
+            rndis_read_le32(reply + 8) != rndis_read_le32(request + 8)) continue;
+        uint32_t size = rndis_read_le32(reply + 4);
+        if (size >= 16 && size <= (uint32_t)n && rndis_read_le32(reply + 12) == 0) return size;
         break;
     }
-    fprintf(stderr, "No successful matching RNDIS completion for command %u.\n", le32(request));
+    fprintf(stderr, "No successful matching RNDIS completion for command %u.\n", rndis_read_le32(request));
     return 0;
 }
 
-static int discover_frame(uint8_t *packet, const uint8_t mac[6], const uint8_t xid[4]) {
+static size_t discover_packet(uint8_t *packet, size_t capacity, const uint8_t mac[6], const uint8_t xid[4]) {
     enum { DHCP_SIZE = 300, UDP_SIZE = 8 + DHCP_SIZE, IP_SIZE = 20 + UDP_SIZE, FRAME_SIZE = 14 + IP_SIZE };
-    put32(packet, RNDIS_PACKET);
-    put32(packet + 4, RNDIS_HEADER + FRAME_SIZE);
-    put32(packet + 8, RNDIS_HEADER - 8);
-    put32(packet + 12, FRAME_SIZE);
-
-    uint8_t *eth = packet + RNDIS_HEADER, *ip = eth + 14, *udp = ip + 20, *dhcp = udp + 8;
+    uint8_t eth[FRAME_SIZE] = {0};
+    uint8_t *ip = eth + 14, *udp = ip + 20, *dhcp = udp + 8;
     memset(eth, 0xff, 6);
     memcpy(eth + 6, mac, 6);
     put16be(eth + 12, 0x0800);
@@ -149,7 +138,7 @@ static int discover_frame(uint8_t *packet, const uint8_t mac[6], const uint8_t x
     memcpy(dhcp + 28, mac, 6);
     const uint8_t options[] = {99, 130, 83, 99, 53, 1, 1, 255};
     memcpy(dhcp + 236, options, sizeof(options));
-    return RNDIS_HEADER + FRAME_SIZE;
+    return rndis_encode_packet(packet, capacity, eth, sizeof(eth));
 }
 
 static bool is_offer(const uint8_t *eth, size_t length, const uint8_t mac[6], const uint8_t xid[4]) {
@@ -163,7 +152,7 @@ static bool is_offer(const uint8_t *eth, size_t length, const uint8_t mac[6], co
     if (be16(udp) != 67 || be16(udp + 2) != 68 || udp_size < 8 + 240 || udp_size > ip_size - ihl) return false;
     const uint8_t *dhcp = udp + 8;
     if (dhcp[0] != 2 || dhcp[1] != 1 || dhcp[2] != 6 || memcmp(dhcp + 4, xid, 4) ||
-        memcmp(dhcp + 28, mac, 6) || !le32(dhcp + 16) || memcmp(dhcp + 236, "\x63\x82\x53\x63", 4)) return false;
+        memcmp(dhcp + 28, mac, 6) || !rndis_read_le32(dhcp + 16) || memcmp(dhcp + 236, "\x63\x82\x53\x63", 4)) return false;
     size_t size = udp_size - 8;
     for (size_t i = 240; i < size;) {
         uint8_t code = dhcp[i++];
@@ -178,48 +167,49 @@ static bool is_offer(const uint8_t *eth, size_t length, const uint8_t mac[6], co
 }
 
 static bool contains_offer(const uint8_t *p, size_t length, const uint8_t mac[6], const uint8_t xid[4]) {
-    while (length >= RNDIS_HEADER) {
-        uint32_t msg = le32(p + 4), offset = le32(p + 8), size = le32(p + 12);
-        if (le32(p) != RNDIS_PACKET || msg < RNDIS_HEADER || msg > length ||
-            offset < RNDIS_HEADER - 8 || offset > msg - 8 || size > msg - 8 - offset) return false;
-        if (is_offer(p + 8 + offset, size, mac, xid)) return true;
-        p += msg;
-        length -= msg;
+    while (length > 0) {
+        const uint8_t *frame;
+        size_t frame_size;
+        size_t consumed = rndis_decode_packet(p, length, &frame, &frame_size);
+        if (!consumed) return false;
+        if (is_offer(frame, frame_size, mac, xid)) return true;
+        p += consumed;
+        length -= consumed;
     }
     return false;
 }
 
 static bool check_dhcp(struct modem *m, uint32_t max_out) {
     uint8_t query[28] = {0}, reply[1024];
-    put32(query, RNDIS_QUERY);
-    put32(query + 4, sizeof(query));
-    put32(query + 8, 2);
-    put32(query + 12, 0x01010102); /* OID_802_3_CURRENT_ADDRESS */
-    put32(query + 20, 20);
+    rndis_write_le32(query, RNDIS_QUERY);
+    rndis_write_le32(query + 4, sizeof(query));
+    rndis_write_le32(query + 8, 2);
+    rndis_write_le32(query + 12, 0x01010102); /* OID_802_3_CURRENT_ADDRESS */
+    rndis_write_le32(query + 20, 20);
     size_t n = exchange(m, query, sizeof(query), reply);
-    if (n < 24 || le32(reply + 16) != 6) return false;
-    uint32_t offset = le32(reply + 20);
+    if (n < 24 || rndis_read_le32(reply + 16) != 6) return false;
+    uint32_t offset = rndis_read_le32(reply + 20);
     if (offset < 16 || offset > n - 14) return false;
     uint8_t mac[6], xid[4];
     memcpy(mac, reply + 8 + offset, 6);
     arc4random_buf(xid, sizeof(xid));
 
     uint8_t filter[32] = {0};
-    put32(filter, RNDIS_SET);
-    put32(filter + 4, sizeof(filter));
-    put32(filter + 8, 3);
-    put32(filter + 12, 0x0001010e); /* OID_GEN_CURRENT_PACKET_FILTER */
-    put32(filter + 16, 4);
-    put32(filter + 20, 20);
-    put32(filter + 28, 0x09); /* directed and broadcast */
+    rndis_write_le32(filter, RNDIS_SET);
+    rndis_write_le32(filter + 4, sizeof(filter));
+    rndis_write_le32(filter + 8, 3);
+    rndis_write_le32(filter + 12, 0x0001010e); /* OID_GEN_CURRENT_PACKET_FILTER */
+    rndis_write_le32(filter + 16, 4);
+    rndis_write_le32(filter + 20, 20);
+    rndis_write_le32(filter + 28, 0x09); /* directed and broadcast */
     if (!exchange(m, filter, sizeof(filter), reply)) return false;
     uint8_t request[512] = {0}, receive[MAX_TRANSFER];
-    int request_size = discover_frame(request, mac, xid);
-    if ((uint32_t)request_size > max_out) return false;
+    size_t request_size = discover_packet(request, sizeof(request), mac, xid);
+    if (!request_size || request_size > max_out) return false;
     for (int retry = 0; retry < 2; retry++) {
         int sent = 0;
-        int r = libusb_bulk_transfer(m->usb, m->bulk_out, request, request_size, &sent, CONTROL_TIMEOUT);
-        if (!usb_ok("Send DHCPDISCOVER over USB", r) || sent != request_size) return false;
+        int r = libusb_bulk_transfer(m->usb, m->bulk_out, request, (int)request_size, &sent, CONTROL_TIMEOUT);
+        if (!usb_ok("Send DHCPDISCOVER over USB", r) || sent != (int)request_size) return false;
         puts("Sent DHCPDISCOVER over the RNDIS bulk endpoint.");
         for (int read = 0; read < 16; read++) {
             int used = 0;
@@ -235,21 +225,21 @@ static bool check_dhcp(struct modem *m, uint32_t max_out) {
 
 static bool probe(struct modem *m) {
     uint8_t init[24] = {0}, reply[1024];
-    put32(init, RNDIS_INITIALIZE);
-    put32(init + 4, sizeof(init));
-    put32(init + 8, 1);
-    put32(init + 12, 1);
-    put32(init + 20, MAX_TRANSFER);
+    rndis_write_le32(init, RNDIS_INITIALIZE);
+    rndis_write_le32(init + 4, sizeof(init));
+    rndis_write_le32(init + 8, 1);
+    rndis_write_le32(init + 12, 1);
+    rndis_write_le32(init + 20, MAX_TRANSFER);
     size_t n = exchange(m, init, sizeof(init), reply);
     bool success = false;
-    if (n >= 52 && le32(reply + 16) == 1 && le32(reply + 28) == 0) {
+    if (n >= 52 && rndis_read_le32(reply + 16) == 1 && rndis_read_le32(reply + 28) == 0) {
         puts("RNDIS initialized for Ethernet.");
-        success = check_dhcp(m, le32(reply + 36));
+        success = check_dhcp(m, rndis_read_le32(reply + 36));
     }
     uint8_t halt[12] = {0};
-    put32(halt, RNDIS_HALT);
-    put32(halt + 4, sizeof(halt));
-    put32(halt + 8, 4);
+    rndis_write_le32(halt, RNDIS_HALT);
+    rndis_write_le32(halt + 4, sizeof(halt));
+    rndis_write_le32(halt + 8, 4);
     return control_out(m, halt, sizeof(halt)) && success;
 }
 

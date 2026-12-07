@@ -42,6 +42,10 @@ jobs:
       - uses: actions/checkout@v7
       - run: chmod +x build-app.sh
         working-directory: macos
+      - name: Test USB Ethernet framing
+        run: |
+          cc -std=c17 -Wall -Wextra -Werror macos/Tests/USB/rndis-packet-test.c -o "$RUNNER_TEMP/rndis-packet-test"
+          "$RUNNER_TEMP/rndis-packet-test"
       - name: Swift tests with warnings as errors
         run: swift test -Xswiftc -warnings-as-errors
         working-directory: macos
