@@ -36,6 +36,10 @@ final class QuickActions: ObservableObject {
         guard let link = NSPasteboard.general.string(forType: .string).flatMap(validatedWebLink) else {
             status = "Copy a valid http or https link first"; return
         }
+        sendLink(link)
+    }
+
+    func sendLink(_ link: String) {
         guard available(.links) else { status = "Web links are unavailable on one of your devices"; return }
         guard pending == nil else { return }
         let id = UUID().uuidString.lowercased()

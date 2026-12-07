@@ -10,6 +10,7 @@ final class PhoneURLHandlerTests: XCTestCase {
 
     func testRejectsNonPhoneAndDialCommands() {
         XCTAssertNil(phoneNumberFromTelURL("https://bridgey.dev"))
+        XCTAssertNil(phoneNumberFromTelURL("bridgey://wake"))
         XCTAssertNil(phoneNumberFromTelURL("tel:*100%23"))
         XCTAssertNil(phoneNumberFromTelURL("tel:+1-555-CALL-NOW"))
     }

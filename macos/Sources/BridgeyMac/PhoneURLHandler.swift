@@ -39,6 +39,8 @@ final class PhoneURLHandler: NSObject, NSApplicationDelegate {
     }
 
     func application(_: NSApplication, open urls: [URL]) {
-        urls.forEach { router.receive($0.absoluteString) }
+        for url in urls where url.scheme?.lowercased() != "bridgey" {
+            router.receive(url.absoluteString)
+        }
     }
 }
