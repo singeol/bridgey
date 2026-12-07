@@ -17,3 +17,6 @@
 "drop.foldersSkipped" = "Папки пропущены. Отправляются только файлы.";
 "files.panel.title" = "Отправить файлы на Android";
 "files.queued" = "В очереди";
+"sharing.settings.title" = "Расширение «Поделиться»";
+"sharing.settings.note" = "Включите Bridgey в настройках «Поделиться» macOS, чтобы отправлять файлы, ссылки и текст прямо из Finder и других приложений.";
+"sharing.settings.open" = "Открыть настройки «Поделиться»";

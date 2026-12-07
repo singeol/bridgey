@@ -23,7 +23,10 @@ struct BridgeyApp: App {
         self.callServiceProvider = callServiceProvider
         NSApplication.shared.servicesProvider = callServiceProvider
         settingsWindow = SettingsWindowController(discovery: discovery, pairing: pairing, settings: settings)
-        phoneURLHandler.configure { [weak pairing] number in pairing?.sendCallWhenConnected(number) }
+        phoneURLHandler.configure(
+            onCall: { [weak pairing] number in pairing?.sendCallWhenConnected(number) },
+            onShareAuth: { [weak pairing] session in pairing?.registerShareAuthSession(session) }
+        )
     }
 
     var body: some Scene {
@@ -521,6 +524,21 @@ private struct SettingsView: View {
                     Text(phoneLinkStatus)
                         .font(.caption)
                         .foregroundStyle(phoneLinkStatus.hasPrefix("Could not") ? .red : .secondary)
+                }
+            }
+            Section(L10n.text("sharing.settings.title", fallback: "Sharing extension")) {
+                Text(L10n.text(
+                    "sharing.settings.note",
+                    fallback: "Enable Bridgey in macOS Sharing settings to send files, links, and text directly from Finder and other apps."
+                ))
+                .font(.caption).foregroundStyle(.secondary)
+                Button(L10n.text("sharing.settings.open", fallback: "Open Sharing Settings")) {
+                    for raw in [
+                        "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+                        "x-apple.systempreferences:com.apple.ExtensionsPreferences",
+                    ] {
+                        if let url = URL(string: raw), NSWorkspace.shared.open(url) { break }
+                    }
                 }
             }
             MediaSettingsView(media: pairing.mediaController)

@@ -17,3 +17,6 @@
 "drop.foldersSkipped" = "Folders were skipped. Only files are sent.";
 "files.panel.title" = "Send Files to Android";
 "files.queued" = "Queued";
+"sharing.settings.title" = "Sharing extension";
+"sharing.settings.note" = "Enable Bridgey in macOS Sharing settings to send files, links, and text directly from Finder and other apps.";
+"sharing.settings.open" = "Open Sharing Settings";
