@@ -20,14 +20,46 @@ public enum ShareIPCFrameKind: UInt8, Sendable, Equatable {
     case shareResponse = 4
     case uploadChunk = 5
     case uploadFinish = 6
+    case authHello = 7
+    case authChallenge = 8
+    case authConfirm = 9
 
     var maxPayloadBytes: Int {
         switch self {
         case .uploadChunk:
             return 4 + ShareIPC.maxDataChunkBytes
-        case .statusRequest, .statusResponse, .shareRequest, .shareResponse, .uploadFinish:
+        case .statusRequest, .statusResponse, .shareRequest, .shareResponse, .uploadFinish,
+             .authHello, .authChallenge, .authConfirm:
             return ShareIPC.maxControlFrameBytes
         }
+    }
+}
+
+public struct ShareAuthHello: Codable, Equatable, Sendable {
+    public let sessionID: String
+    public let clientNonce: String
+
+    public init(sessionID: String, clientNonce: String) {
+        self.sessionID = sessionID
+        self.clientNonce = clientNonce
+    }
+}
+
+public struct ShareAuthChallenge: Codable, Equatable, Sendable {
+    public let serverNonce: String
+    public let hostProof: String
+
+    public init(serverNonce: String, hostProof: String) {
+        self.serverNonce = serverNonce
+        self.hostProof = hostProof
+    }
+}
+
+public struct ShareAuthConfirm: Codable, Equatable, Sendable {
+    public let clientProof: String
+
+    public init(clientProof: String) {
+        self.clientProof = clientProof
     }
 }
 

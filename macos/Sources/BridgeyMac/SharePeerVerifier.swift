@@ -96,12 +96,14 @@ final class LiveSharePeerVerifier: SharePeerVerifying {
                       socketInfo.psi.soi_kind == SOCKINFO_TCP else {
                     continue
                 }
-                let ini = socketInfo.psi.soi_proto.pri_tcp.tcpsi_ini
+                let tcpInfo = socketInfo.psi.soi_proto.pri_tcp
+                let ini = tcpInfo.tcpsi_ini
                 let localAddr = ini.insi_laddr.ina_46.i46a_addr4.s_addr
                 let foreignAddr = ini.insi_faddr.ina_46.i46a_addr4.s_addr
                 let localSocketPort = UInt16(bigEndian: UInt16(truncatingIfNeeded: ini.insi_lport))
                 let foreignSocketPort = UInt16(bigEndian: UInt16(truncatingIfNeeded: ini.insi_fport))
-                if localAddr == loopbackAddr,
+                if tcpInfo.tcpsi_state == TSI_S_ESTABLISHED,
+                   localAddr == loopbackAddr,
                    foreignAddr == loopbackAddr,
                    localSocketPort == clientPort,
                    foreignSocketPort == serverPort {
@@ -156,13 +158,16 @@ final class LiveSharePeerVerifier: SharePeerVerifying {
         let teamIdentifier = info[kSecCodeInfoTeamIdentifier as String] as? String
         let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
         let isSandboxed = (entitlements?["com.apple.security.app-sandbox"] as? Bool) == true
+        let signedExecutablePath = (info[kSecCodeInfoMainExecutable as String] as? URL)?
+            .resolvingSymlinksInPath().path
+        let executableMatches = executablePath != nil && signedExecutablePath == executablePath
 
         return SharePeerIdentity(
             signingIdentifier: signingIdentifier,
             teamIdentifier: teamIdentifier,
             executablePath: executablePath,
             isSandboxed: isSandboxed,
-            codeValid: codeValid
+            codeValid: codeValid && executableMatches
         )
     }
 }

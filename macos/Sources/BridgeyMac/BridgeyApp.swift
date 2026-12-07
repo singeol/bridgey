@@ -23,7 +23,10 @@ struct BridgeyApp: App {
         self.callServiceProvider = callServiceProvider
         NSApplication.shared.servicesProvider = callServiceProvider
         settingsWindow = SettingsWindowController(discovery: discovery, pairing: pairing, settings: settings)
-        phoneURLHandler.configure { [weak pairing] number in pairing?.sendCallWhenConnected(number) }
+        phoneURLHandler.configure(
+            onCall: { [weak pairing] number in pairing?.sendCallWhenConnected(number) },
+            onShareAuth: { [weak pairing] session in pairing?.registerShareAuthSession(session) }
+        )
     }
 
     var body: some Scene {

@@ -1,4 +1,5 @@
 import AppKit
+import BridgeyShareCore
 import Foundation
 
 func phoneNumberFromTelURL(_ value: String) -> String? {
@@ -30,17 +31,50 @@ final class PendingPhoneCallRouter {
     }
 }
 
+final class PendingShareAuthRouter {
+    private var onShareAuth: ((ShareAuthSession) -> Void)?
+    private var pendingSessions: [ShareAuthSession] = []
+
+    func configure(onShareAuth: @escaping (ShareAuthSession) -> Void) {
+        self.onShareAuth = onShareAuth
+        let queued = pendingSessions
+        pendingSessions.removeAll()
+        queued.forEach(onShareAuth)
+    }
+
+    func receive(_ url: URL) {
+        guard let session = ShareAuthURL.parse(url) else { return }
+        if let onShareAuth {
+            onShareAuth(session)
+        } else {
+            if pendingSessions.count >= 16 {
+                pendingSessions.removeFirst()
+            }
+            pendingSessions.append(session)
+        }
+    }
+}
+
 @MainActor
 final class PhoneURLHandler: NSObject, NSApplicationDelegate {
     private let router = PendingPhoneCallRouter()
+    private let shareAuthRouter = PendingShareAuthRouter()
 
-    func configure(onCall: @escaping (String) -> Void) {
+    func configure(
+        onCall: @escaping (String) -> Void,
+        onShareAuth: @escaping (ShareAuthSession) -> Void = { _ in }
+    ) {
         router.configure(onCall: onCall)
+        shareAuthRouter.configure(onShareAuth: onShareAuth)
     }
 
     func application(_: NSApplication, open urls: [URL]) {
-        for url in urls where url.scheme?.lowercased() != "bridgey" {
-            router.receive(url.absoluteString)
+        for url in urls {
+            if url.scheme?.lowercased() == "bridgey" {
+                shareAuthRouter.receive(url)
+            } else {
+                router.receive(url.absoluteString)
+            }
         }
     }
 }

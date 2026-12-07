@@ -89,9 +89,11 @@ enum ShareItemExtractor {
     }
 
     private static func fileItem(_ url: URL) -> ExtractedShareItem? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-        guard values?.isRegularFile == true else { return nil }
-        let size = Int64(values?.fileSize ?? 0)
+        guard values?.isRegularFile == true, let rawSize = values?.fileSize, rawSize >= 0 else { return nil }
+        let size = Int64(rawSize)
         return ExtractedShareItem(
             payload: ShareItemPayload(
                 kind: .streamedFile,
@@ -146,7 +148,12 @@ enum ShareItemExtractor {
             }
         }
         guard let copied else { return nil }
-        let size = (try? copied.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init) ?? 0
+        guard let rawSize = (try? copied.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap({ $0 }),
+              rawSize >= 0 else {
+            try? FileManager.default.removeItem(at: copied.deletingLastPathComponent())
+            return nil
+        }
+        let size = Int64(rawSize)
         return ExtractedShareItem(
             payload: ShareItemPayload(kind: .streamedFile, displayName: copied.lastPathComponent, size: size),
             localFileURL: copied,

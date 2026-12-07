@@ -5,6 +5,34 @@ struct OutgoingQueuedFile: Equatable {
     let deviceID: String
 }
 
+enum OutgoingFileQueueAction: Equatable {
+    case wait
+    case stopForDevice(String)
+    case start(id: String, item: OutgoingQueuedFile)
+}
+
+func nextOutgoingFileAction(
+    queue: inout FileSendQueue<OutgoingQueuedFile>,
+    connectedDeviceID: String?,
+    filesAvailable: Bool
+) -> OutgoingFileQueueAction {
+    guard let connectedID = connectedDeviceID else { return .wait }
+    guard filesAvailable else { return .stopForDevice(connectedID) }
+    guard let next = queue.startNext(where: { $0.deviceID == connectedID }) else { return .wait }
+    return .start(id: next.id, item: next.item)
+}
+
+func pendingShareCanDispatch(
+    containsWebURL: Bool,
+    isConnected: Bool,
+    featureStateReceived: Bool,
+    legacyLinkFallbackReady: Bool
+) -> Bool {
+    guard isConnected else { return false }
+    guard containsWebURL else { return true }
+    return featureStateReceived || legacyLinkFallbackReady
+}
+
 /// Orders outgoing files so that only one is offered at a time. The next file
 /// starts after the current one completes, fails, or is cancelled. Each file
 /// still uses its own `files.offer`, so the wire protocol is unchanged.

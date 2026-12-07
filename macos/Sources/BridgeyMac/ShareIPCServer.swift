@@ -40,6 +40,7 @@ final class ShareIPCServer {
 
     private let port: UInt16
     private let peerVerifier: SharePeerVerifying
+    private let authStore = ShareAuthStore()
     private let statusProvider: () -> ShareStatusResponse
     private let shareHandler: (ResolvedShareRequest) -> ShareSubmitResponse
     private var listener: NWListener?
@@ -110,6 +111,10 @@ final class ShareIPCServer {
         }
     }
 
+    func registerAuthSession(_ session: ShareAuthSession) {
+        authStore.register(session)
+    }
+
     func stop() {
         listener?.cancel()
         listener = nil
@@ -132,6 +137,7 @@ final class ShareIPCServer {
         let session = ShareClientSession(
             connection: connection,
             idleTimeout: Self.idleTimeoutSeconds,
+            authStore: authStore,
             statusProvider: statusProvider,
             shareHandler: shareHandler
         )
@@ -159,10 +165,12 @@ final class ShareIPCServer {
 private final class UploadTarget {
     let url: URL
     let handle: FileHandle
+    let expectedSize: Int64
     var bytesWritten: Int64 = 0
-    init(url: URL, handle: FileHandle) {
+    init(url: URL, handle: FileHandle, expectedSize: Int64) {
         self.url = url
         self.handle = handle
+        self.expectedSize = expectedSize
     }
 }
 
@@ -193,10 +201,18 @@ private enum ShareSessionError: Error {
 
 @MainActor
 private final class ShareClientSession {
+    private enum AuthState {
+        case awaitingHello
+        case awaitingConfirm(expectedClientProof: Data)
+        case authenticated
+    }
+
     private let connection: NWConnection
     private let idleTimeout: TimeInterval
+    private let authStore: ShareAuthStore
     private let statusProvider: () -> ShareStatusResponse
     private let shareHandler: (ResolvedShareRequest) -> ShareSubmitResponse
+    private var authState: AuthState = .awaitingHello
     private var frames = ShareIPCFrameBuffer()
     private var idleTimer: DispatchWorkItem?
     private var pending: PendingUpload?
@@ -206,11 +222,13 @@ private final class ShareClientSession {
     init(
         connection: NWConnection,
         idleTimeout: TimeInterval,
+        authStore: ShareAuthStore,
         statusProvider: @escaping () -> ShareStatusResponse,
         shareHandler: @escaping (ResolvedShareRequest) -> ShareSubmitResponse
     ) {
         self.connection = connection
         self.idleTimeout = idleTimeout
+        self.authStore = authStore
         self.statusProvider = statusProvider
         self.shareHandler = shareHandler
     }
@@ -235,15 +253,18 @@ private final class ShareClientSession {
         closed = true
         idleTimer?.cancel()
         idleTimer = nil
-        if let upload = pending {
-            pending = nil
-            upload.targets.values.forEach { try? $0.handle.close() }
-            try? FileManager.default.removeItem(at: upload.stagingDir)
-        }
+        discardPendingUpload()
         connection.cancel()
         let callback = onClose
         onClose = nil
         callback?()
+    }
+
+    private func discardPendingUpload() {
+        guard let upload = pending else { return }
+        pending = nil
+        upload.targets.values.forEach { try? $0.handle.close() }
+        try? FileManager.default.removeItem(at: upload.stagingDir)
     }
 
     private func resetIdleTimer() {
@@ -285,29 +306,65 @@ private final class ShareClientSession {
 
     private func process(_ frame: ShareIPCFrame) throws {
         switch frame.kind {
+        case .authHello:
+            guard case .awaitingHello = authState else { throw ShareSessionError.unexpected }
+            let hello = try JSONDecoder().decode(ShareAuthHello.self, from: frame.payload)
+            guard let step = authStore.beginHandshake(hello: hello) else {
+                NSLog("SHARE_IPC rejected unknown or replayed auth session")
+                throw ShareSessionError.unexpected
+            }
+            authState = .awaitingConfirm(expectedClientProof: step.expectedClientProof)
+            send(.authChallenge, try JSONEncoder().encode(step.challenge))
+        case .authConfirm:
+            guard case let .awaitingConfirm(expectedClientProof) = authState else {
+                throw ShareSessionError.unexpected
+            }
+            let confirm = try JSONDecoder().decode(ShareAuthConfirm.self, from: frame.payload)
+            guard authStore.verifyConfirm(confirm, expectedClientProof: expectedClientProof) else {
+                NSLog("SHARE_IPC rejected invalid client auth proof")
+                throw ShareSessionError.unexpected
+            }
+            authState = .authenticated
+            NSLog("SHARE_IPC authenticated peer")
         case .statusRequest:
-            guard pending == nil else { throw ShareSessionError.unexpected }
+            guard case .authenticated = authState, pending == nil else { throw ShareSessionError.unexpected }
             send(.statusResponse, try JSONEncoder().encode(statusProvider()))
         case .shareRequest:
-            guard pending == nil else { throw ShareSessionError.unexpected }
+            guard case .authenticated = authState, pending == nil else { throw ShareSessionError.unexpected }
             let request = try JSONDecoder().decode(ShareSubmitRequest.self, from: frame.payload)
             try handleShare(request)
         case .uploadChunk:
-            guard let upload = pending, let (index, data) = decodeUploadChunk(frame.payload),
-                  let target = upload.targets[index] else { throw ShareSessionError.unexpected }
+            guard case .authenticated = authState,
+                  let upload = pending,
+                  let (index, data) = decodeUploadChunk(frame.payload),
+                  let target = upload.targets[index],
+                  !data.isEmpty else {
+                throw ShareSessionError.unexpected
+            }
             let size = Int64(data.count)
-            guard target.bytesWritten + size <= ShareIPC.maxStreamedFileBytes,
+            guard target.bytesWritten + size <= target.expectedSize,
+                  target.bytesWritten + size <= ShareIPC.maxStreamedFileBytes,
                   upload.totalBytes + size <= ShareIPC.maxStreamedFileBytes * 2 else {
-                throw ShareSessionError.invalid("Shared file exceeds size limit")
+                discardPendingUpload()
+                throw ShareSessionError.invalid("Shared file exceeds declared size limit")
             }
             try target.handle.write(contentsOf: data)
             target.bytesWritten += size
             upload.totalBytes += size
         case .uploadFinish:
-            guard let upload = pending else { throw ShareSessionError.unexpected }
+            guard case .authenticated = authState, let upload = pending else { throw ShareSessionError.unexpected }
             let finish = try JSONDecoder().decode(ShareUploadFinishRequest.self, from: frame.payload)
             guard finish.uploadToken == upload.token else { throw ShareSessionError.unexpected }
-            for target in upload.targets.values { try target.handle.close() }
+            guard upload.targets.values.allSatisfy({ $0.bytesWritten == $0.expectedSize }) else {
+                discardPendingUpload()
+                throw ShareSessionError.invalid("Incomplete file upload")
+            }
+            do {
+                for target in upload.targets.values { try target.handle.close() }
+            } catch {
+                discardPendingUpload()
+                throw ShareSessionError.invalid("Could not finalize uploaded file")
+            }
             pending = nil
             let orderedURLs = upload.targets.keys.sorted().compactMap { upload.targets[$0]?.url }
             let temps = Set(orderedURLs)
@@ -319,7 +376,7 @@ private final class ShareClientSession {
                 texts: upload.texts
             )
             send(.shareResponse, try JSONEncoder().encode(shareHandler(resolved)))
-        case .statusResponse, .shareResponse:
+        case .authChallenge, .statusResponse, .shareResponse:
             throw ShareSessionError.unexpected
         }
     }
@@ -331,7 +388,7 @@ private final class ShareClientSession {
         if let id = request.targetDeviceID, UUID(uuidString: id) == nil {
             throw ShareSessionError.invalid("Invalid target device")
         }
-        var uploads: [Int: String] = [:]
+        var uploads: [Int: (name: String, size: Int64)] = [:]
         var webURLs: [String] = []
         var texts: [String] = []
         var declared: Int64 = 0
@@ -339,12 +396,15 @@ private final class ShareClientSession {
         for (index, item) in request.items.enumerated() {
             switch item.kind {
             case .streamedFile:
-                let size = item.size ?? 0
-                guard size >= 0, size <= ShareIPC.maxStreamedFileBytes else {
+                guard let size = item.size, size >= 0, size <= ShareIPC.maxStreamedFileBytes else {
                     throw ShareSessionError.invalid("Shared file exceeds 512 MB limit")
                 }
-                declared += size
-                uploads[index] = item.displayName ?? "SharedFile"
+                let (nextDeclared, overflow) = declared.addingReportingOverflow(size)
+                guard !overflow, nextDeclared <= ShareIPC.maxStreamedFileBytes * 2 else {
+                    throw ShareSessionError.invalid("Shared files exceed total size limit")
+                }
+                declared = nextDeclared
+                uploads[index] = (item.displayName ?? "SharedFile", size)
             case .webURL:
                 guard let raw = item.url, let valid = SharePathClassifier.validatedWebURL(raw) else {
                     throw ShareSessionError.invalid("Unsupported web link")
@@ -369,21 +429,20 @@ private final class ShareClientSession {
             send(.shareResponse, try JSONEncoder().encode(shareHandler(resolved)))
             return
         }
-        guard declared <= ShareIPC.maxStreamedFileBytes * 2 else {
-            throw ShareSessionError.invalid("Shared files exceed total size limit")
-        }
 
         let token = UUID().uuidString.lowercased()
         let stagingDir = shareIncomingStagingRoot.appendingPathComponent(token, isDirectory: true)
+        var targets: [Int: UploadTarget] = [:]
         do {
             try FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
-            var targets: [Int: UploadTarget] = [:]
             let indices = uploads.keys.sorted()
             for index in indices {
-                let name = SharePathClassifier.sanitizeFileName(uploads[index] ?? "SharedFile")
+                guard let entry = uploads[index] else { continue }
+                let name = SharePathClassifier.sanitizeFileName(entry.name)
                 let url = Self.uniqueURL(stagingDir.appendingPathComponent(name))
                 FileManager.default.createFile(atPath: url.path, contents: nil)
-                targets[index] = UploadTarget(url: url, handle: try FileHandle(forWritingTo: url))
+                let handle = try FileHandle(forWritingTo: url)
+                targets[index] = UploadTarget(url: url, handle: handle, expectedSize: entry.size)
             }
             pending = PendingUpload(
                 token: token, targetDeviceID: request.targetDeviceID, stagingDir: stagingDir,
@@ -394,12 +453,14 @@ private final class ShareClientSession {
             )
             send(.shareResponse, try JSONEncoder().encode(response))
         } catch {
+            targets.values.forEach { try? $0.handle.close() }
             try? FileManager.default.removeItem(at: stagingDir)
             throw ShareSessionError.invalid("Could not prepare staging directory")
         }
     }
 
     private func rejectAndClose(_ message: String) {
+        discardPendingUpload()
         guard let payload = try? JSONEncoder().encode(ShareSubmitResponse(status: .rejected, message: message)) else {
             close()
             return

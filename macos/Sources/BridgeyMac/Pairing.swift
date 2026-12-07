@@ -225,6 +225,8 @@ final class PairingCoordinator: ObservableObject {
     private var pendingCallNumber: String?
     private var pendingCallExpiryWorkItem: DispatchWorkItem?
     private var remoteFeatureStateReceived = false
+    private var legacyLinkFallbackReady = false
+    private var pendingLinkGraceWorkItem: DispatchWorkItem?
     private var clipboardSendID: String?
     private var clipboardTimeoutWorkItem: DispatchWorkItem?
     private let notificationPresenter = NotificationPresenter()
@@ -430,6 +432,9 @@ final class PairingCoordinator: ObservableObject {
         lastSentBattery = nil
         remoteFeatures = defaultRemoteFeatureState()
         remoteFeatureStateReceived = false
+        legacyLinkFallbackReady = false
+        pendingLinkGraceWorkItem?.cancel()
+        pendingLinkGraceWorkItem = nil
         clearRemoteCall()
         scheduleConnectionTimeout(for: current)
         configure(current) { [weak self, weak current] in
@@ -487,6 +492,9 @@ final class PairingCoordinator: ObservableObject {
         lastSentBattery = nil
         remoteFeatures = defaultRemoteFeatureState()
         remoteFeatureStateReceived = false
+        legacyLinkFallbackReady = false
+        pendingLinkGraceWorkItem?.cancel()
+        pendingLinkGraceWorkItem = nil
         state = .idle
     }
 
@@ -510,7 +518,14 @@ final class PairingCoordinator: ObservableObject {
         lastSentBattery = nil
         remoteFeatures = defaultRemoteFeatureState()
         remoteFeatureStateReceived = false
+        legacyLinkFallbackReady = false
+        pendingLinkGraceWorkItem?.cancel()
+        pendingLinkGraceWorkItem = nil
         state = .idle
+    }
+
+    func registerShareAuthSession(_ session: ShareAuthSession) {
+        shareIPCServer?.registerAuthSession(session)
     }
 
     func forget(deviceID: String) {
@@ -1065,13 +1080,19 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func startNextQueuedFile() {
-        guard session != nil, case let .connected(connectedID, _) = state, remoteFeatureStateReceived else { return }
-        if !isFeatureAvailable(.files) {
-            stopFileQueue(for: connectedID, status: "File transfer is turned off on one of your devices")
+        guard session != nil else { return }
+        switch nextOutgoingFileAction(
+            queue: &fileSendQueue,
+            connectedDeviceID: connectedDeviceID(),
+            filesAvailable: isFeatureAvailable(.files)
+        ) {
+        case .wait:
             return
+        case let .stopForDevice(connectedID):
+            stopFileQueue(for: connectedID, status: "File transfer is turned off on one of your devices")
+        case let .start(transferID, item):
+            prepareFile(item.url, transferID: transferID)
         }
-        guard let next = fileSendQueue.startNext(where: { $0.deviceID == connectedID }) else { return }
-        prepareFile(next.item.url, transferID: next.id)
     }
 
     private func finishQueuedFile(_ transferID: String) {
@@ -1277,9 +1298,14 @@ final class PairingCoordinator: ObservableObject {
             request.cleanupTempFiles()
             return ShareSubmitResponse(status: .rejected, message: "Pair an Android device in Bridgey first")
         }
-        let ready = connectedDeviceID() != nil && remoteFeatureStateReceived
+        let canDispatchNow = pendingShareCanDispatch(
+            containsWebURL: !request.webURLs.isEmpty,
+            isConnected: connectedDeviceID() != nil,
+            featureStateReceived: remoteFeatureStateReceived,
+            legacyLinkFallbackReady: legacyLinkFallbackReady
+        )
         if let target = request.targetDeviceID {
-            if ready, connectedDeviceID() == target { return dispatchShare(request, to: target) }
+            if canDispatchNow, connectedDeviceID() == target { return dispatchShare(request, to: target) }
             guard let name = trustedDevices.first(where: { $0.id == target })?.name else {
                 request.cleanupTempFiles()
                 return ShareSubmitResponse(status: .rejected, message: "Selected device is no longer paired")
@@ -1287,7 +1313,7 @@ final class PairingCoordinator: ObservableObject {
             enqueuePendingShare(request)
             return ShareSubmitResponse(status: .queuedWaitingForConnection, message: "Waiting for \(name) to connect…")
         }
-        if ready, let id = connectedDeviceID() { return dispatchShare(request, to: id) }
+        if canDispatchNow, let id = connectedDeviceID() { return dispatchShare(request, to: id) }
         enqueuePendingShare(request)
         return ShareSubmitResponse(status: .queuedWaitingForConnection, message: "Waiting for Android device to connect…")
     }
@@ -1328,9 +1354,17 @@ final class PairingCoordinator: ObservableObject {
 
     private func flushPendingSharesIfPossible() {
         prunePendingShares()
-        guard let id = connectedDeviceID(), remoteFeatureStateReceived else { return }
+        guard let id = connectedDeviceID() else { return }
         let devices = [PendingShareDevice(id: id, name: "", ready: true)]
         let matches = matchingPendingShares(queue: pendingShares, connections: devices, selectedDeviceID: id)
+            .filter { match in
+                pendingShareCanDispatch(
+                    containsWebURL: !match.entry.payload.webURLs.isEmpty,
+                    isConnected: true,
+                    featureStateReceived: remoteFeatureStateReceived,
+                    legacyLinkFallbackReady: legacyLinkFallbackReady
+                )
+            }
         guard !matches.isEmpty else { return }
         let ids = Set(matches.map(\.entry.id))
         pendingShares.removeAll { ids.contains($0.id) }
@@ -1447,6 +1481,9 @@ final class PairingCoordinator: ObservableObject {
         lastSentBattery = nil
         remoteFeatures = defaultRemoteFeatureState()
         remoteFeatureStateReceived = false
+        legacyLinkFallbackReady = false
+        pendingLinkGraceWorkItem?.cancel()
+        pendingLinkGraceWorkItem = nil
         clearRemoteCall()
         configure(current, onReady: {})
     }
@@ -1478,6 +1515,9 @@ final class PairingCoordinator: ObservableObject {
                 self.clearRemoteCall()
                 self.remoteFeatures = defaultRemoteFeatureState()
                 self.remoteFeatureStateReceived = false
+                self.legacyLinkFallbackReady = false
+                self.pendingLinkGraceWorkItem?.cancel()
+                self.pendingLinkGraceWorkItem = nil
                 self.state = .idle
                 NSLog("TRANSPORT disconnected")
                 self.diagnostics.record(category: "transport", event: "disconnected", outcome: "reconnecting")
@@ -1507,6 +1547,9 @@ final class PairingCoordinator: ObservableObject {
                     self.lastSentBattery = nil
                     self.clearRemoteCall()
                     self.remoteFeatureStateReceived = false
+                    self.legacyLinkFallbackReady = false
+                    self.pendingLinkGraceWorkItem?.cancel()
+                    self.pendingLinkGraceWorkItem = nil
                     current.close()
                     self.state = .failed("Local Network access is off. Enable Bridgey in System Settings → Privacy & Security → Local Network.")
                     self.diagnostics.record(category: "transport", event: "local_network_denied", outcome: "permission_required")
@@ -1602,6 +1645,9 @@ final class PairingCoordinator: ObservableObject {
                     ($0, payload.features[$0.rawValue] ?? false)
                 })
                 remoteFeatureStateReceived = true
+                legacyLinkFallbackReady = false
+                pendingLinkGraceWorkItem?.cancel()
+                pendingLinkGraceWorkItem = nil
                 if !isFeatureAvailable(.presentation), presentation.state != .idle { stopPresentationRemote() }
                 if !isFeatureAvailable(.links) { quickActions.reset() }
                 mediaController.reset()
@@ -1939,10 +1985,26 @@ final class PairingCoordinator: ObservableObject {
             reconnectAttempt = 0
             reconnectWorkItem?.cancel()
             sendFeatureState()
+            flushPendingSharesIfPossible()
+            startNextQueuedFile()
+            scheduleLegacyLinkFallbackIfNeeded()
             publishLocalBattery(force: true)
             scheduleHeartbeat(for: current)
             NSLog("PAIRING verified peer=%@", current.peerName)
         }
+    }
+
+    private func scheduleLegacyLinkFallbackIfNeeded() {
+        pendingLinkGraceWorkItem?.cancel()
+        pendingLinkGraceWorkItem = nil
+        guard !remoteFeatureStateReceived else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, case .connected = self.state, !self.remoteFeatureStateReceived else { return }
+            self.legacyLinkFallbackReady = true
+            self.flushPendingSharesIfPossible()
+        }
+        pendingLinkGraceWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: work)
     }
 
     private func sendFeatureState() {

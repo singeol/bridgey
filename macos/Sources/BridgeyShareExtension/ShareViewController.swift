@@ -20,6 +20,11 @@ final class ShareSheetModel: ObservableObject {
     var inputItems: [Any] = []
     var onComplete: () -> Void = {}
     var onCancel: () -> Void = {}
+    private var authSession: ShareAuthSession?
+    private var loadTask: Task<Void, Never>?
+    private var submitTask: Task<Void, Never>?
+    private var uploadCancellation: ShareUploadCancellation?
+    private var closed = false
 
     var selectedDevice: ShareDeviceSnapshot? { devices.first { $0.id == selectedID } }
 
@@ -39,9 +44,20 @@ final class ShareSheetModel: ObservableObject {
 
     var canSend: Bool { phase == .ready && selectedDevice != nil && warning == nil }
 
+    func startLoad() {
+        loadTask?.cancel()
+        loadTask = Task { await load() }
+    }
+
     func load() async {
+        guard !closed else { return }
+        ShareItemExtractor.cleanup(items)
         phase = .loading
         let extracted = await ShareItemExtractor.extract(from: inputItems)
+        guard !closed, !Task.isCancelled else {
+            ShareItemExtractor.cleanup(extracted.items)
+            return
+        }
         items = extracted.items
         skippedFoldersCount = extracted.skippedFoldersCount
         guard !items.isEmpty else {
@@ -50,49 +66,107 @@ final class ShareSheetModel: ObservableObject {
                 : "Bridgey can’t send this item.")
             return
         }
-        switch await ShareIPCClient.fetchStatus(autoLaunch: true) {
-        case let .success(status):
+        let cancellation = ShareUploadCancellation()
+        uploadCancellation = cancellation
+        let result = await ShareIPCClient.fetchStatus(autoLaunch: true, cancellation: cancellation)
+        if uploadCancellation === cancellation {
+            uploadCancellation = nil
+        }
+        guard !closed, !Task.isCancelled, !cancellation.isCancelled else { return }
+        switch result {
+        case let .success((status, session)):
+            authSession = session
             devices = status.devices
             selectedID = status.devices.first(where: \.selected)?.id
                 ?? status.devices.first(where: \.connected)?.id
                 ?? status.devices.first?.id
             phase = .ready
+        case .failure(.authenticationFailed):
+            phase = .error("Couldn’t verify Bridgey. Reopen Bridgey and try again.")
+        case .failure(.cancelled):
+            break
         case .failure:
             phase = .error("Couldn’t reach Bridgey. Open Bridgey and try again.")
         }
     }
 
     func send() {
-        guard canSend, let id = selectedID else { return }
+        guard canSend, !closed, let id = selectedID, let session = authSession else { return }
         phase = .sending(nil)
         let snapshot = items
-        Task {
-            let result = await ShareIPCClient.submit(items: snapshot, targetDeviceID: id) { [weak self] value in
+        let cancellation = ShareUploadCancellation()
+        uploadCancellation = cancellation
+        submitTask?.cancel()
+        submitTask = Task {
+            let result = await ShareIPCClient.submit(
+                session: session,
+                items: snapshot,
+                targetDeviceID: id,
+                cancellation: cancellation
+            ) { [weak self] value in
                 Task { @MainActor [weak self] in
-                    if case .sending = self?.phase { self?.phase = .sending(value) }
+                    if let self, !self.closed, case .sending = self.phase {
+                        self.phase = .sending(value)
+                    }
                 }
             }
+            if self.uploadCancellation === cancellation {
+                self.uploadCancellation = nil
+            }
+            guard !self.closed, !cancellation.isCancelled, !Task.isCancelled else { return }
             switch result {
             case let .success(response) where response.status != .rejected:
-                phase = .completed(response.message)
+                self.phase = .completed(response.message)
                 try? await Task.sleep(nanoseconds: 550_000_000)
-                finish()
+                guard !self.closed, !Task.isCancelled else { return }
+                self.finish()
             case let .success(response):
-                phase = .error(response.message)
+                self.phase = .error(response.message)
+            case .failure(.readFailed):
+                self.phase = .error("Couldn’t read the selected file.")
+            case .failure(.authenticationFailed):
+                self.phase = .error("Couldn’t verify Bridgey. Reopen Bridgey and try again.")
+            case .failure(.cancelled):
+                break
             case .failure:
-                phase = .error("Couldn’t reach Bridgey. Open Bridgey and try again.")
+                self.phase = .error("Couldn’t reach Bridgey. Open Bridgey and try again.")
             }
         }
     }
 
     func finish() {
+        guard !closed else { return }
+        closed = true
+        submitTask = nil
         ShareItemExtractor.cleanup(items)
         onComplete()
     }
 
     func cancel() {
-        ShareItemExtractor.cleanup(items)
+        guard !closed else { return }
+        closed = true
+        loadTask?.cancel()
+        loadTask = nil
+        uploadCancellation?.cancel()
+        uploadCancellation = nil
+        let activeSubmit = submitTask
+        submitTask?.cancel()
+        submitTask = nil
+        let snapshot = items
+        if let activeSubmit {
+            Task {
+                await activeSubmit.value
+                ShareItemExtractor.cleanup(snapshot)
+            }
+        } else {
+            ShareItemExtractor.cleanup(snapshot)
+        }
         onCancel()
+    }
+
+    func cancelIfActive() {
+        guard !closed else { return }
+        cancel()
     }
 }
 
@@ -141,7 +215,7 @@ struct ShareSheetView: View {
             if model.devices.isEmpty {
                 VStack(spacing: 10) {
                     Text("No paired Android devices").foregroundStyle(.secondary)
-                    Button("Open Bridgey") { ShareIPCClient.wakeBridgey(activate: true) }
+                    Button("Open Bridgey") { ShareIPCClient.openBridgey() }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
@@ -174,8 +248,8 @@ struct ShareSheetView: View {
             VStack(spacing: 10) {
                 Text(message).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 HStack {
-                    Button("Retry") { Task { await model.load() } }
-                    Button("Open Bridgey") { ShareIPCClient.wakeBridgey(activate: true) }
+                    Button("Retry") { model.startLoad() }
+                    Button("Open Bridgey") { ShareIPCClient.openBridgey() }
                 }
             }
         }
@@ -220,6 +294,11 @@ final class ShareViewController: NSViewController {
         model.onCancel = { [weak self] in
             self?.extensionContext?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
         }
-        Task { await model.load() }
+        model.startLoad()
+    }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        model.cancelIfActive()
     }
 }
