@@ -4,6 +4,7 @@ import Foundation
 public enum ShareClientError: Error, Equatable, Sendable {
     case unreachable
     case authNotReady
+    case hostUnverifiable
     case authenticationFailed
     case readFailed
     case cancelled

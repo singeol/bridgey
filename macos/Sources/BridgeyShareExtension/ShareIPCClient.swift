@@ -3,6 +3,12 @@ import BridgeyShareCore
 import Foundation
 
 enum ShareIPCClient {
+    private enum BootstrapOutcome {
+        case sent
+        case unverifiableHost
+        case failed
+    }
+
     static func fetchStatus(
         autoLaunch: Bool,
         cancellation: ShareUploadCancellation? = nil
@@ -10,7 +16,12 @@ enum ShareIPCClient {
         guard let session = ShareAuthSession.generate() else {
             return .failure(.authenticationFailed)
         }
-        guard await bootstrapAuth(session: session, activate: false) else {
+        switch await bootstrapAuth(session: session, activate: false) {
+        case .sent:
+            break
+        case .unverifiableHost:
+            return .failure(.hostUnverifiable)
+        case .failed:
             return .failure(.authenticationFailed)
         }
 
@@ -78,7 +89,12 @@ enum ShareIPCClient {
         guard !cancellation.isCancelled, !Task.isCancelled, shouldRetryAuthBootstrap(result) else {
             return result
         }
-        guard await bootstrapAuth(session: session, activate: false) else {
+        switch await bootstrapAuth(session: session, activate: false) {
+        case .sent:
+            break
+        case .unverifiableHost:
+            return .failure(.hostUnverifiable)
+        case .failed:
             return .failure(.authenticationFailed)
         }
         for _ in 0..<12 {
@@ -105,21 +121,22 @@ enum ShareIPCClient {
         return result
     }
 
-    @discardableResult
-    static func bootstrapAuth(session: ShareAuthSession, activate: Bool) async -> Bool {
-        guard let appURL = ShareHostVerifier.verifiedContainingAppURL(),
-              let authURL = ShareAuthURL.make(session: session) else {
-            return false
+    private static func bootstrapAuth(session: ShareAuthSession, activate: Bool) async -> BootstrapOutcome {
+        guard let appURL = ShareHostVerifier.verifiedContainingAppURL() else {
+            return .unverifiableHost
+        }
+        guard let authURL = ShareAuthURL.make(session: session) else {
+            return .failed
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = activate
         configuration.addsToRecentItems = false
         do {
             _ = try await NSWorkspace.shared.open([authURL], withApplicationAt: appURL, configuration: configuration)
-            return true
+            return .sent
         } catch {
             NSLog("SHARE_EXT auth bootstrap failed error=%@", String(describing: error))
-            return false
+            return .failed
         }
     }
 
@@ -134,7 +151,7 @@ enum ShareIPCClient {
         switch result {
         case .failure(.unreachable), .failure(.authNotReady):
             return true
-        case .success, .failure(.authenticationFailed), .failure(.readFailed), .failure(.cancelled), .failure(.failed):
+        case .success, .failure(.hostUnverifiable), .failure(.authenticationFailed), .failure(.readFailed), .failure(.cancelled), .failure(.failed):
             return false
         }
     }

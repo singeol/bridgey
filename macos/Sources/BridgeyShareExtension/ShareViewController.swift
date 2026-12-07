@@ -81,6 +81,8 @@ final class ShareSheetModel: ObservableObject {
                 ?? status.devices.first(where: \.connected)?.id
                 ?? status.devices.first?.id
             phase = .ready
+        case .failure(.hostUnverifiable):
+            phase = .error("Sharing isn’t available because macOS couldn’t verify Bridgey. Move Bridgey.app to /Applications and try again.")
         case .failure(.authenticationFailed):
             phase = .error("Couldn’t verify Bridgey. Reopen Bridgey and try again.")
         case .failure(.cancelled):
@@ -124,6 +126,8 @@ final class ShareSheetModel: ObservableObject {
                 self.phase = .error(response.message)
             case .failure(.readFailed):
                 self.phase = .error("Couldn’t read the selected file.")
+            case .failure(.hostUnverifiable):
+                self.phase = .error("Sharing isn’t available because macOS couldn’t verify Bridgey. Move Bridgey.app to /Applications and try again.")
             case .failure(.authenticationFailed):
                 self.phase = .error("Couldn’t verify Bridgey. Reopen Bridgey and try again.")
             case .failure(.cancelled):
