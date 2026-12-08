@@ -46,12 +46,8 @@ jobs:
         run: |
           cc -std=c17 -Wall -Wextra -Werror macos/Tests/USB/rndis-packet-test.c -o "$RUNNER_TEMP/rndis-packet-test"
           "$RUNNER_TEMP/rndis-packet-test"
-      - name: Compile the USBDriverKit transport
-        run: |
-          sdk=$(xcrun --sdk driverkit --show-sdk-path)
-          xcrun --sdk driverkit clang++ -target arm64-apple-driverkit21.0 -isysroot "$sdk" \
-            -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
-            -c macos/USB/DriverKit/RNDISLink.cpp -o "$RUNNER_TEMP/rndis-link.o"
+      - name: Build the experimental USB Ethernet driver
+        run: macos/USB/DriverKit/build.sh "$RUNNER_TEMP/bridgey-driver"
       - name: Build the USB developer tools
         run: |
           brew list libusb >/dev/null 2>&1 || brew install libusb

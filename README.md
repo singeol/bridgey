@@ -135,8 +135,10 @@ driver will present it as an Ethernet adapter.
 
 - [x] Verify two-way Ethernet over USB with an Android phone in RNDIS tethering mode.
   The macOS prototype received a DHCP offer from a Samsung phone on 2026-12-06.
-- [ ] Expose the USB connection as a macOS network interface, let macOS obtain
-  a lease and DNS settings, and verify internet access through that interface.
+- [x] Verify a DHCP lease, DNS and external HTTPS through a temporary macOS
+  Ethernet interface. The developer harness passed on a physical Samsung on 2026-12-08.
+- [ ] Ship a signed DriverKit extension that automatically presents the phone as
+  an Ethernet adapter when USB tethering is enabled.
 - [ ] Test unplugging the phone, turning tethering off and on, and coexistence
   with Wi-Fi and VPNs before selecting a release.
 
