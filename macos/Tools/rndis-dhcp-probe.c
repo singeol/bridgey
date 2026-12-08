@@ -2,23 +2,12 @@
  * The phone's DHCP offer verifies both USB data directions without installing
  * a network interface or requesting a lease. See docs/usb-tethering.md.
  */
-#include "../USB/rndis-packet.h"
-#include <libusb.h>
+#include "rndis-usb.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-enum {
-    RNDIS_INITIALIZE = 2, RNDIS_HALT = 3, RNDIS_QUERY = 4,
-    RNDIS_SET = 5, MAX_TRANSFER = 16384, CONTROL_TIMEOUT = 1500
-};
-
-struct modem {
-    libusb_device_handle *usb;
-    uint8_t control, data, notify, bulk_in, bulk_out;
-};
 
 static uint16_t be16(const uint8_t *p) {
     return ((uint16_t)p[0] << 8) | p[1];
@@ -27,87 +16,6 @@ static uint16_t be16(const uint8_t *p) {
 static void put16be(uint8_t *p, uint16_t value) {
     p[0] = (uint8_t)(value >> 8);
     p[1] = (uint8_t)value;
-}
-
-static bool usb_ok(const char *action, int result) {
-    if (result >= 0) return true;
-    fprintf(stderr, "%s: %s\n", action, libusb_strerror(result));
-    return false;
-}
-
-static bool find_modem(libusb_context *ctx, struct modem *m) {
-    libusb_device **list = NULL, *phone = NULL;
-    ssize_t count = libusb_get_device_list(ctx, &list);
-    if (count < 0) return usb_ok("Enumerate USB devices", (int)count);
-    for (ssize_t i = 0; i < count; i++) {
-        struct libusb_device_descriptor d;
-        if (libusb_get_device_descriptor(list[i], &d) || d.idVendor != 0x04e8 || d.idProduct != 0x6864) continue;
-        if (phone) {
-            fprintf(stderr, "Connect a single Samsung USB modem for this probe.\n");
-            libusb_free_device_list(list, 1);
-            return false;
-        }
-        phone = list[i];
-    }
-    bool ready = false;
-    struct libusb_config_descriptor *cfg = NULL;
-    if (!phone) {
-        fprintf(stderr, "Samsung 04e8:6864 was not detected. Check the cable and USB tethering switch.\n");
-    } else if (usb_ok("Read active configuration", libusb_get_active_config_descriptor(phone, &cfg))) {
-        for (int i = 0; i < cfg->bNumInterfaces; i++) {
-            const struct libusb_interface *iface = &cfg->interface[i];
-            if (iface->num_altsetting != 1) continue;
-            const struct libusb_interface_descriptor *d = &iface->altsetting[0];
-            bool control = d->bInterfaceNumber == 0 && d->bInterfaceClass == 0xe0 &&
-                           d->bInterfaceSubClass == 1 && d->bInterfaceProtocol == 3;
-            bool data = d->bInterfaceNumber == 1 && d->bInterfaceClass == 0x0a &&
-                        d->bInterfaceSubClass == 0 && d->bInterfaceProtocol == 0;
-            for (int j = 0; j < d->bNumEndpoints; j++) {
-                const struct libusb_endpoint_descriptor *ep = &d->endpoint[j];
-                uint8_t type = ep->bmAttributes & LIBUSB_TRANSFER_TYPE_MASK;
-                bool input = (ep->bEndpointAddress & LIBUSB_ENDPOINT_IN) != 0;
-                if (control && input && type == LIBUSB_TRANSFER_TYPE_INTERRUPT) {
-                    m->control = d->bInterfaceNumber;
-                    m->notify = ep->bEndpointAddress;
-                } else if (data && type == LIBUSB_TRANSFER_TYPE_BULK) {
-                    m->data = d->bInterfaceNumber;
-                    if (input) m->bulk_in = ep->bEndpointAddress;
-                    else m->bulk_out = ep->bEndpointAddress;
-                }
-            }
-        }
-        if (m->notify && m->bulk_in && m->bulk_out) ready = usb_ok("Open modem", libusb_open(phone, &m->usb));
-        else fprintf(stderr, "The active configuration does not match the supported RNDIS profile.\n");
-        libusb_free_config_descriptor(cfg);
-    }
-    libusb_free_device_list(list, 1);
-    return ready;
-}
-
-static bool control_out(struct modem *m, uint8_t *request, uint16_t length) {
-    int n = libusb_control_transfer(m->usb, 0x21, 0, 0, m->control, request, length, CONTROL_TIMEOUT);
-    return usb_ok("Send encapsulated command", n) && n == length;
-}
-
-/* Return the validated RNDIS message length, or zero on failure. */
-static size_t exchange(struct modem *m, uint8_t *request, uint16_t length, uint8_t reply[1024]) {
-    if (!control_out(m, request, length)) return 0;
-    for (int attempt = 0; attempt < 4; attempt++) {
-        uint8_t note[8];
-        int used = 0;
-        int r = libusb_interrupt_transfer(m->usb, m->notify, note, sizeof(note), &used, CONTROL_TIMEOUT);
-        if (!usb_ok("Wait for control notification", r)) return 0;
-        if (used != 8 || rndis_read_le32(note) != 1) continue;
-        int n = libusb_control_transfer(m->usb, 0xa1, 1, 0, m->control, reply, 1024, CONTROL_TIMEOUT);
-        if (!usb_ok("Read encapsulated response", n)) return 0;
-        if (n < 16 || rndis_read_le32(reply) != (rndis_read_le32(request) | UINT32_C(0x80000000)) ||
-            rndis_read_le32(reply + 8) != rndis_read_le32(request + 8)) continue;
-        uint32_t size = rndis_read_le32(reply + 4);
-        if (size >= 16 && size <= (uint32_t)n && rndis_read_le32(reply + 12) == 0) return size;
-        break;
-    }
-    fprintf(stderr, "No successful matching RNDIS completion for command %u.\n", rndis_read_le32(request));
-    return 0;
 }
 
 static size_t discover_packet(uint8_t *packet, size_t capacity, const uint8_t mac[6], const uint8_t xid[4]) {
@@ -179,31 +87,12 @@ static bool contains_offer(const uint8_t *p, size_t length, const uint8_t mac[6]
     return false;
 }
 
-static bool check_dhcp(struct modem *m, uint32_t max_out) {
-    uint8_t query[28] = {0}, reply[1024];
-    rndis_write_le32(query, RNDIS_QUERY);
-    rndis_write_le32(query + 4, sizeof(query));
-    rndis_write_le32(query + 8, 2);
-    rndis_write_le32(query + 12, 0x01010102); /* OID_802_3_CURRENT_ADDRESS */
-    rndis_write_le32(query + 20, 20);
-    size_t n = exchange(m, query, sizeof(query), reply);
-    if (n < 24 || rndis_read_le32(reply + 16) != 6) return false;
-    uint32_t offset = rndis_read_le32(reply + 20);
-    if (offset < 16 || offset > n - 14) return false;
-    uint8_t mac[6], xid[4];
-    memcpy(mac, reply + 8 + offset, 6);
+static bool check_dhcp(struct modem *m, const uint8_t mac[6], uint32_t max_out, void *context) {
+    (void)context;
+    uint8_t xid[4];
     arc4random_buf(xid, sizeof(xid));
-
-    uint8_t filter[32] = {0};
-    rndis_write_le32(filter, RNDIS_SET);
-    rndis_write_le32(filter + 4, sizeof(filter));
-    rndis_write_le32(filter + 8, 3);
-    rndis_write_le32(filter + 12, 0x0001010e); /* OID_GEN_CURRENT_PACKET_FILTER */
-    rndis_write_le32(filter + 16, 4);
-    rndis_write_le32(filter + 20, 20);
-    rndis_write_le32(filter + 28, 0x09); /* directed and broadcast */
-    if (!exchange(m, filter, sizeof(filter), reply)) return false;
-    uint8_t request[512] = {0}, receive[MAX_TRANSFER];
+    puts("RNDIS initialized for Ethernet.");
+    uint8_t request[512] = {0}, receive[RNDIS_BUFFER_SIZE];
     size_t request_size = discover_packet(request, sizeof(request), mac, xid);
     if (!request_size || request_size > max_out) return false;
     for (int retry = 0; retry < 2; retry++) {
@@ -223,42 +112,8 @@ static bool check_dhcp(struct modem *m, uint32_t max_out) {
     return false;
 }
 
-static bool probe(struct modem *m) {
-    uint8_t init[24] = {0}, reply[1024];
-    rndis_write_le32(init, RNDIS_INITIALIZE);
-    rndis_write_le32(init + 4, sizeof(init));
-    rndis_write_le32(init + 8, 1);
-    rndis_write_le32(init + 12, 1);
-    rndis_write_le32(init + 20, MAX_TRANSFER);
-    size_t n = exchange(m, init, sizeof(init), reply);
-    bool success = false;
-    if (n >= 52 && rndis_read_le32(reply + 16) == 1 && rndis_read_le32(reply + 28) == 0) {
-        puts("RNDIS initialized for Ethernet.");
-        success = check_dhcp(m, rndis_read_le32(reply + 36));
-    }
-    uint8_t halt[12] = {0};
-    rndis_write_le32(halt, RNDIS_HALT);
-    rndis_write_le32(halt + 4, sizeof(halt));
-    rndis_write_le32(halt + 8, 4);
-    return control_out(m, halt, sizeof(halt)) && success;
-}
-
 int main(void) {
-    libusb_context *ctx = NULL;
-    if (!usb_ok("Initialize libusb", libusb_init(&ctx))) return 1;
-    struct modem m = {0};
-    bool success = false;
-    if (find_modem(ctx, &m)) {
-        if (usb_ok("Claim control interface", libusb_claim_interface(m.usb, m.control))) {
-            if (usb_ok("Claim data interface", libusb_claim_interface(m.usb, m.data))) {
-                success = probe(&m);
-                libusb_release_interface(m.usb, m.data);
-            }
-            libusb_release_interface(m.usb, m.control);
-        }
-        libusb_close(m.usb);
-    }
-    libusb_exit(ctx);
-    if (success) puts("Received matching DHCPOFFER over USB. No lease requested.");
-    return success ? 0 : 1;
+    if (!rndis_with_modem(0x09, check_dhcp, NULL)) return 1;
+    puts("Received matching DHCPOFFER over USB. No lease requested.");
+    return 0;
 }

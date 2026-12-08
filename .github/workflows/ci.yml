@@ -46,6 +46,20 @@ jobs:
         run: |
           cc -std=c17 -Wall -Wextra -Werror macos/Tests/USB/rndis-packet-test.c -o "$RUNNER_TEMP/rndis-packet-test"
           "$RUNNER_TEMP/rndis-packet-test"
+      - name: Compile the USBDriverKit transport
+        run: |
+          sdk=$(xcrun --sdk driverkit --show-sdk-path)
+          xcrun --sdk driverkit clang++ -target arm64-apple-driverkit21.0 -isysroot "$sdk" \
+            -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
+            -c macos/USB/DriverKit/RNDISLink.cpp -o "$RUNNER_TEMP/rndis-link.o"
+      - name: Build the USB developer tools
+        run: |
+          brew list libusb >/dev/null 2>&1 || brew install libusb
+          cc -std=c17 -Wall -Wextra -Werror macos/Tools/rndis-dhcp-probe.c macos/Tools/rndis-usb.c \
+            $(pkg-config --cflags --libs libusb-1.0) -o "$RUNNER_TEMP/rndis-probe"
+          cc -std=c17 -Wall -Wextra -Werror macos/Tools/rndis-ethernet.c macos/Tools/rndis-usb.c \
+            $(pkg-config --cflags --libs libusb-1.0) -lpcap -lresolv -o "$RUNNER_TEMP/rndis-ethernet"
+          sh -n macos/Tools/test-usb-internet.sh
       - name: Swift tests with warnings as errors
         run: swift test -Xswiftc -warnings-as-errors
         working-directory: macos
