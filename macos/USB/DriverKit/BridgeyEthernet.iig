@@ -1,0 +1,33 @@
+#ifndef BRIDGEY_ETHERNET_IIG
+#define BRIDGEY_ETHERNET_IIG
+#include <DriverKit/IOTimerDispatchSource.iig>
+#include <NetworkingDriverKit/IOUserNetworkEthernet.iig>
+
+class BridgeyEthernet : public IOUserNetworkEthernet {
+public:
+    virtual bool init() override;
+    virtual void free() override;
+    virtual kern_return_t Start(IOService *provider) override;
+    virtual kern_return_t Stop(IOService *provider) override;
+    virtual kern_return_t endSession(IOService *provider) LOCALONLY;
+    virtual void Poll(OSAction *action, uint64_t time) TYPE(IOTimerDispatchSource::TimerOccurred);
+
+    virtual IOReturn setInterfaceEnable(bool enable) override;
+    virtual kern_return_t getHardwareAddress(ether_addr_t *address) override;
+    virtual IOReturn getSupportedMediaArray(MediaWord *mediaArray, uint32_t *mediaCount) override;
+    virtual uint32_t getMaxTransferUnit() override;
+    virtual IOReturn setMaxTransferUnit(uint32_t mtu) override;
+    virtual uint32_t getHardwareAssists() override;
+
+    virtual kern_return_t SetInterfaceEnable(bool isEnable) override;
+    virtual kern_return_t SetPromiscuousModeEnable(bool enable) override;
+    virtual kern_return_t SetMulticastAddresses(const IOUserNetworkMACAddress *addresses, uint32_t count) override;
+    virtual kern_return_t SetAllMulticastModeEnable(bool enable) override;
+    virtual kern_return_t SelectMediaType(IOUserNetworkMediaType mediaType) override;
+    virtual kern_return_t SetWakeOnMagicPacketEnable(bool enable) override;
+    virtual kern_return_t SetMTU(uint32_t mtu) override;
+    virtual kern_return_t GetMaxTransferUnit(uint32_t *mtu) override;
+    virtual kern_return_t SetHardwareAssists(uint32_t hardwareAssists) override;
+    virtual kern_return_t GetHardwareAssists(uint32_t *hardwareAssists) override;
+};
+#endif

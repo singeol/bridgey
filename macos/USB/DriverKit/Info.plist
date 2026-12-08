@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>dev.bridgey.mac.usb-ethernet</string>
+	<key>CFBundleExecutable</key>
+	<string>BridgeyEthernet</string>
+	<key>CFBundleName</key>
+	<string>Bridgey USB Ethernet</string>
+	<key>CFBundlePackageType</key>
+	<string>DEXT</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>DriverKit</string>
+	</array>
+	<key>IOKitPersonalities</key>
+	<dict>
+		<key>Samsung RNDIS control</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>dev.bridgey.mac.usb-ethernet</string>
+			<key>CFBundleIdentifierKernel</key>
+			<string>com.apple.iokit.IOSkywalkFamily</string>
+			<key>IOClass</key>
+			<string>IOUserNetworkEthernet</string>
+			<key>IOProviderClass</key>
+			<string>IOUSBHostInterface</string>
+			<key>IOUserClass</key>
+			<string>BridgeyEthernet</string>
+			<key>IOUserServerName</key>
+			<string>dev.bridgey.mac.usb-ethernet</string>
+			<key>idVendor</key>
+			<integer>1256</integer>
+			<key>idProduct</key>
+			<integer>26724</integer>
+			<key>bConfigurationValue</key>
+			<integer>1</integer>
+			<key>bInterfaceNumber</key>
+			<integer>0</integer>
+			<key>bInterfaceClass</key>
+			<integer>224</integer>
+			<key>bInterfaceSubClass</key>
+			<integer>1</integer>
+			<key>bInterfaceProtocol</key>
+			<integer>3</integer>
+		</dict>
+	</dict>
+</dict>
+</plist>
