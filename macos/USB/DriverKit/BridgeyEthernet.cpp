@@ -23,6 +23,7 @@ struct BridgeyEthernet_IVars {
     IOUserNetworkRxCompletionQueue *rxDone = nullptr;
     IOTimerDispatchSource *timer = nullptr;
     OSAction *poll = nullptr;
+    IOUserNetworkPacket *pendingTxCompletion = nullptr;
     ether_addr_t mac = {};
     bool enabled = false, stopping = false;
 
@@ -79,20 +80,34 @@ struct BridgeyEthernet_IVars {
         state->pool->deallocatePacket(packet);
     }
 
+    bool returnTransmittedPacket() {
+        if (!pendingTxCompletion) return true;
+        if (txDone->enqueuePackets(&pendingTxCompletion, 1)) return false;
+        pendingTxCompletion = nullptr;
+        return true;
+    }
+
     kern_return_t exchangeFrames() {
         for (unsigned i = 0; i < 8; i++) {
+            if (!returnTransmittedPacket()) break;
             IOUserNetworkPacket *packet = nullptr;
             if (tx->DequeuePackets(&packet, 1) != 1 || !packet) break;
             size_t length = packet->getDataLength();
             const uint8_t *frame = frameStorage(packet, length);
             kern_return_t s = frame ? usb.transmit(frame, length) : kIOReturnBadArgument;
-            if (txDone->enqueuePackets(&packet, 1)) pool->deallocatePacket(packet);
+            pendingTxCompletion = packet;
             if (s == kIOReturnNoDevice || s == kIOReturnOffline) return s;
+            if (s) break;
         }
+        returnTransmittedPacket();
         return usb.receive(deliver, this, 10);
     }
 
     void releaseResources() {
+        if (pendingTxCompletion) {
+            pool->deallocatePacket(pendingTxCompletion);
+            pendingTxCompletion = nullptr;
+        }
         OSSafeReleaseNULL(timer);
         OSSafeReleaseNULL(poll);
         OSSafeReleaseNULL(tx);
@@ -139,9 +154,7 @@ kern_return_t IMPL(BridgeyEthernet, Start) {
         s = registerEthernetInterface(ivars->mac, queues, 4, ivars->pool, ivars->pool);
     }
     if (s) {
-        if (ivars->timer) ivars->timer->SetEnable(false);
-        ivars->releaseResources();
-        Stop(provider, SUPERDISPATCH);
+        endSession(provider);
         return s;
     }
     RegisterService();
@@ -149,11 +162,26 @@ kern_return_t IMPL(BridgeyEthernet, Start) {
 }
 
 kern_return_t IMPL(BridgeyEthernet, Stop) {
+    return endSession(provider);
+}
+
+kern_return_t BridgeyEthernet::endSession(IOService *provider) {
     IOLockLock(ivars->lock);
+    if (ivars->stopping) {
+        IOLockUnlock(ivars->lock);
+        return kIOReturnSuccess;
+    }
     ivars->stopping = true;
-    if (ivars->enabled) ivars->setQueuesEnabled(false);
+    if (ivars->enabled) {
+        ivars->returnTransmittedPacket();
+        ivars->setQueuesEnabled(false);
+    }
     ivars->enabled = false;
     IOLockUnlock(ivars->lock);
+    if (!ivars->timer) {
+        ivars->releaseResources();
+        return Stop(provider, SUPERDISPATCH);
+    }
     ivars->timer->SetEnable(false);
     // Drain queued callbacks before releasing their targets, queues and pipes.
     retain();
@@ -174,6 +202,7 @@ IOReturn BridgeyEthernet::setInterfaceEnable(bool enable) {
     if (ivars->stopping) {
         s = enable ? kIOReturnOffline : kIOReturnSuccess;
     } else if (enable != ivars->enabled) {
+        if (!enable) ivars->returnTransmittedPacket();
         s = ivars->setQueuesEnabled(enable);
         if (!s && enable) {
             s = ivars->schedulePoll();
@@ -211,7 +240,6 @@ IOReturn BridgeyEthernet::getHardwareAddress(ether_addr_t *address) {
 
 IOReturn BridgeyEthernet::getSupportedMediaArray(MediaWord *array, uint32_t *count) {
     if (!count) return kIOReturnBadArgument;
-    if (array && *count < 1) { *count = 1; return kIOReturnNoSpace; }
     if (array) array[0] = media;
     *count = 1;
     return kIOReturnSuccess;
@@ -221,7 +249,8 @@ uint32_t BridgeyEthernet::getMaxTransferUnit() { return mtu; }
 IOReturn BridgeyEthernet::setMaxTransferUnit(uint32_t value) { return value == mtu ? kIOReturnSuccess : kIOReturnUnsupported; }
 uint32_t BridgeyEthernet::getHardwareAssists() { return 0; }
 
-IOReturn BridgeyEthernet::SetInterfaceEnable_Impl(bool enable) { return setInterfaceEnable(enable); }
+// The modern family drives queue state through setInterfaceEnable().
+IOReturn BridgeyEthernet::SetInterfaceEnable_Impl(bool) { return kIOReturnSuccess; }
 IOReturn BridgeyEthernet::SetMTU_Impl(uint32_t value) { return setMaxTransferUnit(value); }
 IOReturn BridgeyEthernet::GetMaxTransferUnit_Impl(uint32_t *value) {
     if (!value) return kIOReturnBadArgument;

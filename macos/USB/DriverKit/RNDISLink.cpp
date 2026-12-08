@@ -80,7 +80,7 @@ kern_return_t RNDISLink::open(IOService *client, IOUSBHostInterface *provider) {
     if (s == kIOReturnSuccess) {
         IOAddressSegment range = {};
         s = buffer->GetAddressRange(&range);
-        if (s == kIOReturnSuccess && range.length < RNDIS_BUFFER_SIZE) s = kIOReturnNoMemory;
+        if (s == kIOReturnSuccess && (!range.address || range.length < RNDIS_BUFFER_SIZE)) s = kIOReturnNoMemory;
         if (s == kIOReturnSuccess) bytes = reinterpret_cast<uint8_t *>(range.address);
     }
     if (s == kIOReturnSuccess) {

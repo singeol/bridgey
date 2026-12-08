@@ -70,13 +70,24 @@ and the actual local and remote addresses.
 
 ## Native driver
 
-The [USBDriverKit transport](../macos/USB/DriverKit/RNDISLink.cpp) uses the
-shared session and frame codecs. It selects the two RNDIS interfaces of the
-same Samsung, initializes the modem and transfers Ethernet frames over its USB
-pipes. The hardware result above used the libusb backend. Native loading and
-interface registration require a separately built and signed DriverKit extension.
-Acceptance for the app also includes disconnect, reconnect and automatic routing.
-Distribution requires Apple's DriverKit, USB transport and networking entitlements.
+The [native Ethernet service](../macos/USB/DriverKit/BridgeyEthernet.cpp) uses
+NetworkingDriverKit packet queues and the [USBDriverKit transport](../macos/USB/DriverKit/RNDISLink.cpp).
+It matches the control interface of Samsung `04e8:6864` and finds the data
+interface on the same device. The native driver and the libusb harness share
+their session negotiation and Ethernet framing.
+
+Build the experimental, unsigned Apple Silicon extension with full Xcode:
+
+```sh
+macos/USB/DriverKit/build.sh /tmp/bridgey-driver
+```
+
+The result is `/tmp/bridgey-driver/BridgeyEthernet.dext`. The app and release
+packages do not currently embed it. Loading a test build on macOS requires
+a signed containing app and matching DriverKit, USB transport and networking
+entitlements. The hardware result above used the libusb backend. Repeat the
+DHCP, scoped DNS and HTTPS checks on the native interface, then test physical
+unplug, tethering off/on and route selection with Wi-Fi and VPNs.
 
 [Apple networking drivers](https://developer.apple.com/documentation/networkingdriverkit) ·
 [DriverKit entitlements](https://developer.apple.com/documentation/driverkit/requesting-entitlements-for-driverkit-development) ·

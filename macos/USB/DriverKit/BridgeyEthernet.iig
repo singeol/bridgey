@@ -9,6 +9,7 @@ public:
     virtual void free() override;
     virtual kern_return_t Start(IOService *provider) override;
     virtual kern_return_t Stop(IOService *provider) override;
+    virtual kern_return_t endSession(IOService *provider) LOCALONLY;
     virtual void Poll(OSAction *action, uint64_t time) TYPE(IOTimerDispatchSource::TimerOccurred);
 
     virtual IOReturn setInterfaceEnable(bool enable) override;
