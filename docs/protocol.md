@@ -104,7 +104,12 @@ Clients advertise it only when they implement folder transfers.
 
 ## Pairing flow
 
-Pairing runs only after a user selects a discovered peer:
+For first pairing the user selects a discovered peer or explicitly enters the
+phone’s private IPv4 address on the Mac. The native direct path uses TCP port
+42458 and skips DNS-SD. The optional Wi-Fi router suggestion fills the field
+only. Connecting requires a separate action. A manually entered address is
+scoped to one attempt and is never saved as an identity or an automatic retry
+target. Both entry points use the same verification flow.
 
 1. Both peers create ephemeral P-256 ECDH key pairs and exchange
    `pairing.offer`/`pairing.answer` containing nonces and public keys.

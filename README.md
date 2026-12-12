@@ -33,6 +33,21 @@ If Homebrew asks you to trust the cask, run
 `brew trust --cask singeol/bridgey/bridgey` and repeat the install command.
 Download the matching Android APK from [GitHub Releases](https://github.com/singeol/bridgey/releases/latest).
 
+## Pairing over a hotspot (development builds)
+
+If nearby devices stay empty, connect the Mac to the phone’s Wi-Fi hotspot
+or put both devices on the same local network. Keep Bridgey open on both.
+
+1. In Bridgey on Android, tap **Show phone IP**.
+2. On the Mac, open Bridgey from the menu bar and expand **Pair by IP address**.
+   Enter the phone’s private IPv4 address. When the phone hosts the hotspot,
+   you can also fill in the suggested Wi-Fi router address.
+3. Click **Connect** and confirm only if both devices show the same code.
+
+If the connection fails, check Local Network access for Bridgey on macOS and
+refresh the address on Android. The network must allow direct TCP connections
+to the phone on port 42458. After changing networks, check the address again.
+
 ## MVP scope
 
 - Explicit two-device pairing with a shared verification code

@@ -90,7 +90,9 @@ private struct BridgeyPanel: View {
             } else {
                 switch pairing.state {
                 case let .connected(_, name): connectedCard(name: name)
-                case let .connecting(name): statusCard(title: "Connecting to \(name)", detail: "Establishing a secure session…", progress: true)
+                case let .connecting(name):
+                    statusCard(title: "Connecting to \(name)", detail: "Establishing a secure session…", progress: true)
+                    Button(L10n.text("pair.cancel", fallback: "Cancel"), action: pairing.cancel)
                 case let .verification(name, code): verificationCard(name: name, code: code)
                 case let .failed(message): failureCard(message)
                 case .idle: nearbyDevices
@@ -353,7 +355,7 @@ private struct BridgeyPanel: View {
                     ProgressView().controlSize(.small)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Looking for Android devices")
-                        Text("Keep both devices on the same Wi‑Fi network.")
+                        Text(L10n.text("pair.network", fallback: "Use the same Wi-Fi network or join your phone’s hotspot."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -381,6 +383,8 @@ private struct BridgeyPanel: View {
                     .padding(.vertical, 4)
                 }
             }
+            Divider()
+            ManualPairingView(connect: pairing.pair(with:))
         }
     }
 

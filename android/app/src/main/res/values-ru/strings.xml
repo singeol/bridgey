@@ -14,4 +14,13 @@
     <string name="presentation_declined">Mac отклонил команду. Убедитесь, что пульт включён на Mac и Keynote открыт, и повторите попытку.</string>
     <string name="file_queued">В очереди</string>
     <string name="transfers_cancel_all">Отменить все</string>
+    <string name="pair_same_network">Подключите устройства к одной сети Wi-Fi или подключите Mac к точке доступа телефона.</string>
+    <string name="pair_show_ip">Показать IP телефона</string>
+    <string name="pair_phone_ip">IP-адрес телефона</string>
+    <string name="pair_loading_ip">Проверяем локальные адреса…</string>
+    <string name="pair_missing_ip">Локальный IPv4-адрес недоступен. Проверьте Wi-Fi или включите точку доступа и обновите список.</string>
+    <string name="pair_ip_instructions">В Bridgey на Mac выберите «Сопряжение по IP-адресу» и введите адрес из вашей общей сети. Сверьте код на обоих устройствах.</string>
+    <string name="pair_hotspot_hint">Если телефон раздаёт Wi-Fi, можно подставить адрес маршрутизатора в Bridgey на Mac.</string>
+    <string name="pair_done">Готово</string>
+    <string name="pair_refresh">Обновить</string>
 </resources>
