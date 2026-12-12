@@ -99,7 +99,7 @@ final class ShareSheetModel: ObservableObject {
         let cancellation = ShareUploadCancellation()
         uploadCancellation = cancellation
         submitTask?.cancel()
-        submitTask = Task {
+        submitTask = Task { [self] in
             let result = await ShareIPCClient.submit(
                 session: session,
                 items: snapshot,

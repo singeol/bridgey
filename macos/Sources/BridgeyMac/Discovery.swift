@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 enum LegacyPreferences {
     static func migrateIfNeeded() {
@@ -61,7 +62,7 @@ enum DiscoveryTXTRecord {
 @MainActor
 final class BonjourDiscovery: NSObject, ObservableObject {
     static let serviceType = "_bridgey._tcp."
-    static let defaultPort: Int32 = 42_458
+    nonisolated static let defaultPort: NWEndpoint.Port = 42_458
 
     @Published private(set) var peers: [DiscoveredPeer] = []
 
@@ -122,7 +123,7 @@ final class BonjourDiscovery: NSObject, ObservableObject {
             domain: "local.",
             type: Self.serviceType,
             name: ownServiceName,
-            port: Self.defaultPort
+            port: Int32(Self.defaultPort.rawValue)
         )
         service.delegate = self
         service.setTXTRecord(NetService.data(fromTXTRecord: [

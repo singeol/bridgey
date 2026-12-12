@@ -215,7 +215,6 @@ final class PairingCoordinator: ObservableObject {
     private var reconnectWorkItem: DispatchWorkItem?
     private var connectionTimeoutWorkItem: DispatchWorkItem?
     private var heartbeatWorkItem: DispatchWorkItem?
-    private var lastTrustedEndpoint: (host: String, port: Int, name: String)?
     private var reconnectAttempt = 0
     private var callRequestID: String?
     private var callTimeoutWorkItem: DispatchWorkItem?
@@ -409,17 +408,21 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func pair(host: String, port: Int, peerName: String) {
-        diagnostics.record(category: "pairing", event: "connection_started")
-        guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
-            state = .failed("Invalid peer port")
+        guard let endpoint = PairingEndpoint(discoveredHost: host, port: port, peerName: peerName) else {
+            state = .failed("Invalid peer address or port")
             return
         }
-        state = .connecting(peerName)
-        lastTrustedEndpoint = (host, port, peerName)
-        NSLog("PAIRING started peer=%@", peerName)
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: endpointPort, using: .tcp)
-        let current = Session(connection: connection, peerName: peerName)
-        current.initiatedLocally = true
+        pair(with: endpoint)
+    }
+
+    func pair(with endpoint: PairingEndpoint) {
+        guard state == .idle else { return }
+        reconnectWorkItem?.cancel()
+        diagnostics.record(category: "pairing", event: "connection_started")
+        state = .connecting(endpoint.peerName)
+        NSLog("PAIRING started peer=%@", endpoint.peerName)
+        let connection = NWConnection(host: endpoint.host, port: endpoint.port, using: .tcp)
+        let current = Session(connection: connection, outbound: endpoint)
         current.id = UUID().uuidString.lowercased()
         current.privateKey = P256.KeyAgreement.PrivateKey()
         current.localEphemeralKey = current.privateKey!.publicKey.x963Representation.base64EncodedString()
@@ -1453,7 +1456,7 @@ final class PairingCoordinator: ObservableObject {
     private func startListener() {
         diagnostics.record(category: "transport", event: "listener_started")
         do {
-            let listener = try NWListener(using: .tcp, on: 42_458)
+            let listener = try NWListener(using: .tcp, on: BonjourDiscovery.defaultPort)
             listener.newConnectionHandler = { [weak self] connection in
                 DispatchQueue.main.async { self?.accept(connection) }
             }
@@ -1470,9 +1473,15 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func accept(_ connection: NWConnection) {
+        // A simultaneous inbound connection (including a mistyped local IP)
+        // must not replace an explicit attempt and orphan its timeout.
+        if session?.outbound?.isManual == true, case .connecting = state {
+            connection.cancel()
+            return
+        }
         session?.close()
-        let current = Session(connection: connection, peerName: "Android device")
-        current.initiatedLocally = false
+        reconnectWorkItem?.cancel()
+        let current = Session(connection: connection, outbound: nil)
         session = current
         remoteBattery = nil
         clearPingStatus()
@@ -1490,11 +1499,11 @@ final class PairingCoordinator: ObservableObject {
 
     private func configure(_ current: Session, onReady: @escaping () -> Void) {
         current.onMessage = { [weak self, weak current] message in
-            guard let self, let current else { return }
+            guard let self, let current, self.session === current else { return }
             self.receive(message, in: current)
         }
         current.onFailure = { [weak self, weak current] in
-            guard let self, self.session === current else { return }
+            guard let self, let current, self.session === current else { return }
             self.connectionTimeoutWorkItem?.cancel()
             self.heartbeatWorkItem?.cancel()
             self.cancelIncomingFiles()
@@ -1521,14 +1530,20 @@ final class PairingCoordinator: ObservableObject {
                 self.state = .idle
                 NSLog("TRANSPORT disconnected")
                 self.diagnostics.record(category: "transport", event: "disconnected", outcome: "reconnecting")
-                self.scheduleReconnect()
+                self.scheduleReconnect(to: current.outbound)
             } else {
-                self.state = .failed("Pairing connection lost")
+                self.session = nil
+                current.close()
+                if current.outbound?.isManual == true, case .connecting = self.state {
+                    self.state = .failed(Self.manualConnectionFailure)
+                } else {
+                    self.state = .failed("Pairing connection lost")
+                }
             }
         }
         current.connection.stateUpdateHandler = { [weak self, weak current] newState in
             DispatchQueue.main.async {
-                guard let self, let current else { return }
+                guard let self, let current, self.session === current else { return }
                 switch newState {
                 case .ready:
                     NSLog("TRANSPORT connected")
@@ -1537,7 +1552,6 @@ final class PairingCoordinator: ObservableObject {
                 case .failed, .cancelled:
                     current.onFailure?()
                 case let .waiting(error) where localNetworkPermissionDenied(error):
-                    guard self.session === current else { return }
                     self.connectionTimeoutWorkItem?.cancel()
                     self.heartbeatWorkItem?.cancel()
                     self.session = nil
@@ -2159,14 +2173,19 @@ final class PairingCoordinator: ObservableObject {
         pair(host: host, port: port, peerName: peer.deviceNameHint)
     }
 
-    private func scheduleReconnect() {
-        guard let endpoint = lastTrustedEndpoint else { return }
+    private static let manualConnectionFailure = L10n.text(
+        "pair.unreachable",
+        fallback: "Check the phone’s IP address and keep Bridgey open on both devices. Some hotspots block local connections."
+    )
+
+    private func scheduleReconnect(to endpoint: PairingEndpoint?) {
+        guard let endpoint, !endpoint.isManual else { return }
         reconnectWorkItem?.cancel()
         let delay = reconnectDelay(attempt: reconnectAttempt)
         reconnectAttempt += 1
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.state == .idle else { return }
-            self.pair(host: endpoint.host, port: endpoint.port, peerName: endpoint.name)
+            self.pair(with: endpoint)
         }
         reconnectWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
@@ -2179,9 +2198,13 @@ final class PairingCoordinator: ObservableObject {
             guard case .connecting = self.state else { return }
             self.session = nil
             current.close()
-            self.state = .idle
             NSLog("TRANSPORT connection timed out")
-            self.scheduleReconnect()
+            if current.outbound?.isManual == true {
+                self.state = .failed(Self.manualConnectionFailure)
+            } else {
+                self.state = .idle
+                self.scheduleReconnect(to: current.outbound)
+            }
         }
         connectionTimeoutWorkItem = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: timeout)
@@ -2486,7 +2509,8 @@ private final class Session {
     var peerName: String
     var remoteDeviceID = ""
     var remoteIdentityKey: String?
-    var initiatedLocally = false
+    let outbound: PairingEndpoint?
+    var initiatedLocally: Bool { outbound != nil }
     var localEphemeralKey = ""
     var remoteEphemeralKey = ""
     var id = ""
@@ -2503,9 +2527,10 @@ private final class Session {
     private var seenMessageIDs = Set<String>()
     var quickSequence = QuickRequestSequence()
 
-    init(connection: NWConnection, peerName: String) {
+    init(connection: NWConnection, outbound: PairingEndpoint?) {
         self.connection = connection
-        self.peerName = peerName
+        self.outbound = outbound
+        peerName = outbound?.peerName ?? "Android device"
     }
 
     func send(_ message: PairingMessage) {

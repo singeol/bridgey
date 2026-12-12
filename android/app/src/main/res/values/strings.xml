@@ -14,4 +14,13 @@
     <string name="presentation_declined">Command declined. Check that the remote is enabled on the Mac and Keynote is open, then try again.</string>
     <string name="file_queued">Queued</string>
     <string name="transfers_cancel_all">Cancel all</string>
+    <string name="pair_same_network">Use the same Wi-Fi network or connect your Mac to this phone’s hotspot.</string>
+    <string name="pair_show_ip">Show phone IP</string>
+    <string name="pair_phone_ip">Phone IP address</string>
+    <string name="pair_loading_ip">Checking local addresses…</string>
+    <string name="pair_missing_ip">No local IPv4 address is visible. Check Wi-Fi or turn on your hotspot, then refresh.</string>
+    <string name="pair_ip_instructions">In Bridgey on your Mac, choose Pair by IP address and enter the address for the shared network. Confirm the same code on both devices.</string>
+    <string name="pair_hotspot_hint">If this phone is your hotspot, you can use the Wi-Fi router address suggested by Bridgey on your Mac.</string>
+    <string name="pair_done">Done</string>
+    <string name="pair_refresh">Refresh</string>
 </resources>

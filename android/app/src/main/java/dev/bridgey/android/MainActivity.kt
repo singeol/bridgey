@@ -49,7 +49,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +66,10 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.bridgey.core.discovery.DiscoveredPeer
 import dev.bridgey.core.discovery.NsdDiscoveryService
+import dev.bridgey.core.discovery.phonePairingAddresses
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val BridgeyPurple = Color(0xFF6046B6)
 private val BridgeyPurpleDark = Color(0xFFD0BCFF)
@@ -938,9 +943,50 @@ private fun DiscoveryHeader(state: PairingState, empty: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (state is PairingState.Connecting) "Connecting…" else "Looking for your Mac", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(if (empty) "Keep Bridgey open on both devices and use the same Wi‑Fi network." else "Choose a nearby device to connect securely.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (empty) stringResource(R.string.pair_same_network) else "Choose a nearby device to connect securely.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state is PairingState.Idle) {
+                var showingAddress by remember { mutableStateOf(false) }
+                TextButton(onClick = { showingAddress = true }) { Text(stringResource(R.string.pair_show_ip)) }
+                if (showingAddress) PhoneAddressDialog(onDismiss = { showingAddress = false })
+            }
         }
     }
+}
+
+@Composable
+private fun PhoneAddressDialog(onDismiss: () -> Unit) {
+    var refresh by remember { mutableIntStateOf(0) }
+    val addresses by produceState<List<String>?>(null, refresh) {
+        value = null
+        value = withContext(Dispatchers.IO) { phonePairingAddresses() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pair_phone_ip)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val snapshot = addresses
+                when {
+                    snapshot == null -> Text(stringResource(R.string.pair_loading_ip))
+                    snapshot.isEmpty() -> Text(stringResource(R.string.pair_missing_ip))
+                    else -> {
+                        Text(stringResource(R.string.pair_ip_instructions))
+                        snapshot.forEach { Text(it, style = MaterialTheme.typography.titleLarge) }
+                    }
+                }
+                Text(stringResource(R.string.pair_hotspot_hint))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.pair_done)) } },
+        dismissButton = {
+            TextButton(onClick = { refresh++ }, enabled = addresses != null) {
+                Text(stringResource(R.string.pair_refresh))
+            }
+        },
+    )
 }
 
 @Composable

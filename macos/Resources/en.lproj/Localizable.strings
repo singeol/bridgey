@@ -20,3 +20,13 @@
 "sharing.settings.title" = "Sharing extension";
 "sharing.settings.note" = "Enable Bridgey in macOS Sharing settings to send files, links, and text directly from Finder and other apps.";
 "sharing.settings.open" = "Open Sharing Settings";
+"pair.network" = "Use the same Wi-Fi network or join your phone’s hotspot.";
+"pair.phone" = "Android device";
+"pair.manual" = "Pair by IP address";
+"pair.instructions" = "In Bridgey on Android, tap Show phone IP and enter the address here.";
+"pair.address" = "Phone IP address";
+"pair.connect" = "Connect";
+"pair.cancel" = "Cancel";
+"pair.invalid" = "Enter a private IPv4 address, such as 192.168.43.1.";
+"pair.router" = "Using your phone’s hotspot? Fill in %@";
+"pair.unreachable" = "Check the phone’s IP address and keep Bridgey open on both devices. Some hotspots block local connections.";
