@@ -253,9 +253,9 @@ Clients that do not recognize these messages ignore them. Future
 scoped, 64-character action token. A `notifications.post` may contain up to four
 actions with a 64-character title and `allowsReply` flag. macOS returns
 `notifications.action` with the notification ID, action token, and an optional
-reply of at most 4,096 characters. Android executes only tokens retained for the
-still-active source notification; arbitrary `PendingIntent` data never crosses
-the transport.
+reply of at most 4,096 characters. Each update replaces the action tokens for
+that notification. Android rejects earlier tokens even when an action reuses
+the same position. Android keeps the underlying `PendingIntent` on the phone.
 
 Per-application forwarding filters are enforced on Android before payload
 construction and are intentionally local settings rather than protocol state.
@@ -315,7 +315,10 @@ dialer with `ACTION_DIAL`. Direct mode is a separate local opt-in that requires
 `CALL_PHONE`; the same local call-integration opt-in requests
 `READ_PHONE_STATE` and `ANSWER_PHONE_CALLS` to identify call state and execute
 Answer, Decline, and Hang Up commands sent through authenticated notification
-action tokens. Bridgey uses the platform telecom service and never starts a
+action tokens. The phone checks live call state again at execution time.
+Answer and Decline require ringing. Hang Up requires an ongoing call.
+VoIP notifications keep their own app actions. Bridgey uses the platform
+telecom service and never starts a
 number the platform identifies as an emergency number. It does not request
 contacts or call-log access. Local feature policy is checked again immediately
 before any side effect. Number content is not logged.

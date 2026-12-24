@@ -19,6 +19,14 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
+## Testing 0.6.0-rc.3
+
+Use build 27 on both devices. It includes media controls, link sharing, Ping,
+Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
+This candidate focuses on call waiting, VoIP calls and notification updates
+after reconnection. See [installation and device checks](docs/testing-0.6.md).
+The separate 0.7 experiments are outside this release branch.
+
 ## MVP scope
 
 - Explicit two-device pairing with a shared verification code
@@ -224,7 +232,7 @@ configured.
 
 ## Automated releases
 
-Pull requests and pushes to `main` build both clients. Tags matching `v*`
+Pull requests and pushes to `main` or `release/0.6` build both clients. Tags matching `v*`
 attach a signed Android APK, a macOS DMG/ZIP, and SHA-256 checksums to a GitHub
 Release.
 

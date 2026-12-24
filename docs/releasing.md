@@ -41,10 +41,25 @@ The workflow imports the certificate into a temporary keychain, signs Bridgey
 with Hardened Runtime and a secure timestamp, submits the DMG through
 `notarytool`, staples the accepted ticket, and verifies it with Gatekeeper.
 
+## Test the 0.6 release branch
+
+Push `release/0.6` without a tag to run Build and Security. Run
+`gh workflow run verify-android-release.yml --ref release/0.6` for the
+signed APK. Match both artifacts to the same commit and follow the
+[0.6 acceptance checklist](testing-0.6.md). The app uses build 27 because
+the published 0.7 alpha already uses 26. Reserve a higher number for the
+next release, including development releases on the 0.7 line.
+
+For the stable 0.6 release, prepare its version, build number and release
+notes on this branch and repeat the release checks. Tag the verified
+release commit. Keep feature development on its own branch. After publication,
+update the default branch's README, website and Homebrew cask using the
+published macOS ZIP checksum.
+
 ## Publish
 
 1. Update Android `versionName`/`versionCode` and macOS bundle versions.
-2. Commit and push `main`; wait for the Build workflow to pass.
+2. Push the release branch and wait for Build and Security to pass.
 3. Create and push an annotated tag such as `v0.1.0`.
 4. The Release workflow creates the GitHub Release and attaches installers and
    checksums.

@@ -1,8 +1,19 @@
-# Bridgey 0.6 complete acceptance test
+# Bridgey 0.6.0-rc.3 device acceptance
 
-Test both clients from the same 0.6 release candidate. This is one complete
-feature candidate, not a sequence of partial alpha builds. A stable 0.6.0 tag
-should follow device acceptance, not precede it.
+Test **build 27** from the same commit on both platforms. Keep 0.5.0 as the
+default download until device acceptance is recorded. The 0.7 alpha has a
+lower build number (26) and features outside the 0.6 branch. Upgrading from
+that alpha to this candidate removes its Keynote controls.
+
+## Candidate downloads
+
+On the `release/0.6` branch, get `Bridgey-Android-release-candidate` from
+**Verify Android Release** and `Bridgey-macOS-release-candidate` from **Build**.
+Extract the artifacts and run `shasum -a 256 -c SHA256SUMS-Android.txt` and
+`shasum -a 256 -c SHA256SUMS-macOS.txt` in their respective folders.
+Use the signed APK and the Mac app from either the DMG or ZIP. The Mac
+candidate uses an ad-hoc signature. If installation is blocked, record the OS
+version and warning. Leave device protection enabled.
 
 ## Install and setup
 
@@ -60,7 +71,8 @@ should follow device acceptance, not precede it.
   and its buttons must act on the VoIP call, never on a cellular call.
 - Test call waiting: with a call in progress, receive a second cellular call.
   Answer and Decline from the Mac must act on the waiting call, and pressing
-  a stale Answer after the ringing stops must report failure, not success.
+  a stale Answer or Decline after ringing stops must leave the active call
+  alone. An old Hang Up must leave a new incoming call untouched.
 - During a call, revoke Bridgey's notification access, end or change the
   call, then grant access again. Notifications removed meanwhile must
   disappear from the Mac and the call card must match the phone.
@@ -77,9 +89,16 @@ audio to Mac, read SMS history, or replace the dialer.
 | --- | --- |
 | Kotlin/JVM protocol, policy, URL and manifest tests; Android lint/build | Automated; inspect the candidate commit's Build workflow |
 | Swift protocol, policy, URL, media allowlist/artwork and replay tests | Automated on macOS CI with Xcode |
-| Samsung S25+ / user's MacBook | Pending full candidate acceptance; earlier 0.5 results do not certify new media features |
+| Maintainer's phone and Mac | rc.2 reported working on 2026-12-06. Individual checks and OS versions were not recorded. |
+| OnePlus 11 (OxygenOS) and MacBook (macOS 27) | [Contributor report in #19](https://github.com/singeol/bridgey/issues/19) for rc.2 with #21 and #22. Calls and notifications worked on that build. |
+| Samsung S25+ / MacBook | Full rc.3 acceptance pending |
+| Samsung S23 | Check APK installation and [Play Protect report #54](https://github.com/singeol/bridgey/issues/54) separately. |
 | Pixel/AOSP | Pending physical-device call/notification and Quick Settings checks |
 | Other OEM (e.g. Xiaomi/HyperOS) | Pending; do not claim multi-OEM certification |
+
+Record the tested commit, device and OS versions, upgrade path, selected
+player, checks passed or skipped, and any failure with steps to reproduce.
+Earlier builds do not establish acceptance for rc.3.
 
 Before stable 0.6.0: green Build/Security, no unresolved high-severity findings,
 signed artifacts, full two-device acceptance, and explicit recording of any

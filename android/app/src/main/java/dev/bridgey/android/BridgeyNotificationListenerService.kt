@@ -28,6 +28,7 @@ import android.util.Base64
 import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import java.util.UUID
 
 class BridgeyNotificationListenerService : NotificationListenerService() {
     private val forwardedNotifications = ForwardedNotificationRegistry()
@@ -39,11 +40,15 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     private val forwardedNotificationIds = mutableSetOf<String>()
     private var telephonyCallback: TelephonyCallback? = null
 
-    override fun onDestroy() {
+    private fun detachListener() {
+        if (activeService?.get() === this) activeService = null
         unregisterTelephonyCallback()
         pendingCallPosts.values.forEach(mainHandler::removeCallbacks)
         pendingCallPosts.clear()
-        if (activeService?.get() === this) activeService = null
+    }
+
+    override fun onDestroy() {
+        detachListener()
         super.onDestroy()
     }
 
@@ -60,8 +65,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        unregisterTelephonyCallback()
-        if (activeService?.get() === this) activeService = null
+        detachListener()
         super.onListenerDisconnected()
         // The system can unbind a listener (process trim, OEM battery policy) without rebinding it.
         // A revoked listener stays unbound: the platform only rebinds approved components.
@@ -72,7 +76,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         android.util.Log.d("Bridgey", "PLUGIN notification observed package=${sbn.packageName}")
         val bridgey = application as BridgeyApplication
-        if (!bridgey.isPrimaryUser || !bridgey.isBridgeyEnabled || sbn.packageName == packageName) return
+        if (activeService?.get() !== this || !bridgey.isPrimaryUser || !bridgey.isBridgeyEnabled || sbn.packageName == packageName) return
 
         // An update that is no longer forwardable retracts any earlier mirrored state for the same key.
         val notification = sbn.notification
@@ -179,12 +183,12 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         actions: List<NotificationActionCandidate>,
     ): List<ForwardedNotificationAction> {
         removeActions(notificationId)
-        val forwarded = actions.take(MAX_FORWARDED_ACTIONS).mapIndexedNotNull { index, action ->
+        val forwarded = actions.take(MAX_FORWARDED_ACTIONS).mapNotNull { action ->
             val title = action.title.trim().take(64)
             val pendingIntent = action.pendingIntent
-            if (title.isEmpty()) return@mapIndexedNotNull null
+            if (title.isEmpty()) return@mapNotNull null
             val remoteInputs = action.remoteInputs.filter(RemoteInput::getAllowFreeFormInput).toTypedArray()
-            val token = notificationActionToken(notificationId, index)
+            val token = newNotificationActionToken()
             storedActions[token] = StoredNotificationAction(
                 notificationId = notificationId,
                 pendingIntent = pendingIntent,
@@ -262,17 +266,15 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         if (!canControlSystemCalls()) return false
         val telecom = getSystemService(TelecomManager::class.java) ?: return false
         // Call integration requires READ_PHONE_STATE; a revoked grant must not act on an unknown call.
-        val isRinging = runCatching {
-            getSystemService(TelephonyManager::class.java).callState == TelephonyManager.CALL_STATE_RINGING
-        }.getOrDefault(false)
+        val callType = currentTelephonyCallType() ?: return false
         val isInCall = runCatching { telecom.isInCall }.getOrDefault(false)
-        if (!canPerformSystemCallAction(action, isRinging, isInCall, Build.VERSION.SDK_INT)) return false
+        if (!canPerformSystemCallAction(action, callType, isInCall, Build.VERSION.SDK_INT)) return false
         return when (action) {
             SystemCallAction.ANSWER -> {
                 telecom.acceptRingingCall()
                 true
             }
-            SystemCallAction.END -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && telecom.endCall()
+            SystemCallAction.DECLINE, SystemCallAction.HANG_UP -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && telecom.endCall()
         }
     }
 
@@ -280,11 +282,12 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     private fun currentTelephonyCallType(): String? {
         if (!isCallIntegrationEnabled()) return null
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return null
-        return telephonyCallType(getSystemService(TelephonyManager::class.java).callState)
+        return runCatching { telephonyCallType(getSystemService(TelephonyManager::class.java).callState) }.getOrNull()
     }
 
     private fun canControlSystemCalls(): Boolean =
         isCallIntegrationEnabled() &&
+            checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
 
     private fun isCallIntegrationEnabled(): Boolean =
@@ -437,16 +440,19 @@ private data class NotificationActionCandidate(
     val systemCallAction: SystemCallAction? = null,
 )
 
-internal enum class SystemCallAction { ANSWER, END }
+internal enum class SystemCallAction(val title: String) {
+    ANSWER("Answer"), DECLINE("Decline"), HANG_UP("Hang Up"),
+}
 
 internal fun canPerformSystemCallAction(
     action: SystemCallAction,
-    isRinging: Boolean,
+    callType: String?,
     isInCall: Boolean,
     sdkInt: Int,
 ): Boolean = when (action) {
-    SystemCallAction.ANSWER -> isRinging
-    SystemCallAction.END -> isInCall && sdkInt >= Build.VERSION_CODES.P
+    SystemCallAction.ANSWER -> callType == "incoming"
+    SystemCallAction.DECLINE -> callType == "incoming" && isInCall && sdkInt >= Build.VERSION_CODES.P
+    SystemCallAction.HANG_UP -> callType == "ongoing" && isInCall && sdkInt >= Build.VERSION_CODES.P
 }
 
 private fun notificationActionCandidates(
@@ -531,25 +537,22 @@ internal fun resolvedNotificationCallType(
     else -> reportedType
 }
 
-internal fun systemCallActionTitles(callType: String, sdkInt: Int): List<String> = when (callType) {
+internal fun systemCallActions(callType: String, sdkInt: Int): List<SystemCallAction> = when (callType) {
     "incoming" -> buildList {
-        if (sdkInt >= Build.VERSION_CODES.P) add("Decline")
-        add("Answer")
+        if (sdkInt >= Build.VERSION_CODES.P) add(SystemCallAction.DECLINE)
+        add(SystemCallAction.ANSWER)
     }
-    "ongoing" -> if (sdkInt >= Build.VERSION_CODES.P) listOf("Hang Up") else emptyList()
+    "ongoing" -> if (sdkInt >= Build.VERSION_CODES.P) listOf(SystemCallAction.HANG_UP) else emptyList()
     "screening" -> buildList {
-        if (sdkInt >= Build.VERSION_CODES.P) add("Hang Up")
-        add("Answer")
+        if (sdkInt >= Build.VERSION_CODES.P) add(SystemCallAction.HANG_UP)
+        add(SystemCallAction.ANSWER)
     }
     else -> emptyList()
 }
 
 private fun systemCallActionCandidates(callType: String, sdkInt: Int): List<NotificationActionCandidate> =
-    systemCallActionTitles(callType, sdkInt).map { title ->
-        NotificationActionCandidate(
-            title = title,
-            systemCallAction = if (title == "Answer") SystemCallAction.ANSWER else SystemCallAction.END,
-        )
+    systemCallActions(callType, sdkInt).map { action ->
+        NotificationActionCandidate(title = action.title, systemCallAction = action)
     }
 
 internal fun shouldDelayCallPost(callType: String?): Boolean = callType == "ongoing"
@@ -630,7 +633,9 @@ internal fun notificationToken(systemKey: String): String = MessageDigest.getIns
     .digest(systemKey.toByteArray(Charsets.UTF_8))
     .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-internal fun notificationActionToken(notificationId: String, index: Int): String = notificationToken("$notificationId\u0000$index")
+// A notification can keep its ID when Decline turns into Hang Up at the same index.
+// Only the action tokens from the current notification update may be used.
+internal fun newNotificationActionToken(): String = notificationToken(UUID.randomUUID().toString())
 
 internal fun isTelephonyCallSource(
     packageName: String,

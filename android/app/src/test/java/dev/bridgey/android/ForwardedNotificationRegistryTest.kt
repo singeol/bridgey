@@ -52,7 +52,12 @@ class ForwardedNotificationRegistryTest {
         assertTrue(token.matches(Regex("[0-9a-f]{64}")))
         assertTrue(token == notificationToken("0|package|42|tag|uid"))
         assertFalse(token == notificationToken("different"))
-        assertFalse(notificationActionToken(token, 0) == notificationActionToken(token, 1))
+    }
+
+    @Test fun updatedActionsNeverReuseThePreviousButtonsToken() {
+        val first = newNotificationActionToken()
+        assertTrue(first.matches(Regex("[0-9a-f]{64}")))
+        assertFalse(first == newNotificationActionToken())
     }
 
     @Test fun ongoingCallsAreForwardedWhileOtherOngoingNotificationsAreIgnored() {
@@ -199,6 +204,7 @@ class ForwardedNotificationRegistryTest {
     }
 
     @Test fun systemCallControlsMatchTheResolvedCallState() {
+        fun systemCallActionTitles(type: String, sdk: Int) = systemCallActions(type, sdk).map { it.title }
         assertTrue(systemCallActionTitles("incoming", 36) == listOf("Decline", "Answer"))
         assertTrue(systemCallActionTitles("ongoing", 36) == listOf("Hang Up"))
         assertTrue(systemCallActionTitles("screening", 36) == listOf("Hang Up", "Answer"))
@@ -221,11 +227,22 @@ class ForwardedNotificationRegistryTest {
     }
 
     @Test fun systemCallActionsRequireAMatchingTelecomState() {
-        assertTrue(canPerformSystemCallAction(SystemCallAction.ANSWER, isRinging = true, isInCall = true, sdkInt = 36))
-        assertFalse(canPerformSystemCallAction(SystemCallAction.ANSWER, isRinging = false, isInCall = true, sdkInt = 36))
-        assertTrue(canPerformSystemCallAction(SystemCallAction.END, isRinging = false, isInCall = true, sdkInt = 36))
-        assertFalse(canPerformSystemCallAction(SystemCallAction.END, isRinging = false, isInCall = false, sdkInt = 36))
-        assertFalse(canPerformSystemCallAction(SystemCallAction.END, isRinging = true, isInCall = true, sdkInt = 27))
+        assertTrue(canPerformSystemCallAction(SystemCallAction.ANSWER, "incoming", true, 36))
+        assertTrue(canPerformSystemCallAction(SystemCallAction.DECLINE, "incoming", true, 36))
+        assertTrue(canPerformSystemCallAction(SystemCallAction.HANG_UP, "ongoing", true, 36))
+        assertFalse(canPerformSystemCallAction(SystemCallAction.HANG_UP, "ongoing", false, 36))
+        assertFalse(canPerformSystemCallAction(SystemCallAction.DECLINE, "incoming", true, 27))
+        assertFalse(canPerformSystemCallAction(SystemCallAction.HANG_UP, "ongoing", true, 27))
+    }
+
+    @Test fun staleControlsCannotEndAnotherCallDuringAStateTransition() {
+        assertFalse(canPerformSystemCallAction(SystemCallAction.ANSWER, "ongoing", true, 36))
+        assertFalse(canPerformSystemCallAction(SystemCallAction.DECLINE, "ongoing", true, 36))
+        assertFalse(canPerformSystemCallAction(SystemCallAction.HANG_UP, "incoming", true, 36))
+        for (action in SystemCallAction.entries) {
+            assertFalse(canPerformSystemCallAction(action, null, true, 36))
+            assertFalse(canPerformSystemCallAction(action, "idle", true, 36))
+        }
     }
 
     @Test fun ongoingCallPostsUseASettleDelayToSuppressTerminalSamsungUpdates() {

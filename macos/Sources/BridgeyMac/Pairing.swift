@@ -1775,7 +1775,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func performRemoteCallAction(_ action: RemoteCallAction) {
-        guard let call = remoteCall else { return }
+        guard let call = remoteCall, call.actions.contains(action) else { return }
         performAndroidNotificationAction(
             call.notificationID,
             deviceID: call.deviceID,
