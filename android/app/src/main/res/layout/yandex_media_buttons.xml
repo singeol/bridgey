@@ -1,0 +1,42 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/yandex_music"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+
+    <ImageButton
+        android:id="@+id/media_previous"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/media_button_background"
+        android:contentDescription="@string/media_previous"
+        android:src="@drawable/ic_media_previous" />
+
+    <ImageButton
+        android:id="@+id/media_toggle"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/media_button_background"
+        android:contentDescription="@string/media_toggle"
+        android:src="@drawable/ic_media_toggle" />
+
+    <ImageButton
+        android:id="@+id/media_next"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/media_button_background"
+        android:contentDescription="@string/media_next"
+        android:src="@drawable/ic_media_next" />
+</LinearLayout>

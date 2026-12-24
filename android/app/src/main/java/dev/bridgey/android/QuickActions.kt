@@ -31,16 +31,17 @@ internal fun validatedWebLink(value: String): String? {
         !uri.host.isNullOrBlank() && uri.rawUserInfo == null && (uri.port == -1 || uri.port in 1..65535) }
 }
 
-private val playerControls = setOf("previous", "toggle", "next", "seek", "volume")
+private val transportButtons = setOf("previous", "toggle", "next")
+private val playerControls = transportButtons + setOf("seek", "volume")
+private const val YANDEX_MUSIC = "Yandex Music"
 
-internal fun enabledMediaControls(player: String, detail: String, controls: List<*>?, volumeStep: Int? = null): Set<String> {
+internal fun enabledMediaControls(player: String, detail: String, controls: List<*>?): Set<String> {
     if (detail.isNotEmpty()) return emptySet()
     return when (player) {
         "Music", "Spotify" -> playerControls
-        // Older Mac builds may truncate fractional Yandex volume to zero.
-        "Yandex Music" -> controls?.takeIf { it.size <= playerControls.size }
-            ?.filterIsInstance<String>()?.filter { it != "volume" || volumeStep == 5 }
-            ?.intersect(playerControls).orEmpty()
+        // Older Macs may still advertise sliders and stale playback data.
+        YANDEX_MUSIC -> controls?.takeIf { it.size <= playerControls.size }
+            ?.filterIsInstance<String>()?.intersect(transportButtons).orEmpty()
         else -> emptySet()
     }
 }
@@ -53,7 +54,15 @@ data class MacMediaState(
     val controls: Set<String> = emptySet(),
     val sampleMs: Long = 0,
 ) {
-    val hasTransport: Boolean get() = detail.isEmpty() && controls.any { it == "toggle" || it == "previous" || it == "next" }
+    val buttonsOnly: Boolean get() = player == YANDEX_MUSIC
+    val hasTransport: Boolean get() = detail.isEmpty() && controls.any { it in transportButtons }
+
+    internal fun allowsButton(action: String) = hasTransport && action in transportButtons && action in controls
+
+    private fun supportedState(): MacMediaState = if (buttonsOnly) {
+        MacMediaState(player = player, detail = detail, controls = controls.intersect(transportButtons))
+    } else this
+
     fun sameTrack(other: MacMediaState) = player == other.player && title == other.title &&
         artist == other.artist && duration == other.duration
 
@@ -64,6 +73,7 @@ data class MacMediaState(
     }
 
     fun sampledAfter(last: MacMediaState, nowMs: Long): MacMediaState {
+        if (buttonsOnly) return supportedState()
         // Some desktop views repeat a cached value while their window is in the background.
         val repeated = playing && last.playing && sameTrack(last) && position == last.position
         return copy(sampleMs = if (repeated) last.sampleMs else nowMs)
@@ -88,6 +98,8 @@ class QuickActions(
 
     @Synchronized fun request(feature: BridgeyFeature, action: String, value: String = "") {
         if (!available(feature)) { mutableStatus.value = "Feature is unavailable on one of your devices"; return }
+        if (feature == BridgeyFeature.MEDIA && mutableMedia.value.buttonsOnly &&
+            !mutableMedia.value.allowsButton(action)) return
         if (feature.key in pending) {
             if (feature == BridgeyFeature.MEDIA && (action == "seek" || action == "volume")) {
                 queuedSliders[action] = value
@@ -168,12 +180,13 @@ class QuickActions(
                     payload.optString("artist").take(256), payload.getBoolean("playing"),
                     position, duration, volume, detail,
                     (payload.opt("artwork") as? String)?.takeIf { it.length <= 21848 },
-                    enabledMediaControls(player, detail, controls, payload.opt("volumeStep") as? Int),
+                    enabledMediaControls(player, detail, controls),
                 )
                 val previous = mutableMedia.value
-                if (!incoming.sameTrack(previous)) queuedSliders.clear()
-                queuedSliders.keys.retainAll(incoming.controls)
-                mutableMedia.value = incoming.sampledAfter(previous, SystemClock.elapsedRealtime())
+                val next = incoming.sampledAfter(previous, SystemClock.elapsedRealtime())
+                if (!next.sameTrack(previous)) queuedSliders.clear()
+                queuedSliders.keys.retainAll(next.controls)
+                mutableMedia.value = next
             }
         }
     }

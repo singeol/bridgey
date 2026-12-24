@@ -1,6 +1,6 @@
-# Bridgey 0.6.0-rc.5 device acceptance
+# Bridgey 0.6.0-rc.6 device acceptance
 
-Test **Android build 30** with **macOS build 29**. Keep 0.5.0 as the
+Test **Android build 31** with **macOS build 31**. Keep 0.5.0 as the
 default download until device acceptance is recorded. The 0.7 alpha has a
 lower build number (26) and features outside the 0.6 branch. Upgrading from
 that alpha to this candidate removes its Keynote controls.
@@ -40,18 +40,18 @@ version and warning. Leave device protection enabled.
 | --- | --- |
 | Start a track in Music; repeat in Spotify | Android shows player, title, artist, playback state, position and volume; periodic updates arrive within about 10 seconds |
 | Play/pause, next/previous, seek, player volume | Only the selected Mac player changes; a command is acknowledged, rejected, or times out within 8 seconds, never stuck on Sending |
-| Yandex Music on My Vibe and in a playlist | Play/pause and previous/next operate the player even with recommendation buttons visible. Available metadata and supported sliders match the current player |
-| Open the Android player in light and dark themes | Previous and next flank a larger play or pause icon. The center icon follows playback. TalkBack announces each action in English and Russian |
-| Expand Android Quick Settings with playback active | A single Mac media card shows transport controls. Pause, play, previous, next and seek operate the selected player with Bridgey in the background |
-| Play for 30 seconds, pause and resume | Both Android time displays advance between Mac updates, stop when paused and resynchronize after a seek or a track change |
-| Seek forward and back in Yandex Music | Check the actual Mac time after a few seconds. Repeat with the Mac player in the background. The UI must report rejection if commands are ignored |
-| Set Yandex Music to 25%, 75%, then 0% and restore the original volume | Player volume changes in 5% steps. System volume and other apps stay unchanged. Check hardware volume controls where supported by Android |
+| Yandex Music on My Vibe and in a playlist | Previous, Play/Pause and Next control only the player. The center icon stays combined. No track, artist, playback state, artwork, progress, seek or volume is shown |
+| Yandex Music in the notification shade | A compact notification has the same available icons, with TalkBack labels. There is no Bridgey media session or remote volume. Check both notification sizes and themes |
+| Android build 31 paired with an older Mac running Yandex Music | Ignore stale track data, artwork, slider controls and Play/Pause state. Update the Mac before testing calls |
+| Open the Android player with Music or Spotify in light and dark themes | Previous and next flank a larger play or pause icon. The center icon follows playback. TalkBack announces each action in English and Russian |
+| Expand Android Quick Settings with Music or Spotify playing | A single Mac media card shows transport controls. Pause, play, previous, next and seek operate the selected player with Bridgey in the background |
+| Play for 30 seconds in Music and Spotify, pause and resume | Both Android time displays advance between Mac updates, stop when paused and resynchronize after a seek or a track change |
 | Disconnect, disable media or quit the player | Media session and controls disappear. Stale buttons cannot control another session |
-| Yandex Music while paused, then incoming call | Playback stays paused. Repeat while playing and confirm the player pauses once |
+| Enable pause on calls with Music, then choose Yandex Music | Pause on calls is hidden and calls do not touch the player. Switching back to Music restores the preference |
 | macOS 27.3 with no existing permission | Clicking the local button opens System Settings even if no alert appears. Check the + menu for Bridgey |
 | macOS 27.3 with access to another app only | Yandex Music remains unavailable until explicitly permitted. Returning to Bridgey refreshes the status |
 | Deny Accessibility or close the player window | No automatic launch or permission prompt, no action in another app, Android disables controls and displays guidance |
-| Switch between Yandex Music and Spotify | Previous metadata and commands never cross players. Spotify still works without Accessibility |
+| Switch between Yandex Music and Spotify | The notification and media card replace each other. No previous metadata or actions carry over. Spotify retains full controls without Accessibility |
 | Music artwork | A small cover appears if Music exposes artwork; absent artwork does not break controls. Spotify covers/browser-wide media are not implemented |
 | Quit player / deny Automation | Useful instructions appear; no false success and no automatic player launch |
 | Enable Pause media during phone calls | Incoming ringing or an active call pauses the selected player, including when a metadata refresh is in progress |
@@ -109,14 +109,14 @@ audio to Mac, read SMS history, or replace the dialer.
 | Swift protocol, policy, URL, media allowlist/artwork and replay tests | Automated on macOS CI with Xcode |
 | Maintainer's phone and Mac | rc.2 reported working on 2026-12-06. Individual checks and OS versions were not recorded. |
 | OnePlus 11 (OxygenOS) and MacBook (macOS 27) | [Contributor report in #19](https://github.com/singeol/bridgey/issues/19) for rc.2 with #21 and #22. Calls and notifications worked on that build. |
-| Samsung S25+ / MacBook | Full rc.5 acceptance pending |
+| Samsung S25+ / MacBook | Full rc.6 acceptance pending |
 | Samsung S23 | Check APK installation and [Play Protect report #54](https://github.com/singeol/bridgey/issues/54) separately. |
 | Pixel/AOSP | Pending physical-device call/notification and Quick Settings checks |
 | Other OEM (e.g. Xiaomi/HyperOS) | Pending; do not claim multi-OEM certification |
 
 Record the tested commit, device and OS versions, upgrade path, selected
 player, checks passed or skipped, and any failure with steps to reproduce.
-Earlier builds do not establish acceptance for rc.5.
+Earlier builds do not establish acceptance for rc.6.
 
 Before stable 0.6.0: green Build/Security, no unresolved high-severity findings,
 signed artifacts, full two-device acceptance, and explicit recording of any

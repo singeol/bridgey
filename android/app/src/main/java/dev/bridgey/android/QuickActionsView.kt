@@ -43,7 +43,8 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                 }
             }
             if (mediaEnabled) {
-                Text("Mac media · ${media.player}", style = MaterialTheme.typography.titleMedium)
+                val playerName = if (media.buttonsOnly) stringResource(R.string.yandex_music) else media.player
+                Text("Mac media · $playerName", style = MaterialTheme.typography.titleMedium)
                 if (media.detail.isNotEmpty()) Text(media.detail)
                 if (media.title.isNotEmpty()) Text(media.title, maxLines = 2)
                 if (media.artist.isNotEmpty()) Text(media.artist, maxLines = 2)
@@ -58,7 +59,9 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     }.getOrNull()
                 }
                 artwork?.let { Image(it, contentDescription = "Album artwork", modifier = Modifier.size(96.dp)) }
-                PlaybackButtons(media) { action -> actions.request(BridgeyFeature.MEDIA, action) }
+                if (!media.buttonsOnly || media.hasTransport) {
+                    PlaybackButtons(media) { action -> actions.request(BridgeyFeature.MEDIA, action) }
+                }
                 key(media.player, media.title, media.artist, media.duration) {
                     if (media.duration > 0) {
                         val live by produceState(media.positionMs(SystemClock.elapsedRealtime()), media.sampleMs, media.playing) {
@@ -83,7 +86,6 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                         val volume = dragged ?: media.volume.toFloat()
                         Text("Player volume · ${volume.roundToInt()}%")
                         Slider(value = volume, onValueChange = { dragged = it }, valueRange = 0f..100f,
-                            steps = if (media.player == "Yandex Music") 19 else 0,
                             onValueChangeFinished = {
                                 dragged?.let { actions.request(BridgeyFeature.MEDIA, "volume", it.roundToInt().toString()) }
                                 dragged = null
@@ -111,9 +113,14 @@ private fun PlaybackButtons(media: MacMediaState, onControl: (String) -> Unit) {
             enabled = "toggle" in media.controls,
             onClick = { onControl("toggle") },
         ) {
+            val (icon, label) = when {
+                media.buttonsOnly -> R.drawable.ic_media_toggle to R.string.media_toggle
+                media.playing -> R.drawable.ic_media_pause to R.string.media_pause
+                else -> R.drawable.ic_media_play to R.string.media_play
+            }
             Icon(
-                painter = painterResource(if (media.playing) R.drawable.ic_media_pause else R.drawable.ic_media_play),
-                contentDescription = stringResource(if (media.playing) R.string.media_pause else R.string.media_play),
+                painter = painterResource(icon),
+                contentDescription = stringResource(label),
                 modifier = Modifier.size(32.dp),
             )
         }

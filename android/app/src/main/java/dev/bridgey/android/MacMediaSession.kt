@@ -14,6 +14,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.RemoteViews
 import java.util.UUID
 
 // A remote control for an existing Mac player. Audio stays on the Mac.
@@ -33,8 +34,9 @@ internal class MacMediaSession(
     }
 
     private fun command(id: String, action: String, value: Int = 0) {
-        if (session == null || generation != id) return
+        if (id.isEmpty() || generation != id) return
         val state = current() ?: return
+        if (state.player != last?.player) return
         val control = state.transportCommand(action) ?: return
         val operand = when (control) {
             "seek" -> value.coerceIn(0, state.duration).toString()
@@ -93,6 +95,14 @@ internal class MacMediaSession(
         val state = current() ?: return clear()
         val prior = last
         if (prior != null && prior.player != state.player) clear()
+        // MediaSession needs a real playback state to select Play or Pause.
+        // A plain notification can instead show a single, stateless toggle.
+        if (state.buttonsOnly) {
+            if (generation.isEmpty()) generation = UUID.randomUUID().toString()
+            if (prior?.player != state.player || prior.controls != state.controls) showButtons(state)
+            last = state
+            return
+        }
         val active = session ?: createSession().also { session = it }
         val trackChanged = prior == null || !prior.sameTrack(state)
         val controlsChanged = prior?.controls != state.controls
@@ -132,24 +142,56 @@ internal class MacMediaSession(
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    private fun showNotification(active: MediaSession, state: MacMediaState) {
+    private fun notification(): Notification.Builder {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Mac media", NotificationManager.IMPORTANCE_LOW))
-        val builder = Notification.Builder(context, CHANNEL)
+        return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_bridgey_notification)
-            .setContentTitle(state.title.ifBlank { state.player })
-            .setContentText(state.artist.ifBlank { "Bridgey · Mac" })
-            .setSubText(state.player)
             .setContentIntent(openApp())
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setOnlyAlertOnce(true).setShowWhen(false).setOngoing(state.playing)
+            .setOnlyAlertOnce(true).setShowWhen(false)
+    }
+
+    private fun pendingCommand(name: String, index: Int): PendingIntent {
+        val intent = Intent(context, BridgeyConnectionService::class.java).setAction(ACTION)
+            .putExtra(EXTRA_ID, generation).putExtra(EXTRA_ACTION, name)
+        return PendingIntent.getService(context, ID + index, intent,
+            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun showButtons(state: MacMediaState) {
+        val panel = RemoteViews(context.packageName, R.layout.yandex_media_buttons)
+        fun bind(id: Int, name: String, index: Int) {
+            if (state.transportCommand(name) == null) {
+                panel.setViewVisibility(id, android.view.View.GONE)
+            } else {
+                panel.setViewVisibility(id, android.view.View.VISIBLE)
+                panel.setOnClickPendingIntent(id, pendingCommand(name, index))
+            }
+        }
+        bind(R.id.media_previous, "previous", 0)
+        bind(R.id.media_toggle, "toggle", 1)
+        bind(R.id.media_next, "next", 2)
+        val remote = notification()
+            .setContentTitle(context.getString(R.string.yandex_music))
+            .setSubText("Mac")
+            .setStyle(Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(panel)
+            .setCustomBigContentView(panel)
+            .build()
+        manager.notify(ID, remote)
+    }
+
+    private fun showNotification(active: MediaSession, state: MacMediaState) {
+        val builder = notification()
+            .setContentTitle(state.title.ifBlank { state.player })
+            .setContentText(state.artist.ifBlank { "Bridgey · Mac" })
+            .setSubText(state.player)
+            .setOngoing(state.playing)
         var count = 0
         fun add(name: String, icon: Int, text: String) {
             if (state.transportCommand(name) == null) return
-            val intent = Intent(context, BridgeyConnectionService::class.java).setAction(ACTION)
-                .putExtra(EXTRA_ID, generation).putExtra(EXTRA_ACTION, name)
-            val pending = PendingIntent.getService(context, ID + count++, intent,
-                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pending = pendingCommand(name, count++)
             builder.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, icon),
                 text, pending).build())
         }
@@ -181,6 +223,7 @@ internal class MacMediaSession(
 }
 
 internal fun MacMediaState.transportCommand(action: String): String? {
+    if (buttonsOnly) return action.takeIf(::allowsButton)
     if (!hasTransport) return null
     return when (action) {
         "play" -> "toggle".takeIf { !playing && it in controls }

@@ -1,41 +1,28 @@
-# Bridgey 0.6.0-rc.5 — Android media controls
+# Bridgey 0.6.0-rc.6 — Mac playback controls
 
-Use Android build 30 with Mac build 29. This candidate is available for
-device testing through GitHub Actions. The current stable download remains 0.5.0.
+Use build 31 on both devices. This candidate is available for device
+testing through GitHub Actions. The stable download remains 0.5.0.
 
-## Android build 30
+## Changes since rc.5
 
-Previous, Play/Pause and Next now use icons in the Android app. The
-center button changes with the playback state. TalkBack labels are
-available in English and Russian. Mac build 29 needs no update.
-
-## Changes since rc.4
-
-- Control Mac playback from Android Quick Settings and the notification
-  shade. Track information may also appear on the lock screen.
-- Playback progress advances between Mac updates, pauses with the player
-  and follows track changes. Dragging holds the slider until release.
-- Yandex Music volume uses the player's own 5% shortcuts. Seeking checks
-  the reported position and can use two-second shortcuts when the player
-  ignores direct changes. Leave the player window open and exit text fields.
-  Some views and very long jumps may still be unavailable. A rejected
-  command is reported on the phone.
+- Yandex Music has three controls in Bridgey and in a compact Android
+  notification. Previous and Next flank a single Play/Pause button whose
+  icon stays the same. The desktop app sometimes reports an earlier track
+  and playback state. Bridgey omits these details, progress, seek, volume
+  and automatic pause on calls. Update the Mac to stop older shortcuts
+  and automatic pause. Android also filters data from older Mac versions.
+- Music and Spotify retain their Android media session, track details,
+  progress, seek, player volume and optional pause on calls. The Android
+  app can show artwork when Music supplies it.
 
 ## Set up Yandex Music
 
-Choose **Yandex Music** in Mac Settings → Media to control the desktop
-player from Android. Open its window and choose a track first. Enable
-**Media controls** and click **Open System Settings…**. Mac build 28.1
-opens settings even when macOS registers a request silently. In Privacy &
-Security choose System & App Protection Override (macOS 27) or Accessibility
-(earlier versions). Click **+** and select Bridgey. On macOS 27.3 or later
-use **Choose Apps** and select only Yandex Music. Return to Bridgey to
-refresh the player. Update both devices for all controls.
-
-Try play/pause, previous, next and automatic pause for calls. Track details
-and sliders depend on the accessible controls in the current view. This
-experimental integration uses the desktop UI and can break after a player
-update. Music and Spotify continue to use Automation.
+Open the desktop player and select a track. In Bridgey on your Mac enable
+**Media controls**, choose **Yandex Music** and click **Open System Settings…**.
+Under Privacy & Security choose System & App Protection Override on macOS 27
+or Accessibility on earlier versions. Add Bridgey if needed. On macOS 27.3
+or later use **Choose Apps** and select only Yandex Music. Keep the player
+window open. Allow Android notifications to use the three buttons in the shade.
 
 ## Call and notification fixes from rc.3
 
@@ -50,8 +37,9 @@ update. Music and Spotify continue to use Automation.
 
 ## Try the 0.6 features
 
-Enable Media controls on the Mac, select Music, Spotify or Yandex Music and open the
+Enable Media controls on the Mac and select Music or Spotify. Open the
 player. Test playback, seek, volume and optional pause during phone calls.
+For Yandex Music test the three buttons in the app and notification.
 Try sending links in both directions, Ping, Mac battery status on Android,
 the Bridgey clipboard tile and configurable Mac shortcuts.
 
@@ -60,7 +48,7 @@ the Bridgey clipboard tile and configurable Mac shortcuts.
 Quit Bridgey on the Mac. Install the signed APK over the existing stable app
 and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
 and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Android build 30 is newer than that alpha for Android installation purposes.
+from 0.6. Android build 31 is newer than that alpha for Android installation purposes.
 
 Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
 call and reconnecting during a call. OEM-specific behavior and the Galaxy S23

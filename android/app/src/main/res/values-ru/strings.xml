@@ -9,4 +9,6 @@
     <string name="media_play">Воспроизвести</string>
     <string name="media_pause">Пауза</string>
     <string name="media_next">Следующий трек</string>
+    <string name="media_toggle">Воспроизведение или пауза</string>
+    <string name="yandex_music">Яндекс Музыка</string>
 </resources>

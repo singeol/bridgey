@@ -88,10 +88,11 @@ Automation. On macOS 27.3 and later the permission request and checks target
 Yandex Music specifically. Earlier systems grant system-wide Accessibility
 access. Only a local button can prompt. Bridgey targets the running app by bundle ID and
 process ID, limits the search to a named player region and operates only
-known player controls. Volume and seek shortcuts are restricted to four
-arrow keys addressed to that process. The paired phone cannot choose the app,
-send arbitrary keys, supply UI selectors or trigger the permission prompt.
-Android publishes the selected player's metadata to the system media session
+the Previous, Play/Pause and Next buttons. It never sends keystrokes to
+Yandex Music. The paired phone cannot choose an app, supply UI selectors or
+trigger the permission prompt. The Yandex Music notification contains only
+the player name and controls.
+Android publishes Music and Spotify metadata to the system media session
 while connected with media enabled. It may appear on the lock screen. Bridgey
 does not weaken platform background/privacy controls to obtain clipboard or
 notification data.

@@ -9,4 +9,6 @@
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_next">Next track</string>
+    <string name="media_toggle">Play or pause</string>
+    <string name="yandex_music">Yandex Music</string>
 </resources>

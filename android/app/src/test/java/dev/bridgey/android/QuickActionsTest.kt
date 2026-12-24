@@ -7,7 +7,7 @@ import org.junit.Test
 
 class QuickActionsTest {
     @Test fun playbackAdvancesBetweenSamplesAndStopsOnPause() {
-        val a = MacMediaState(player = "Yandex Music", title = "Example", playing = true, position = 20,
+        val a = MacMediaState(player = "Music", title = "Example", playing = true, position = 20,
             duration = 150, sampleMs = 1000)
         assertEquals(22_500L, a.positionMs(3500))
         val stale = a.copy(volume = 30).sampledAfter(a, 11000)
@@ -21,7 +21,7 @@ class QuickActionsTest {
     }
 
     @Test fun mediaSessionRejectsStaleOrUnavailableControls() {
-        val a = MacMediaState(player = "Yandex Music", detail = "", duration = 100,
+        val a = MacMediaState(player = "Spotify", detail = "", duration = 100,
             controls = setOf("toggle", "next", "seek"))
         assertEquals("toggle", a.transportCommand("play"))
         assertEquals("pause", a.copy(playing = true).transportCommand("pause"))
@@ -35,12 +35,31 @@ class QuickActionsTest {
         assertNull(a.transportCommand("unknown"))
     }
 
-    @Test fun yandexMusicOnlyEnablesControlsExposedByTheMacPlayer() {
+    @Test fun yandexMusicDropsUnreliableDataEvenFromOlderMacs() {
+        val old = listOf("previous", "toggle", "next", "seek", "volume")
+        val allowed = setOf("previous", "toggle", "next")
+        assertEquals(allowed, enabledMediaControls("Yandex Music", "", old))
+        for (playing in listOf(true, false)) {
+            val stale = MacMediaState(player = "Yandex Music", detail = "", title = "Stale", artist = "Stale",
+                position = 70, duration = 215, volume = 75, artwork = "stale", playing = playing, controls = old.toSet())
+            val state = stale.sampledAfter(MacMediaState(), 5000)
+            assertEquals(MacMediaState(player = "Yandex Music", detail = "", controls = allowed), state)
+            assertTrue(state.buttonsOnly)
+            assertTrue(state.hasTransport)
+            for (button in allowed) assertEquals(button, state.transportCommand(button))
+            for (action in listOf("pause", "play", "seek", "volume", "unknown")) {
+                assertNull(stale.transportCommand(action))
+                assertNull(state.transportCommand(action))
+            }
+            assertNull(state.copy(detail = "Offline").transportCommand("toggle"))
+        }
+    }
+
+    @Test fun yandexMusicHonorsTheMacButtonAllowlist() {
         val supplied = listOf("toggle", "next", "seek", "shell", 1)
-        assertEquals(setOf("toggle", "next", "seek"), enabledMediaControls("Yandex Music", "", supplied))
+        assertEquals(setOf("toggle", "next"), enabledMediaControls("Yandex Music", "", supplied))
         assertTrue(enabledMediaControls("Yandex Music", "", null).isEmpty())
         assertTrue(enabledMediaControls("Yandex Music", "", listOf("volume")).isEmpty())
-        assertEquals(setOf("volume"), enabledMediaControls("Yandex Music", "", listOf("volume"), 5))
         assertTrue(enabledMediaControls("Yandex Music", "Open player", supplied).isEmpty())
         assertTrue(enabledMediaControls("Yandex Music", "", List(6) { "toggle" }).isEmpty())
         assertTrue(enabledMediaControls("Unknown", "", supplied).isEmpty())
@@ -50,6 +69,13 @@ class QuickActionsTest {
         for (player in listOf("Music", "Spotify")) {
             assertEquals(setOf("previous", "toggle", "next", "seek", "volume"), enabledMediaControls(player, "", null))
             assertTrue(enabledMediaControls(player, "Permission needed", null).isEmpty())
+            val state = MacMediaState(player = player, title = "Track", artist = "Artist", detail = "",
+                playing = true, position = 58, duration = 124, volume = 42, controls = enabledMediaControls(player, "", null))
+            assertFalse(state.buttonsOnly)
+            assertEquals(state.copy(sampleMs = 5000), state.sampledAfter(MacMediaState(), 5000))
+            assertEquals("volume", state.transportCommand("volume"))
+            assertEquals("seek", state.transportCommand("seek"))
+            assertEquals("pause", state.transportCommand("pause"))
         }
     }
 

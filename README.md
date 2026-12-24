@@ -19,13 +19,13 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
-## Testing 0.6.0-rc.5
+## Testing 0.6.0-rc.6
 
-Use Android build 30 and Mac build 29. This includes media controls, link sharing, Ping,
+Use Android build 31 and Mac build 31. This includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
-Control the Mac from the Android media panel, including playback and
-seeking. The phone keeps time between player updates. Yandex Music uses
-its own volume shortcuts in 5% steps and checks the resulting value. See [installation and device checks](docs/testing-0.6.md).
+Use the Android media panel for Music and Spotify. Yandex Music has three
+buttons in the app and in a separate notification. See the
+[installation and device checks](docs/testing-0.6.md).
 The separate 0.7 experiments are outside this release branch.
 
 ## MVP scope
@@ -86,7 +86,7 @@ the stable release.
 ### v0.6.0 — media and quick actions
 
 - [x] Control Music/Spotify on macOS from Android: play/pause, previous/next, seek, and player volume
-- [x] Control the Yandex Music desktop player from Android when macOS Accessibility is enabled
+- [x] Control Yandex Music with Previous, Play/Pause and Next through macOS Accessibility
 - [x] Show bounded now-playing metadata and local Music artwork when exposed by the player
 - [x] Optionally pause the selected player while a phone call is ringing or active
 - [x] Send and explicitly open web links in either direction
@@ -103,11 +103,16 @@ the desktop player, choose a track and click **Open System Settings…**.
 In **Privacy & Security**, choose **System & App Protection Override** on
 macOS 27 or **Accessibility** on earlier versions. Click **+** and select
 Bridgey if needed. On macOS 27.3 or later use **Choose Apps** to allow
-only Yandex Music. Return to Bridgey and click **Refresh player**. Play/pause, previous, next and optional pause on calls
-use the player panel. Track details, seek and volume depend on the controls
-exposed by the running app. The Android media session can display track
-metadata in Quick Settings and on the lock screen. Controls are removed
-on disconnect or when media is disabled. Browser tabs are unsupported. Artwork is
+only Yandex Music. Return to Bridgey and click **Refresh player**.
+
+For Yandex Music, Bridgey exposes only Previous, Play/Pause and Next.
+The same combined Play/Pause icon appears in the app and in a compact
+notification. The desktop window can return outdated playback details,
+so Bridgey skips metadata, sliders and automatic pause on calls.
+
+For Music and Spotify, Android can display track information in Quick
+Settings and on the lock screen. Controls disappear on disconnect or
+when media is disabled. Browser tabs are unsupported. Artwork is
 optional, local-only, and currently limited to Music. Additional Android
 devices still need physical testing.
 

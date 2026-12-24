@@ -16,8 +16,8 @@ android {
         applicationId = "dev.bridgey.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.6.0-rc.5"
+        versionCode = 31
+        versionName = "0.6.0-rc.6"
     }
 
     signingConfigs {

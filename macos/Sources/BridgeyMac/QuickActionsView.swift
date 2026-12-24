@@ -35,9 +35,11 @@ struct MediaSettingsView: View {
                 Text("Allow Automation for the selected player when macOS asks.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Toggle("Pause media during phone calls", isOn: $media.pauseForCalls)
-            Text("Pauses the selected player when a call rings or becomes active. Playback stays paused after the call; resume it when ready.")
-                .font(.caption).foregroundStyle(.secondary)
+            if media.player.supportsCallPause {
+                Toggle("Pause media during phone calls", isOn: $media.pauseForCalls)
+                Text("When a call rings or becomes active, playback pauses until you resume it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if !media.snapshot.detail.isEmpty && (media.player != .yandexMusic || YandexMusicAccess.current.granted) {
                 Text(media.snapshot.detail).font(.caption).foregroundStyle(.secondary)
             }
@@ -52,7 +54,7 @@ private struct YandexMusicAccessView: View {
     @State private var openFailed = false
 
     var body: some View {
-        Text("Keep the Yandex Music desktop window open. Bridgey uses its player controls and arrow shortcuts for seeking and volume (5% steps).")
+        Text("Keep the Yandex Music desktop window open. Android offers Previous, Play/Pause and Next. The center button always shows both symbols.")
             .font(.caption).foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: 6) {
             if granted {
