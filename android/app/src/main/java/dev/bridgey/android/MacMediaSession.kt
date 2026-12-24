@@ -153,10 +153,10 @@ internal class MacMediaSession(
             builder.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, icon),
                 text, pending).build())
         }
-        add("previous", android.R.drawable.ic_media_previous, "Previous")
-        if (state.playing) add("pause", android.R.drawable.ic_media_pause, "Pause")
-        else add("play", android.R.drawable.ic_media_play, "Play")
-        add("next", android.R.drawable.ic_media_next, "Next")
+        add("previous", R.drawable.ic_media_previous, context.getString(R.string.media_previous))
+        if (state.playing) add("pause", R.drawable.ic_media_pause, context.getString(R.string.media_pause))
+        else add("play", R.drawable.ic_media_play, context.getString(R.string.media_play))
+        add("next", R.drawable.ic_media_next, context.getString(R.string.media_next))
         builder.setStyle(Notification.MediaStyle().setMediaSession(active.sessionToken)
             .setShowActionsInCompactView(*IntArray(count) { it }))
         manager.notify(ID, builder.build())

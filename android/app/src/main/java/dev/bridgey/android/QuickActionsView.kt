@@ -4,20 +4,22 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.SystemClock
-import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, mediaEnabled: Boolean) {
     val link by actions.receivedLink.collectAsState()
     val status by actions.status.collectAsState()
@@ -56,11 +58,7 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     }.getOrNull()
                 }
                 artwork?.let { Image(it, contentDescription = "Album artwork", modifier = Modifier.size(96.dp)) }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(enabled = "previous" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "previous") }) { Text("Previous") }
-                    Button(enabled = "toggle" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "toggle") }) { Text(if (media.playing) "Pause" else "Play") }
-                    TextButton(enabled = "next" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "next") }) { Text("Next") }
-                }
+                PlaybackButtons(media) { action -> actions.request(BridgeyFeature.MEDIA, action) }
                 key(media.player, media.title, media.artist, media.duration) {
                     if (media.duration > 0) {
                         val live by produceState(media.positionMs(SystemClock.elapsedRealtime()), media.sampleMs, media.playing) {
@@ -94,6 +92,33 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                 }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackButtons(media: MacMediaState, onControl: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(enabled = "previous" in media.controls, onClick = { onControl("previous") }) {
+            Icon(painterResource(R.drawable.ic_media_previous), stringResource(R.string.media_previous), Modifier.size(28.dp))
+        }
+        FilledIconButton(
+            modifier = Modifier.size(56.dp),
+            enabled = "toggle" in media.controls,
+            onClick = { onControl("toggle") },
+        ) {
+            Icon(
+                painter = painterResource(if (media.playing) R.drawable.ic_media_pause else R.drawable.ic_media_play),
+                contentDescription = stringResource(if (media.playing) R.string.media_pause else R.string.media_play),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        IconButton(enabled = "next" in media.controls, onClick = { onControl("next") }) {
+            Icon(painterResource(R.drawable.ic_media_next), stringResource(R.string.media_next), Modifier.size(28.dp))
         }
     }
 }

@@ -1,7 +1,13 @@
 # Bridgey 0.6.0-rc.5 — Android media controls
 
-Use build 29 on both devices. This candidate is available for device testing
-through GitHub Actions. The current stable download remains 0.5.0.
+Use Android build 30 with Mac build 29. This candidate is available for
+device testing through GitHub Actions. The current stable download remains 0.5.0.
+
+## Android build 30
+
+Previous, Play/Pause and Next now use icons in the Android app. The
+center button changes with the playback state. TalkBack labels are
+available in English and Russian. Mac build 29 needs no update.
 
 ## Changes since rc.4
 
@@ -54,7 +60,7 @@ the Bridgey clipboard tile and configurable Mac shortcuts.
 Quit Bridgey on the Mac. Install the signed APK over the existing stable app
 and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
 and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Build 29 is newer than that alpha for Android installation purposes.
+from 0.6. Android build 30 is newer than that alpha for Android installation purposes.
 
 Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
 call and reconnecting during a call. OEM-specific behavior and the Galaxy S23

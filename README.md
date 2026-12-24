@@ -21,7 +21,7 @@ client can later implement the same public protocol without Android changes.
 
 ## Testing 0.6.0-rc.5
 
-Use build 29 on both devices. It includes media controls, link sharing, Ping,
+Use Android build 30 and Mac build 29. This includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
 Control the Mac from the Android media panel, including playback and
 seeking. The phone keeps time between player updates. Yandex Music uses

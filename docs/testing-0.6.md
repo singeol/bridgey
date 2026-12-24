@@ -1,6 +1,6 @@
 # Bridgey 0.6.0-rc.5 device acceptance
 
-Test **build 29** on Android and macOS. Keep 0.5.0 as the
+Test **Android build 30** with **macOS build 29**. Keep 0.5.0 as the
 default download until device acceptance is recorded. The 0.7 alpha has a
 lower build number (26) and features outside the 0.6 branch. Upgrading from
 that alpha to this candidate removes its Keynote controls.
@@ -41,6 +41,7 @@ version and warning. Leave device protection enabled.
 | Start a track in Music; repeat in Spotify | Android shows player, title, artist, playback state, position and volume; periodic updates arrive within about 10 seconds |
 | Play/pause, next/previous, seek, player volume | Only the selected Mac player changes; a command is acknowledged, rejected, or times out within 8 seconds, never stuck on Sending |
 | Yandex Music on My Vibe and in a playlist | Play/pause and previous/next operate the player even with recommendation buttons visible. Available metadata and supported sliders match the current player |
+| Open the Android player in light and dark themes | Previous and next flank a larger play or pause icon. The center icon follows playback. TalkBack announces each action in English and Russian |
 | Expand Android Quick Settings with playback active | A single Mac media card shows transport controls. Pause, play, previous, next and seek operate the selected player with Bridgey in the background |
 | Play for 30 seconds, pause and resume | Both Android time displays advance between Mac updates, stop when paused and resynchronize after a seek or a track change |
 | Seek forward and back in Yandex Music | Check the actual Mac time after a few seconds. Repeat with the Mac player in the background. The UI must report rejection if commands are ignored |

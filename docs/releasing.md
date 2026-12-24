@@ -46,8 +46,8 @@ with Hardened Runtime and a secure timestamp, submits the DMG through
 Push `release/0.6` without a tag to run Build and Security. Run
 `gh workflow run verify-android-release.yml --ref release/0.6` for the
 signed APK. For new candidates, match artifacts to one commit and follow the
-[0.6 acceptance checklist](testing-0.6.md). Use build 29 on both
-platforms for the Android media session and Yandex Music slider fixes. Reserve a higher number for the
+[0.6 acceptance checklist](testing-0.6.md). Android build 30 updates
+the playback icons and is compatible with Mac build 29. Reserve a higher number for the
 next release, including development releases on the 0.7 line.
 
 For the stable 0.6 release, prepare its version, build number and release
