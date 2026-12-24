@@ -6,6 +6,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class QuickActionsTest {
+    @Test fun yandexMusicOnlyEnablesControlsExposedByTheMacPlayer() {
+        val supplied = listOf("toggle", "next", "seek", "shell", 1)
+        assertEquals(setOf("toggle", "next", "seek"), enabledMediaControls("Yandex Music", "", supplied))
+        assertTrue(enabledMediaControls("Yandex Music", "", null).isEmpty())
+        assertTrue(enabledMediaControls("Yandex Music", "Open player", supplied).isEmpty())
+        assertTrue(enabledMediaControls("Yandex Music", "", List(6) { "toggle" }).isEmpty())
+        assertTrue(enabledMediaControls("Unknown", "", supplied).isEmpty())
+    }
+
+    @Test fun legacyPlayersStillWorkWithoutCapabilityLists() {
+        for (player in listOf("Music", "Spotify")) {
+            assertEquals(setOf("previous", "toggle", "next", "seek", "volume"), enabledMediaControls(player, "", null))
+            assertTrue(enabledMediaControls(player, "Permission needed", null).isEmpty())
+        }
+    }
+
     @Test fun encryptedRequestSequenceRejectsReplayIndependentlyOfOuterMessageId() {
         val sequence = QuickRequestSequence()
         assertTrue(sequence.accept("media", 4))

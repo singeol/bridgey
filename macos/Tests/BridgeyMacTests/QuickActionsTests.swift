@@ -26,6 +26,9 @@ final class QuickActionsTests: XCTestCase {
     }
 
     func testMediaCommandsCannotContainRemoteCode() {
+        func mediaCommand(_ action: String, value: String) -> String? {
+            MediaCommand(action, value: value)?.script
+        }
         XCTAssertEqual(mediaCommand("toggle", value: ""), "playpause")
         XCTAssertEqual(mediaCommand("pause", value: ""), "pause")
         XCTAssertEqual(mediaCommand("next", value: ""), "next track")

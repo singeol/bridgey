@@ -19,12 +19,12 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
-## Testing 0.6.0-rc.3
+## Testing 0.6.0-rc.4
 
-Use build 27 on both devices. It includes media controls, link sharing, Ping,
+Use build 28 on both devices. It includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
-This candidate focuses on call waiting, VoIP calls and notification updates
-after reconnection. See [installation and device checks](docs/testing-0.6.md).
+This candidate adds experimental Yandex Music desktop controls and keeps
+the rc.3 fixes for call waiting, VoIP and notification updates after reconnect. See [installation and device checks](docs/testing-0.6.md).
 The separate 0.7 experiments are outside this release branch.
 
 ## MVP scope
@@ -85,6 +85,7 @@ the stable release.
 ### v0.6.0 — media and quick actions
 
 - [x] Control Music/Spotify on macOS from Android: play/pause, previous/next, seek, and player volume
+- [x] Control the Yandex Music desktop player from Android when macOS Accessibility is enabled
 - [x] Show bounded now-playing metadata and local Music artwork when exposed by the player
 - [x] Optionally pause the selected player while a phone call is ringing or active
 - [x] Send and explicitly open web links in either direction
@@ -95,17 +96,22 @@ the stable release.
 
 The 0.6 feature implementation is ready for release-candidate testing, not yet
 device-certified. See the [complete 0.6 acceptance checklist](docs/testing-0.6.md).
-Media control is opt-in on Mac and uses public player automation; it is not
-universal browser/system media control. Artwork is optional, local-only, and
-currently limited to Music. Other Android vendors still need physical-device
-validation; unit-test coverage is not a substitute.
+Enable **Media controls** on Mac and choose the player under **Media**.
+Music and Spotify use Automation. For **Yandex Music** (experimental), open
+the desktop player, choose a track, click **Request Accessibility access**
+and allow Bridgey under **Privacy & Security → Accessibility**. Click
+**Refresh player**. Play/pause, previous, next and optional pause on calls
+use the player panel. Track details, seek and volume depend on the controls
+exposed by the running app. Browser tabs are unsupported. Artwork is
+optional, local-only, and currently limited to Music. Additional Android
+devices still need physical testing.
 
 ### v0.7.0 — remote input and presentations
 
 - [ ] Use Android as an opt-in macOS touchpad and keyboard
 - [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
 - [ ] Add presentation actions for previous/next, start/full screen, escape, and laser pointer
-- [ ] Request macOS Accessibility access only when remote input is explicitly enabled
+- [ ] Gate remote input on its own explicit opt-in even if Accessibility is already granted
 - [ ] Require a visible active-session indicator and an immediate local stop control
 - [ ] Rate-limit remote input and keep a private audit log of remote-control sessions
 - [ ] Grant remote-control capabilities independently for every trusted device
@@ -269,9 +275,12 @@ Bridgey asks for access only when the related feature needs it:
   Android notification display on the Mac.
 - File access is scoped to a file selected by the user and the Bridgey receive
   directory (`Downloads/Bridgey`).
+- Yandex Music support uses macOS Accessibility, a system-wide permission.
+  Bridgey requests it only through a local button for this player. The
+  integration targets the running Yandex Music app and its player controls.
 
 Bridgey does not request location, contacts, SMS, call-log, camera, microphone,
-screen recording, Accessibility, Input Monitoring, or Full Disk Access.
+screen recording, Input Monitoring, or Full Disk Access.
 Permission denial disables only the corresponding optional integration.
 
 ## Settings

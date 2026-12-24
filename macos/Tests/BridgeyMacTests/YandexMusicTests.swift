@@ -1,0 +1,106 @@
+import XCTest
+@testable import BridgeyMac
+
+final class YandexMusicTests: XCTestCase {
+    private final class Node: YandexElement {
+        let role: String
+        var label: String
+        var children: [Node]
+        var enabled = true
+        var slider: YandexSlider?
+        var presses = 0
+        var written: Double?
+        var accepts = true
+        init(_ role: String, _ label: String = "", _ children: [Node] = []) {
+            self.role = role
+            self.label = label
+            self.children = children
+        }
+        func press() -> Bool { presses += 1; return accepts }
+        func setValue(_ value: Double) -> Bool { written = value; return accepts }
+    }
+
+    private func window(_ controls: [Node], name: String = "Player") -> Node {
+        Node("AXWindow", "", [Node("AXWebArea", "", [Node("AXGroup", name, controls)])])
+    }
+
+    func testOnlyPlayerControlsCanBePressed() throws {
+        let recommendation = Node("AXButton", "Playback")
+        let play = Node("AXButton", "Playback")
+        let next = Node("AXButton", "Next song")
+        let back = Node("AXButton", "Previous song")
+        back.enabled = false
+        let root = window([Node("AXGroup", "", [Node("AXStaticText", "Artist — Track")]), back, play, next])
+        root.children.append(Node("AXGroup", "My Vibe", [recommendation]))
+        let panel = try XCTUnwrap(YandexPanel(window: root))
+        let state = panel.snapshot
+        XCTAssertEqual(state.title, "Track")
+        XCTAssertEqual(state.artist, "Artist")
+        XCTAssertFalse(state.playing)
+        XCTAssertEqual(state.controls, ["toggle", "next"])
+        XCTAssertEqual(state.payload(player: .yandexMusic)["player"] as? String, "Yandex Music")
+        XCTAssertEqual(state.payload(player: .yandexMusic)["controls"] as? [String], state.controls)
+        XCTAssertTrue(panel.perform(.pause))
+        XCTAssertEqual(play.presses, 0)
+        XCTAssertTrue(panel.perform(.toggle))
+        XCTAssertTrue(panel.perform(.next))
+        XCTAssertFalse(panel.perform(.previous))
+        XCTAssertEqual(play.presses, 1)
+        XCTAssertEqual(next.presses, 1)
+        XCTAssertEqual(back.presses, 0)
+        XCTAssertEqual(recommendation.presses, 0)
+        next.accepts = false
+        XCTAssertFalse(panel.perform(.next))
+    }
+
+    func testCallPauseNeverResumesAfterLabelChanges() throws {
+        let pause = Node("AXButton", "Пауза")
+        let previous = Node("AXButton", "Предыдущая песня")
+        let panel = try XCTUnwrap(YandexPanel(window: window([previous, pause], name: "Плеер")))
+        XCTAssertTrue(panel.snapshot.playing)
+        XCTAssertTrue(panel.perform(.previous))
+        XCTAssertTrue(panel.perform(.pause))
+        pause.label = "Воспроизведение"
+        XCTAssertFalse(panel.perform(.pause))
+        XCTAssertEqual(pause.presses, 1)
+    }
+
+    func testSlidersRespectNativeRangesAndWritability() throws {
+        let time = Node("AXSlider", "Управление таймкодом")
+        let volume = Node("AXSlider", "Управление громкостью")
+        time.slider = YandexSlider(value: 35, maximum: 163, writable: true)
+        volume.slider = YandexSlider(value: 0.75, maximum: 1, writable: true)
+        let panel = try XCTUnwrap(YandexPanel(window: window([Node("AXButton", "Пауза"), time, volume], name: "Плеер")))
+        XCTAssertEqual(panel.snapshot.position, 35)
+        XCTAssertEqual(panel.snapshot.duration, 163)
+        XCTAssertEqual(panel.snapshot.volume, 75)
+        XCTAssertEqual(panel.snapshot.controls, ["toggle", "seek", "volume"])
+        XCTAssertFalse(panel.perform(.seek(164)))
+        XCTAssertFalse(panel.perform(.volume(-1)))
+        XCTAssertNil(time.written)
+        XCTAssertNil(volume.written)
+        XCTAssertTrue(panel.perform(.seek(10)))
+        XCTAssertTrue(panel.perform(.volume(25)))
+        XCTAssertEqual(time.written, 10)
+        XCTAssertEqual(volume.written, 0.25)
+        volume.slider = YandexSlider(value: 75, maximum: 100, writable: false)
+        XCTAssertEqual(panel.snapshot.controls, ["toggle", "seek"])
+        XCTAssertFalse(panel.perform(.volume(20)))
+        XCTAssertNil(YandexSlider(value: .nan, maximum: 1, writable: true))
+        XCTAssertNil(YandexSlider(value: 0, maximum: .infinity, writable: false))
+    }
+
+    func testMissingOrAmbiguousPanelIsRejected() {
+        let play = Node("AXButton", "Playback")
+        let next = Node("AXButton", "Next song")
+        XCTAssertNil(YandexPanel(window: window([play, next], name: "Recommended")))
+        XCTAssertNil(YandexPanel(window: window([play, next, Node("AXButton", "Pause")])))
+        XCTAssertNil(YandexPanel(window: window([play, next, next])))
+        XCTAssertNil(YandexPanel(window: window([play])))
+        XCTAssertNil(YandexPanel(window: window([play, next]), deadline: 0))
+        XCTAssertNil(YandexPanel(window: window([play, next] + Array(repeating: Node("AXGroup"), count: 129))))
+        XCTAssertEqual(MediaPlayer.yandexMusic.bundleID, "ru.yandex.desktop.music")
+        XCTAssertNil(MediaPlayer.off.bundleID)
+        XCTAssertNil(MediaSnapshot().payload(player: .music)["controls"])
+    }
+}

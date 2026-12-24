@@ -1,6 +1,6 @@
-# Bridgey 0.6.0-rc.3 device acceptance
+# Bridgey 0.6.0-rc.4 device acceptance
 
-Test **build 27** from the same commit on both platforms. Keep 0.5.0 as the
+Test **build 28** from the same commit on both platforms. Keep 0.5.0 as the
 default download until device acceptance is recorded. The 0.7 alpha has a
 lower build number (26) and features outside the 0.6 branch. Upgrading from
 that alpha to this candidate removes its Keynote controls.
@@ -21,8 +21,11 @@ version and warning. Leave device protection enabled.
    process first. Trust and settings should survive; do not delete app data.
 2. Keep both devices on the same LAN. Confirm automatic secure reconnect.
 3. On Mac, Settings → Features: enable **Media controls**, then Media: choose
-   **Music** or **Spotify**. Open that player and accept its macOS Automation
-   prompt. Media is off by default and does not request Accessibility access.
+   **Music** or **Spotify** and accept Automation for that app. For **Yandex
+   Music**, open the desktop player with a track selected, choose it in
+   Bridgey and use **Request Accessibility access**. Allow Bridgey in macOS
+   Privacy & Security → Accessibility and click **Refresh player**. Media
+   is off by default. Record the player version and interface language.
 4. On Android, expand Quick Settings, edit tiles, and add **Bridgey clipboard**.
 5. On Mac, Settings → Keyboard shortcuts: keep the default Control+Option+C
    (clipboard) and Control+Option+P (call), or choose different letter keys.
@@ -34,6 +37,10 @@ version and warning. Leave device protection enabled.
 | --- | --- |
 | Start a track in Music; repeat in Spotify | Android shows player, title, artist, playback state, position and volume; periodic updates arrive within about 10 seconds |
 | Play/pause, next/previous, seek, player volume | Only the selected Mac player changes; a command is acknowledged, rejected, or times out within 8 seconds, never stuck on Sending |
+| Yandex Music on My Vibe and in a playlist | Play/pause and previous/next operate the player even with recommendation buttons visible. Available metadata and supported sliders match the current player |
+| Yandex Music while paused, then incoming call | Playback stays paused. Repeat while playing and confirm the player pauses once |
+| Deny Accessibility or close the player window | No automatic launch or permission prompt, no action in another app, Android disables controls and displays guidance |
+| Switch between Yandex Music and Spotify | Previous metadata and commands never cross players. Spotify still works without Accessibility |
 | Music artwork | A small cover appears if Music exposes artwork; absent artwork does not break controls. Spotify covers/browser-wide media are not implemented |
 | Quit player / deny Automation | Useful instructions appear; no false success and no automatic player launch |
 | Enable Pause media during phone calls | Incoming ringing or an active call pauses the selected player, including when a metadata refresh is in progress |
@@ -91,14 +98,14 @@ audio to Mac, read SMS history, or replace the dialer.
 | Swift protocol, policy, URL, media allowlist/artwork and replay tests | Automated on macOS CI with Xcode |
 | Maintainer's phone and Mac | rc.2 reported working on 2026-12-06. Individual checks and OS versions were not recorded. |
 | OnePlus 11 (OxygenOS) and MacBook (macOS 27) | [Contributor report in #19](https://github.com/singeol/bridgey/issues/19) for rc.2 with #21 and #22. Calls and notifications worked on that build. |
-| Samsung S25+ / MacBook | Full rc.3 acceptance pending |
+| Samsung S25+ / MacBook | Full rc.4 acceptance pending |
 | Samsung S23 | Check APK installation and [Play Protect report #54](https://github.com/singeol/bridgey/issues/54) separately. |
 | Pixel/AOSP | Pending physical-device call/notification and Quick Settings checks |
 | Other OEM (e.g. Xiaomi/HyperOS) | Pending; do not claim multi-OEM certification |
 
 Record the tested commit, device and OS versions, upgrade path, selected
 player, checks passed or skipped, and any failure with steps to reproduce.
-Earlier builds do not establish acceptance for rc.3.
+Earlier builds do not establish acceptance for rc.4.
 
 Before stable 0.6.0: green Build/Security, no unresolved high-severity findings,
 signed artifacts, full two-device acceptance, and explicit recording of any

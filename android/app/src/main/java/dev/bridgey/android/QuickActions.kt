@@ -30,11 +30,24 @@ internal fun validatedWebLink(value: String): String? {
         !uri.host.isNullOrBlank() && uri.rawUserInfo == null && (uri.port == -1 || uri.port in 1..65535) }
 }
 
+private val playerControls = setOf("previous", "toggle", "next", "seek", "volume")
+
+internal fun enabledMediaControls(player: String, detail: String, controls: List<*>?): Set<String> {
+    if (detail.isNotEmpty()) return emptySet()
+    return when (player) {
+        "Music", "Spotify" -> playerControls
+        "Yandex Music" -> controls?.takeIf { it.size <= playerControls.size }
+            ?.filterIsInstance<String>()?.intersect(playerControls).orEmpty()
+        else -> emptySet()
+    }
+}
+
 data class MacMediaState(
     val player: String = "", val title: String = "", val artist: String = "",
     val playing: Boolean = false, val position: Int = 0, val duration: Int = 0, val volume: Int = 0,
     val detail: String = "Enable a player in Mac Settings → Media",
     val artwork: String? = null,
+    val controls: Set<String> = emptySet(),
 )
 
 class QuickActions(
@@ -110,11 +123,16 @@ class QuickActions(
                 val volume = payload.opt("volume") as? Int ?: return
                 if (position !in 0..604800 || duration !in 0..604800 || volume !in 0..100 ||
                     payload.opt("playing") !is Boolean) return
+                val player = payload.optString("player").take(64)
+                val detail = payload.optString("detail").take(256)
+                val controls = payload.optJSONArray("controls")?.takeIf { it.length() <= playerControls.size }
+                    ?.let { list -> List(list.length()) { list.opt(it) } }
                 mutableMedia.value = MacMediaState(
-                    payload.optString("player").take(64), payload.optString("title").take(256),
+                    player, payload.optString("title").take(256),
                     payload.optString("artist").take(256), payload.getBoolean("playing"),
-                    position, duration, volume, payload.optString("detail").take(256),
+                    position, duration, volume, detail,
                     (payload.opt("artwork") as? String)?.takeIf { it.length <= 21848 },
+                    enabledMediaControls(player, detail, controls),
                 )
             }
         }

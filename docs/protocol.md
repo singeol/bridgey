@@ -144,15 +144,20 @@ that an operation definitely never reached the other peer.
   Acceptance means queued for explicit local Open/Dismiss, **not** opened.
 - `media`: Android → Mac, only `toggle`, `pause`, `next`, `previous`, `seek`
   (integer seconds 0…604800), `volume` (integer 0…100). The Mac must locally
-  opt in and select running Music or Spotify. Commands map to fixed player
-  AppleScript instructions, never received source code or a remote shell.
-  Automation failures and a busy player are reported as rejected. Accepted
-  means the player command completed, not that a particular track must exist.
+  opt in and select a running app. Music and Spotify use fixed AppleScript
+  commands. Yandex Music uses the local desktop player region via macOS
+  Accessibility. The peer cannot select an app or send UI selectors.
+  Missing permission, unavailable controls and busy players reject commands.
+  Acceptance means the player accepted the action. Playback can change later.
 - `media.state`: Mac → Android; `version`, `player`, `title`/`artist` (256
   characters each), boolean `playing`, integer `position`/`duration`
   (0…604800), `volume` (0…100), bounded `detail`. Optional base64 `artwork`
   contains at most 16 KiB JPEG, at most 128×128 pixels. The receiver validates
   both encoded size and decoded dimensions before allocating a bitmap.
+  For `player` = `Yandex Music`, the optional `controls` array advertises at
+  most five Android controls from `toggle`, `previous`, `next`, `seek` and
+  `volume`. The Android UI disables unadvertised actions for this player.
+  Music and Spotify retain their original controls when the array is absent.
 
 Music artwork comes from player automation, not filesystem browsing; it is
 optional and may be unavailable. Spotify artwork is not downloaded. Metadata

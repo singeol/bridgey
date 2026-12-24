@@ -37,9 +37,12 @@ The project therefore uses layered checks:
 - Added URL scheme/credential/length validation tests on both platforms,
   per-session encrypted request-sequence replay tests, and Swift tests for the
   media command allowlist, integer bounds and malformed/oversized artwork.
-- Mac automation is opt-in, restricted to locally selected Music/Spotify,
-  serialized off the UI thread and time/output bounded. No Accessibility,
-  remote shell, browser scripting, artwork URL fetch or media-library scanning.
+- Mac media control is opt-in and serialized off the UI thread. Music and
+  Spotify use fixed AppleScript commands. Yandex Music uses Accessibility
+  with a locally initiated permission request and a bounded search for
+  the player panel. Tests cover unrelated Play buttons, stale labels,
+  disabled controls, slider bounds and read-only state. The integration
+  sends no global keystrokes and executes no remote scripts.
 - Dependency PRs #12, #13 and #14 were reviewed with green Build, CodeQL and
   Dependency Review checks: setup-java v6 and matching AGP 9.4.0 plugins.
 

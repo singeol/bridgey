@@ -4,10 +4,24 @@ import ImageIO
 import UniformTypeIdentifiers
 
 enum MediaPlayer: String, CaseIterable, Identifiable {
-    case off, music, spotify
+    case off, music, spotify, yandexMusic
     var id: String { rawValue }
-    var title: String { switch self { case .off: "Off"; case .music: "Music"; case .spotify: "Spotify" } }
-    var bundleID: String { self == .music ? "com.apple.Music" : "com.spotify.client" }
+    var title: String {
+        switch self {
+        case .off: "Off"
+        case .music: "Music"
+        case .spotify: "Spotify"
+        case .yandexMusic: "Yandex Music"
+        }
+    }
+    var bundleID: String? {
+        switch self {
+        case .off: nil
+        case .music: "com.apple.Music"
+        case .spotify: "com.spotify.client"
+        case .yandexMusic: "ru.yandex.desktop.music"
+        }
+    }
 }
 
 struct MediaSnapshot {
@@ -19,27 +33,44 @@ struct MediaSnapshot {
     var volume = 0
     var detail = ""
     var artwork: String? = nil
+    var controls: [String]? = nil
     func payload(player: MediaPlayer) -> [String: Any] {
         var value: [String: Any] = ["version": 1, "player": player.title, "title": title, "artist": artist,
          "playing": playing, "position": position, "duration": duration, "volume": volume, "detail": detail]
         if let artwork { value["artwork"] = artwork }
+        if let controls { value["controls"] = controls }
         return value
     }
 }
 
-func mediaCommand(_ action: String, value: String) -> String? {
-    switch action {
-    case "toggle": return "playpause"
-    case "pause": return "pause"
-    case "next": return "next track"
-    case "previous": return "previous track"
-    case "seek":
-        guard let seconds = Int(value), (0...604800).contains(seconds) else { return nil }
-        return "set player position to \(seconds)"
-    case "volume":
-        guard let volume = Int(value), (0...100).contains(volume) else { return nil }
-        return "set sound volume to \(volume)"
-    default: return nil
+enum MediaCommand: Equatable {
+    case toggle, pause, next, previous, seek(Int), volume(Int)
+
+    init?(_ action: String, value: String) {
+        switch action {
+        case "toggle": self = .toggle
+        case "pause": self = .pause
+        case "next": self = .next
+        case "previous": self = .previous
+        case "seek":
+            guard let seconds = Int(value), (0...604800).contains(seconds) else { return nil }
+            self = .seek(seconds)
+        case "volume":
+            guard let volume = Int(value), (0...100).contains(volume) else { return nil }
+            self = .volume(volume)
+        default: return nil
+        }
+    }
+
+    var script: String {
+        switch self {
+        case .toggle: "playpause"
+        case .pause: "pause"
+        case .next: "next track"
+        case .previous: "previous track"
+        case .seek(let seconds): "set player position to \(seconds)"
+        case .volume(let volume): "set sound volume to \(volume)"
+        }
     }
 }
 
@@ -104,7 +135,11 @@ private func smallMediaArtwork(_ descriptor: String) -> String? {
 @MainActor
 final class MediaController: ObservableObject {
     @Published var player: MediaPlayer {
-        didSet { UserDefaults.standard.set(player.rawValue, forKey: "media.player"); generation += 1; refresh() }
+        didSet {
+            UserDefaults.standard.set(player.rawValue, forKey: "media.player")
+            reset()
+            refresh()
+        }
     }
     @Published var pauseForCalls: Bool {
         didSet { UserDefaults.standard.set(pauseForCalls, forKey: "media.pauseForCalls") }
@@ -125,7 +160,7 @@ final class MediaController: ObservableObject {
 
     func refresh() { perform(nil, completion: { _ in }) }
     func command(action: String, value: String, completion: @escaping (Bool) -> Void) {
-        guard let command = mediaCommand(action, value: value) else { completion(false); return }
+        guard let command = MediaCommand(action, value: value) else { completion(false); return }
         perform(command, completion: completion)
     }
     func callChanged(active: Bool) {
@@ -139,25 +174,39 @@ final class MediaController: ObservableObject {
     }
     func reset() { generation += 1; pendingPause = false; snapshot = MediaSnapshot() }
 
-    private func perform(_ command: String?, completion: @escaping (Bool) -> Void) {
+    private func perform(_ command: MediaCommand?, completion: @escaping (Bool) -> Void) {
         guard allowed() else { snapshot = MediaSnapshot(); completion(false); return }
-        guard player != .off else {
-            snapshot = MediaSnapshot(detail: "Select Music or Spotify in Mac Settings → Media")
+        guard let bundleID = player.bundleID else {
+            snapshot = MediaSnapshot(detail: "Select a player in Mac Settings → Media")
             onState(snapshot.payload(player: .off)); completion(false); return
         }
         guard !busy else { completion(false); return }
         let selected = player
-        guard NSRunningApplication.runningApplications(withBundleIdentifier: selected.bundleID).isEmpty == false else {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else {
             snapshot = MediaSnapshot(detail: "Open \(selected.title) on your Mac")
             onState(snapshot.payload(player: selected)); completion(false); return
         }
         busy = true
         let epoch = generation
         let previous = snapshot
+        let pid = app.processIdentifier
         queue.async {
-            let prefix = "with timeout of 3 seconds\n tell application id \"\(selected.bundleID)\"\n"
+            if selected == .yandexMusic {
+                let result = YandexMusic.run(pid: pid, command: command) {
+                    DispatchQueue.main.sync {
+                        self.generation == epoch && self.player == selected && self.allowed() &&
+                        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == bundleID
+                    }
+                }
+                DispatchQueue.main.async {
+                    self.finish(result.snapshot, selected: selected, epoch: epoch)
+                    completion(result.success && self.generation == epoch && self.allowed() && self.player == selected)
+                }
+                return
+            }
+            let prefix = "with timeout of 3 seconds\n tell application id \"\(bundleID)\"\n"
             let suffix = "\n end tell\nend timeout"
-            let success = command.map { runMediaScript(prefix + $0 + suffix) != nil } ?? true
+            let success = command.map { runMediaScript(prefix + $0.script + suffix) != nil } ?? true
             if command != nil {
                 DispatchQueue.main.async {
                     completion(success && epoch == self.generation && self.allowed() && self.player == selected)
@@ -197,21 +246,24 @@ final class MediaController: ObservableObject {
             }
             let snapshot = result
             DispatchQueue.main.async {
-                self.busy = false
-                defer {
-                    if self.pendingPause && self.callActive && self.pauseForCalls {
-                        self.pendingPause = false
-                        self.command(action: "pause", value: "", completion: { _ in })
-                    }
-                }
-                guard epoch == self.generation, self.allowed(), self.player == selected else {
-                    if command == nil { completion(false) }
-                    return
-                }
-                self.snapshot = snapshot
-                self.onState(snapshot.payload(player: selected))
-                if command == nil { completion(output != nil) }
+                self.finish(snapshot, selected: selected, epoch: epoch)
+                if command == nil { completion(output != nil && epoch == self.generation && self.allowed()) }
             }
+        }
+    }
+
+    private func finish(_ result: MediaSnapshot, selected: MediaPlayer, epoch: Int) {
+        busy = false
+        guard allowed() else { return }
+        guard generation == epoch, player == selected else {
+            refresh()
+            return
+        }
+        snapshot = result
+        onState(snapshot.payload(player: selected))
+        if pendingPause && callActive && pauseForCalls {
+            pendingPause = false
+            command(action: "pause", value: "", completion: { _ in })
         }
     }
 }

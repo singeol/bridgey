@@ -1,9 +1,21 @@
-# Bridgey 0.6.0-rc.3 — calls and notifications
+# Bridgey 0.6.0-rc.4 — Yandex Music for macOS
 
-Use build 27 on both devices. This candidate is available for device testing
+Use build 28 on both devices. This candidate is available for device testing
 through GitHub Actions. The current stable download remains 0.5.0.
 
-## Changes since rc.2
+## Changes since rc.3
+
+Choose **Yandex Music** in Mac Settings → Media to control the desktop
+player from Android. Open its window and choose a track first. Enable
+**Media controls**, click **Request Accessibility access**, allow Bridgey
+in macOS Privacy & Security → Accessibility and click **Refresh player**.
+
+Try play/pause, previous, next and automatic pause for calls. Track details
+and sliders depend on the accessible controls in the current view. This
+experimental integration uses the desktop UI and can break after a player
+update. Music and Spotify continue to use Automation.
+
+## Call and notification fixes from rc.3
 
 - The Mac keeps the first call visible after a waiting call ends. Updated
   notifications no longer repeat the alert sound.
@@ -16,7 +28,7 @@ through GitHub Actions. The current stable download remains 0.5.0.
 
 ## Try the 0.6 features
 
-Enable Media controls on the Mac, select Music or Spotify and open the
+Enable Media controls on the Mac, select Music, Spotify or Yandex Music and open the
 player. Test playback, seek, volume and optional pause during phone calls.
 Try sending links in both directions, Ping, Mac battery status on Android,
 the Bridgey clipboard tile and configurable Mac shortcuts.
@@ -26,7 +38,7 @@ the Bridgey clipboard tile and configurable Mac shortcuts.
 Quit Bridgey on the Mac. Install the signed APK over the existing stable app
 and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
 and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Build 27 is newer than that alpha for Android installation purposes.
+from 0.6. Build 28 is newer than that alpha for Android installation purposes.
 
 Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
 call and reconnecting during a call. OEM-specific behavior and the Galaxy S23

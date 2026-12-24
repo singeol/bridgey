@@ -53,23 +53,24 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     }.getOrNull()
                 }
                 artwork?.let { Image(it, contentDescription = "Album artwork", modifier = Modifier.size(96.dp)) }
-                val ready = media.player in setOf("Music", "Spotify") && media.detail.isEmpty()
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(enabled = ready, onClick = { actions.request(BridgeyFeature.MEDIA, "previous") }) { Text("Previous") }
-                    Button(enabled = ready, onClick = { actions.request(BridgeyFeature.MEDIA, "toggle") }) { Text(if (media.playing) "Pause" else "Play") }
-                    TextButton(enabled = ready, onClick = { actions.request(BridgeyFeature.MEDIA, "next") }) { Text("Next") }
+                    TextButton(enabled = "previous" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "previous") }) { Text("Previous") }
+                    Button(enabled = "toggle" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "toggle") }) { Text(if (media.playing) "Pause" else "Play") }
+                    TextButton(enabled = "next" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "next") }) { Text("Next") }
                 }
                 if (media.duration > 0) {
-                    var position by remember(media.position, media.duration) { mutableFloatStateOf(media.position.coerceAtMost(media.duration).toFloat()) }
+                    var position by remember(media.player, media.title, media.position, media.duration) { mutableFloatStateOf(media.position.coerceAtMost(media.duration).toFloat()) }
                     Text("${position.toInt() / 60}:${(position.toInt() % 60).toString().padStart(2, '0')} / ${media.duration / 60}:${(media.duration % 60).toString().padStart(2, '0')}")
-                    Slider(value = position, enabled = ready, onValueChange = { position = it },
+                    Slider(value = position, enabled = "seek" in media.controls, onValueChange = { position = it },
                         valueRange = 0f..media.duration.toFloat(),
                         onValueChangeFinished = { actions.request(BridgeyFeature.MEDIA, "seek", position.toInt().toString()) })
                 }
-                var volume by remember(media.volume) { mutableFloatStateOf(media.volume.toFloat()) }
-                Text("Player volume · ${volume.toInt()}%")
-                Slider(value = volume, enabled = ready, onValueChange = { volume = it }, valueRange = 0f..100f,
-                    onValueChangeFinished = { actions.request(BridgeyFeature.MEDIA, "volume", volume.toInt().toString()) })
+                if ("volume" in media.controls) {
+                    var volume by remember(media.player, media.volume) { mutableFloatStateOf(media.volume.toFloat()) }
+                    Text("Player volume · ${volume.toInt()}%")
+                    Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
+                        onValueChangeFinished = { actions.request(BridgeyFeature.MEDIA, "volume", volume.toInt().toString()) })
+                }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }

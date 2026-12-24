@@ -494,7 +494,7 @@ private struct SettingsView: View {
                         .foregroundStyle(phoneLinkStatus.hasPrefix("Could not") ? .red : .secondary)
                 }
             }
-            MediaSettingsView(media: pairing.mediaController)
+            MediaSettingsView(media: pairing.mediaController, mediaEnabled: settings.isEnabled(.media, for: nil))
             ShortcutSettingsView(shortcuts: pairing.shortcuts)
             Section("Notification history") {
                 Toggle("Keep a private local history", isOn: Binding(

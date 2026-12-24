@@ -83,7 +83,12 @@ There is no telemetry, advertising identifier, account, cloud relay, or remote
 analytics. LAN features communicate directly between paired devices. Sensitive
 OS access requires explicit permission. Global and per-device switches gate
 feature execution; permission-light features default on. Mac media control
-defaults off and requires a locally selected player and Automation consent. Bridgey
+defaults off and requires a locally selected player. Music and Spotify use
+Automation. Yandex Music uses system-wide Accessibility permission, requested
+only by a local button. Bridgey targets the running app by bundle ID and
+process ID, limits the search to a named player region and operates only
+known buttons and sliders. The paired phone cannot choose the app, supply
+UI selectors or trigger the permission prompt. Bridgey
 does not weaken platform background/privacy controls to obtain clipboard or
 notification data.
 
