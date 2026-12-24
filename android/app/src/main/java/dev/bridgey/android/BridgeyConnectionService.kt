@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 class BridgeyConnectionService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var notificationManager: NotificationManager
+    private var mediaSession: MacMediaSession? = null
     private var supportedProfile = true
     private var lastStatus = "Not connected · waiting for paired device"
 
@@ -57,8 +58,12 @@ class BridgeyConnectionService : Service() {
             },
         )
         startForeground(NOTIFICATION_ID, buildNotification(lastStatus))
+        val media = MacMediaSession(this, bridgey.pairing)
+        mediaSession = media
+        serviceScope.launch { bridgey.pairing.quickActions.media.collect { media.update() } }
         serviceScope.launch {
-            (application as BridgeyApplication).pairing.state.collect { state ->
+            bridgey.pairing.state.collect { state ->
+                media.update()
                 lastStatus = when (state) {
                     is PairingState.Connected -> "Connected to ${state.peerName}"
                     is PairingState.Connecting -> "Connecting to ${state.peerName}…"
@@ -234,7 +239,12 @@ class BridgeyConnectionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!supportedProfile) return START_NOT_STICKY
+        if (intent?.action == MacMediaSession.ACTION) {
+            mediaSession?.handle(intent)
+            return START_STICKY
+        }
         if (intent?.action == ACTION_TURN_OFF) {
+            mediaSession?.clear()
             (application as BridgeyApplication).disableBridgey()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -265,6 +275,7 @@ class BridgeyConnectionService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        mediaSession?.clear()
         super.onDestroy()
     }
 

@@ -6,10 +6,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class QuickActionsTest {
+    @Test fun playbackAdvancesBetweenSamplesAndStopsOnPause() {
+        val a = MacMediaState(player = "Yandex Music", title = "Example", playing = true, position = 20,
+            duration = 150, sampleMs = 1000)
+        assertEquals(22_500L, a.positionMs(3500))
+        val stale = a.copy(volume = 30).sampledAfter(a, 11000)
+        assertEquals(30_000L, stale.positionMs(11000))
+        val sought = stale.copy(position = 8).sampledAfter(stale, 12000)
+        assertEquals(9_000L, sought.positionMs(13000))
+        assertEquals(150_000L, sought.positionMs(200000))
+        val paused = sought.copy(playing = false).sampledAfter(sought, 14000)
+        assertEquals(8_000L, paused.positionMs(99000))
+        assertEquals(8_000L, sought.copy(title = "Different").sampledAfter(sought, 19000).positionMs(19000))
+    }
+
+    @Test fun mediaSessionRejectsStaleOrUnavailableControls() {
+        val a = MacMediaState(player = "Yandex Music", detail = "", duration = 100,
+            controls = setOf("toggle", "next", "seek"))
+        assertEquals("toggle", a.transportCommand("play"))
+        assertEquals("pause", a.copy(playing = true).transportCommand("pause"))
+        assertNull(a.copy(playing = true).transportCommand("play"))
+        assertNull(a.transportCommand("pause"))
+        assertNull(a.transportCommand("previous"))
+        assertNull(a.transportCommand("volume"))
+        assertNull(a.copy(detail = "Disconnected").transportCommand("next"))
+        assertNull(a.copy(duration = 0).transportCommand("seek"))
+        assertEquals("seek", a.transportCommand("seek"))
+        assertNull(a.transportCommand("unknown"))
+    }
+
     @Test fun yandexMusicOnlyEnablesControlsExposedByTheMacPlayer() {
         val supplied = listOf("toggle", "next", "seek", "shell", 1)
         assertEquals(setOf("toggle", "next", "seek"), enabledMediaControls("Yandex Music", "", supplied))
         assertTrue(enabledMediaControls("Yandex Music", "", null).isEmpty())
+        assertTrue(enabledMediaControls("Yandex Music", "", listOf("volume")).isEmpty())
+        assertEquals(setOf("volume"), enabledMediaControls("Yandex Music", "", listOf("volume"), 5))
         assertTrue(enabledMediaControls("Yandex Music", "Open player", supplied).isEmpty())
         assertTrue(enabledMediaControls("Yandex Music", "", List(6) { "toggle" }).isEmpty())
         assertTrue(enabledMediaControls("Unknown", "", supplied).isEmpty())

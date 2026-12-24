@@ -41,8 +41,9 @@ The project therefore uses layered checks:
   Spotify use fixed AppleScript commands. Yandex Music uses Accessibility
   with a locally initiated permission request and a bounded search for
   the player panel. Tests cover unrelated Play buttons, stale labels,
-  disabled controls, slider bounds and read-only state. The integration
-  sends no global keystrokes and executes no remote scripts.
+  disabled controls, ignored slider writes and read-only state. Only four
+  fixed arrow shortcuts can be sent to the selected Yandex Music process.
+  The integration sends no global keystrokes and executes no remote scripts.
 - Dependency PRs #12, #13 and #14 were reviewed with green Build, CodeQL and
   Dependency Review checks: setup-java v6 and matching AGP 9.4.0 plugins.
 

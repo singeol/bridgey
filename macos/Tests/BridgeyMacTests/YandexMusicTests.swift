@@ -17,7 +17,14 @@ final class YandexMusicTests: XCTestCase {
             self.children = children
         }
         func press() -> Bool { presses += 1; return accepts }
-        func setValue(_ value: Double) -> Bool { written = value; return accepts }
+        var ignoreWrite = false
+        func setValue(_ value: Double) -> Bool {
+            written = value
+            if accepts, !ignoreWrite, let slider {
+                self.slider = YandexSlider(value: value, maximum: slider.maximum, writable: slider.writable)
+            }
+            return accepts
+        }
     }
 
     private func window(_ controls: [Node], name: String = "Player") -> Node {
@@ -60,6 +67,8 @@ final class YandexMusicTests: XCTestCase {
         XCTAssertFalse(state.playing)
         XCTAssertEqual(state.controls, ["toggle", "next"])
         XCTAssertEqual(state.payload(player: .yandexMusic)["player"] as? String, "Yandex Music")
+        XCTAssertEqual(state.payload(player: .yandexMusic)["volumeStep"] as? Int, 5)
+        XCTAssertNil(state.payload(player: .spotify)["volumeStep"])
         XCTAssertEqual(state.payload(player: .yandexMusic)["controls"] as? [String], state.controls)
         XCTAssertTrue(panel.perform(.pause))
         XCTAssertEqual(play.presses, 0)
@@ -100,15 +109,67 @@ final class YandexMusicTests: XCTestCase {
         XCTAssertFalse(panel.perform(.volume(-1)))
         XCTAssertNil(time.written)
         XCTAssertNil(volume.written)
-        XCTAssertTrue(panel.perform(.seek(10)))
-        XCTAssertTrue(panel.perform(.volume(25)))
+        XCTAssertTrue(panel.perform(.seek(10), settle: {}))
         XCTAssertEqual(time.written, 10)
-        XCTAssertEqual(volume.written, 0.25)
+        XCTAssertTrue(panel.perform(.volume(25), send: { key, count in
+            XCTAssertEqual(key, .quieter)
+            let current = volume.slider?.value ?? 0
+            volume.slider = YandexSlider(value: current - Double(count) * 0.05, maximum: 1, writable: true)
+            return true
+        }, settle: {}))
+        XCTAssertNil(volume.written)
+        XCTAssertEqual(panel.snapshot.volume, 25)
         volume.slider = YandexSlider(value: 75, maximum: 100, writable: false)
+        XCTAssertEqual(panel.snapshot.controls, ["toggle", "seek", "volume"])
+        volume.enabled = false
         XCTAssertEqual(panel.snapshot.controls, ["toggle", "seek"])
         XCTAssertFalse(panel.perform(.volume(20)))
         XCTAssertNil(YandexSlider(value: .nan, maximum: 1, writable: true))
         XCTAssertNil(YandexSlider(value: 0, maximum: .infinity, writable: false))
+    }
+
+    func testTimecodeFallsBackAfterAnIgnoredWrite() throws {
+        let time = Node("AXSlider", "Manage time code")
+        time.slider = YandexSlider(value: 35, maximum: 200, writable: true)
+        time.ignoreWrite = true
+        let panel = try XCTUnwrap(YandexPanel(window: window([Node("AXButton", "Pause"), time])))
+        var batches = [Int]()
+        XCTAssertTrue(panel.perform(.seek(155), send: { key, count in
+            XCTAssertEqual(key, .forward)
+            batches.append(count)
+            time.slider = YandexSlider(value: (time.slider?.value ?? 0) + Double(count * 2), maximum: 200, writable: true)
+            return true
+        }, settle: {}))
+        XCTAssertEqual(batches.first, 1)
+        XCTAssertTrue(batches.allSatisfy { $0 <= 16 })
+        XCTAssertEqual(panel.snapshot.position, 155)
+        XCTAssertTrue(panel.perform(.seek(115), send: { key, count in
+            XCTAssertEqual(key, .backward)
+            time.slider = YandexSlider(value: (time.slider?.value ?? 0) - Double(count * 2), maximum: 200, writable: true)
+            return true
+        }, settle: {}))
+        XCTAssertEqual(panel.snapshot.position, 115)
+    }
+
+    func testIgnoredOrRevokedControlsStopAfterOneProbe() throws {
+        let volume = Node("AXSlider", "Manage volume")
+        volume.slider = YandexSlider(value: 0.75, maximum: 1, writable: false)
+        let panel = try XCTUnwrap(YandexPanel(window: window([
+            Node("AXButton", "Playback"), Node("AXButton", "Next song"), volume
+        ])))
+        var calls = 0
+        XCTAssertFalse(panel.perform(.volume(100), send: { step, count in
+            XCTAssertEqual(step, .louder)
+            calls += count
+            return true
+        }, settle: {}))
+        XCTAssertEqual(calls, 1)
+        XCTAssertFalse(panel.perform(.volume(0), valid: { false }, send: { _, count in
+            calls += count
+            return true
+        }, settle: {}))
+        XCTAssertEqual(calls, 1)
+        XCTAssertNil(volume.written)
     }
 
     func testMissingOrAmbiguousPanelIsRejected() {

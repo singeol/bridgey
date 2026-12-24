@@ -40,6 +40,7 @@ struct MediaSnapshot {
          "playing": playing, "position": position, "duration": duration, "volume": volume, "detail": detail]
         if let artwork { value["artwork"] = artwork }
         if let controls { value["controls"] = controls }
+        if player == .yandexMusic { value["volumeStep"] = 5 }
         return value
     }
 }
@@ -150,6 +151,8 @@ final class MediaController: ObservableObject {
     var allowed: () -> Bool = { false }
     private var busy = false
     private var generation = 0
+    private var refreshWork: DispatchWorkItem?
+    private var deferredCommand: (MediaCommand, (Bool) -> Void)?
     private var callActive = false
     private var pendingPause = false
     private let queue = DispatchQueue(label: "dev.bridgey.media")
@@ -173,7 +176,16 @@ final class MediaController: ObservableObject {
             else { command(action: "pause", value: "", completion: { _ in }) }
         }
     }
-    func reset() { generation += 1; pendingPause = false; snapshot = MediaSnapshot() }
+    func reset() {
+        generation += 1
+        refreshWork?.cancel()
+        refreshWork = nil
+        let pending = deferredCommand
+        deferredCommand = nil
+        pending?.1(false)
+        pendingPause = false
+        snapshot = MediaSnapshot()
+    }
 
     private func perform(_ command: MediaCommand?, completion: @escaping (Bool) -> Void) {
         guard allowed() else { snapshot = MediaSnapshot(); completion(false); return }
@@ -181,7 +193,16 @@ final class MediaController: ObservableObject {
             snapshot = MediaSnapshot(detail: "Select a player in Mac Settings → Media")
             onState(snapshot.payload(player: .off)); completion(false); return
         }
-        guard !busy else { completion(false); return }
+        if busy {
+            if let command, deferredCommand == nil {
+                deferredCommand = (command, completion)
+            } else {
+                completion(false)
+            }
+            return
+        }
+        refreshWork?.cancel()
+        refreshWork = nil
         let selected = player
         guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else {
             snapshot = MediaSnapshot(detail: "Open \(selected.title) on your Mac")
@@ -265,6 +286,16 @@ final class MediaController: ObservableObject {
         if pendingPause && callActive && pauseForCalls {
             pendingPause = false
             command(action: "pause", value: "", completion: { _ in })
+        } else if let pending = deferredCommand {
+            deferredCommand = nil
+            perform(pending.0, completion: pending.1)
+        } else if selected == .yandexMusic && result.playing {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.generation == epoch, self.player == selected, self.allowed() else { return }
+                self.refresh()
+            }
+            refreshWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
         }
     }
 }

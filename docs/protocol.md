@@ -146,7 +146,10 @@ that an operation definitely never reached the other peer.
   (integer seconds 0…604800), `volume` (integer 0…100). The Mac must locally
   opt in and select a running app. Music and Spotify use fixed AppleScript
   commands. Yandex Music uses the local desktop player region via macOS
-  Accessibility. The peer cannot select an app or send UI selectors.
+  Accessibility. For volume and seek fallback, Bridgey can send a bounded
+  sequence of four fixed arrow shortcuts to the verified Yandex Music PID.
+  The phone supplies only the target value. It cannot choose an app, UI
+  selector or key code.
   Missing permission, unavailable controls and busy players reject commands.
   Acceptance means the player accepted the action. Playback can change later.
 - `media.state`: Mac → Android; `version`, `player`, `title`/`artist` (256
@@ -157,11 +160,17 @@ that an operation definitely never reached the other peer.
   For `player` = `Yandex Music`, the optional `controls` array advertises at
   most five Android controls from `toggle`, `previous`, `next`, `seek` and
   `volume`. The Android UI disables unadvertised actions for this player.
-  Music and Spotify retain their original controls when the array is absent.
+  For Yandex Music, build 29 sends `volumeStep: 5`. Android hides Yandex
+  volume when this is absent because older Mac builds truncate fractional
+  values. Music and Spotify retain their original controls when the array is absent.
 
 Music artwork comes from player automation, not filesystem browsing; it is
 optional and may be unavailable. Spotify artwork is not downloaded. Metadata
 refreshes after commands/settings changes and on the ten-second heartbeat.
+While Yandex Music plays, the Mac also polls about every two seconds.
+Android uses elapsed realtime to advance both the card and media session
+between samples. Repeated unchanged samples for the same playing track
+preserve the time anchor. A changed position, pause or new track resets it.
 
 ### Battery (`battery.send.v1`)
 

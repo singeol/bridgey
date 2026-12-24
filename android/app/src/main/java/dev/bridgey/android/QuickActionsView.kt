@@ -3,6 +3,9 @@ package dev.bridgey.android
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.os.SystemClock
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -58,21 +61,41 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     Button(enabled = "toggle" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "toggle") }) { Text(if (media.playing) "Pause" else "Play") }
                     TextButton(enabled = "next" in media.controls, onClick = { actions.request(BridgeyFeature.MEDIA, "next") }) { Text("Next") }
                 }
-                if (media.duration > 0) {
-                    var position by remember(media.player, media.title, media.position, media.duration) { mutableFloatStateOf(media.position.coerceAtMost(media.duration).toFloat()) }
-                    Text("${position.toInt() / 60}:${(position.toInt() % 60).toString().padStart(2, '0')} / ${media.duration / 60}:${(media.duration % 60).toString().padStart(2, '0')}")
-                    Slider(value = position, enabled = "seek" in media.controls, onValueChange = { position = it },
-                        valueRange = 0f..media.duration.toFloat(),
-                        onValueChangeFinished = { actions.request(BridgeyFeature.MEDIA, "seek", position.toInt().toString()) })
-                }
-                if ("volume" in media.controls) {
-                    var volume by remember(media.player, media.volume) { mutableFloatStateOf(media.volume.toFloat()) }
-                    Text("Player volume · ${volume.toInt()}%")
-                    Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
-                        onValueChangeFinished = { actions.request(BridgeyFeature.MEDIA, "volume", volume.toInt().toString()) })
+                key(media.player, media.title, media.artist, media.duration) {
+                    if (media.duration > 0) {
+                        val live by produceState(media.positionMs(SystemClock.elapsedRealtime()), media.sampleMs, media.playing) {
+                            do {
+                                value = media.positionMs(SystemClock.elapsedRealtime())
+                                if (!media.playing || value >= media.duration * 1000L) break
+                                delay(250)
+                            } while (true)
+                        }
+                        var dragged by remember { mutableStateOf<Float?>(null) }
+                        val position = dragged ?: (live / 1000f)
+                        Text("${formatMediaTime(position.toInt())} / ${formatMediaTime(media.duration)}")
+                        Slider(value = position, enabled = "seek" in media.controls,
+                            onValueChange = { dragged = it }, valueRange = 0f..media.duration.toFloat(),
+                            onValueChangeFinished = {
+                                dragged?.let { actions.request(BridgeyFeature.MEDIA, "seek", it.roundToInt().toString()) }
+                                dragged = null
+                            })
+                    }
+                    if ("volume" in media.controls) {
+                        var dragged by remember { mutableStateOf<Float?>(null) }
+                        val volume = dragged ?: media.volume.toFloat()
+                        Text("Player volume · ${volume.roundToInt()}%")
+                        Slider(value = volume, onValueChange = { dragged = it }, valueRange = 0f..100f,
+                            steps = if (media.player == "Yandex Music") 19 else 0,
+                            onValueChangeFinished = {
+                                dragged?.let { actions.request(BridgeyFeature.MEDIA, "volume", it.roundToInt().toString()) }
+                                dragged = null
+                            })
+                    }
                 }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
+
+private fun formatMediaTime(seconds: Int) = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"

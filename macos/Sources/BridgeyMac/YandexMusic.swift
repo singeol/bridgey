@@ -26,6 +26,12 @@ struct YandexSlider {
     }
 }
 
+// Only the four built-in player shortcuts are ever sent to the selected PID.
+// The phone supplies an absolute time or volume, never a key code or repeat count.
+enum YandexStep: CGKeyCode {
+    case quieter = 125, louder = 126, backward = 123, forward = 124
+}
+
 private enum PlayerPart: Hashable {
     case panel, play, pause, previous, next, time, volume
 
@@ -106,14 +112,19 @@ struct YandexPanel<Element: YandexElement> {
         if active(toggle) != nil { controls.append("toggle") }
         if active(.previous) != nil { controls.append("previous") }
         if active(.next) != nil { controls.append("next") }
-        if time?.writable == true, active(.time) != nil { controls.append("seek") }
-        if volume?.writable == true, active(.volume) != nil { controls.append("volume") }
+        if time != nil, active(.time) != nil { controls.append("seek") }
+        if volume != nil, active(.volume) != nil { controls.append("volume") }
         return MediaSnapshot(title: track.1, artist: track.0, playing: toggle == .pause,
             position: Int(time?.value ?? 0), duration: Int(time?.maximum ?? 0),
             volume: volume.map { Int(($0.value / $0.maximum * 100).rounded()) } ?? 0, controls: controls)
     }
 
-    func perform(_ command: MediaCommand) -> Bool {
+    func perform(
+        _ command: MediaCommand,
+        valid: () -> Bool = { true },
+        send: (YandexStep, Int) -> Bool = { _, _ in false },
+        settle: () -> Void = { Thread.sleep(forTimeInterval: 0.09) }
+    ) -> Bool {
         switch command {
         case .toggle: return active(toggle)?.press() == true
         case .pause:
@@ -123,14 +134,55 @@ struct YandexPanel<Element: YandexElement> {
         case .previous: return active(.previous)?.press() == true
         case .next: return active(.next)?.press() == true
         case .seek(let seconds):
-            guard let element = active(.time), let slider = element.slider, slider.writable,
-                  (0...slider.maximum).contains(Double(seconds)) else { return false }
-            return element.setValue(Double(seconds))
+            return adjust(.time, target: seconds, valid: valid, send: send, settle: settle)
         case .volume(let percent):
-            guard (0...100).contains(percent), let element = active(.volume),
-                  let slider = element.slider, slider.writable else { return false }
-            return element.setValue(slider.maximum * Double(percent) / 100)
+            return adjust(.volume, target: percent, valid: valid, send: send, settle: settle)
         }
+    }
+
+    private func adjust(_ part: PlayerPart, target: Int, valid: () -> Bool,
+                        send: (YandexStep, Int) -> Bool, settle: () -> Void) -> Bool {
+        let volume = part == .volume
+        guard let element = active(part), let initial = element.slider,
+              (0...(volume ? 100 : Int(initial.maximum))).contains(target) else { return false }
+        let deadline = ProcessInfo.processInfo.systemUptime + 3.5
+        func readPosition() -> Int? {
+            guard valid(), ProcessInfo.processInfo.systemUptime < deadline,
+                  let current = active(part)?.slider, current.maximum == initial.maximum else { return nil }
+            return Int((volume ? current.value / current.maximum * 100 : current.value).rounded())
+        }
+        guard var position = readPosition() else { return false }
+        // Electron can accept an AX write and leave the playback engine unchanged.
+        // On a fractional volume slider it can even truncate 0.75 to silence.
+        if !volume, initial.writable, abs(target - position) > 1, element.setValue(Double(target)) {
+            settle()
+            guard let after = readPosition() else { return false }
+            position = after
+        }
+        let step = volume ? 5 : 2
+        let limit = volume ? 20 : 240
+        let tolerance = volume && (target == 0 || target == 100) ? 0 : step / 2
+        var sent = 0
+        while abs(target - position) > tolerance {
+            let delta = target - position
+            let direction: YandexStep = volume ? (delta > 0 ? .louder : .quieter) : (delta > 0 ? .forward : .backward)
+            // Probe once before sending a batch. Recompute from the actual value
+            // after each batch so ignored presses cannot produce a false success.
+            let count = min(sent == 0 ? 1 : 16, max(1, (abs(delta) + step / 2) / step))
+            guard sent + count <= limit, abs(delta) <= (limit - sent) * step + tolerance,
+                  valid(), send(direction, count) else { return false }
+            sent += count
+            var updated = position
+            for _ in 0..<4 {
+                settle()
+                guard let value = readPosition() else { return false }
+                updated = value
+                if abs(updated - position) >= step - (volume ? 1 : 0) || abs(target - updated) <= step / 2 { break }
+            }
+            guard abs(target - updated) < abs(delta) else { return false }
+            position = updated
+        }
+        return true
     }
 }
 
@@ -163,12 +215,16 @@ private struct AXNode: YandexElement {
     }
     var enabled: Bool { read(kAXEnabledAttribute) ?? false }
     var slider: YandexSlider? {
-        guard let minimum: NSNumber = read(kAXMinValueAttribute), minimum.doubleValue == 0,
-              let maximum: NSNumber = read(kAXMaxValueAttribute),
-              let value: NSNumber = read(kAXValueAttribute) else { return nil }
+        func number(_ attribute: String) -> Double? {
+            if let value: NSNumber = read(attribute) { return value.doubleValue }
+            if let text: String = read(attribute) { return Double(text) }
+            return nil
+        }
+        guard number(kAXMinValueAttribute) == 0, let maximum = number(kAXMaxValueAttribute),
+              let value = number(kAXValueAttribute) else { return nil }
         var writable = DarwinBoolean(false)
         let status = AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &writable)
-        return YandexSlider(value: value.doubleValue, maximum: maximum.doubleValue,
+        return YandexSlider(value: value, maximum: maximum,
                             writable: status == .success && writable.boolValue)
     }
 
@@ -243,9 +299,42 @@ enum YandexMusic {
         let root = AXNode(window)
         guard let panel = YandexPanel(window: root) else { return (missing, false) }
         guard let command else { return (panel.snapshot, true) }
-        guard stillSelected(), access.granted, panel.perform(command) else { return (panel.snapshot, false) }
-        // The desktop player updates its controls asynchronously after a press.
+        func valid() -> Bool { stillSelected() && access.granted }
+        guard valid() else { return (missing, false) }
+        let before = panel.snapshot
+        let applied = panel.perform(command, valid: valid, send: { step, count in
+            guard valid(), Self.acceptsShortcuts(app) else { return false }
+            for _ in 0..<count {
+                guard stillSelected(), let down = CGEvent(keyboardEventSource: nil, virtualKey: step.rawValue, keyDown: true),
+                      let up = CGEvent(keyboardEventSource: nil, virtualKey: step.rawValue, keyDown: false) else { return false }
+                down.flags = []
+                up.flags = []
+                down.postToPid(pid)
+                up.postToPid(pid)
+                Thread.sleep(forTimeInterval: 0.008)
+            }
+            return true
+        })
+        // Reacquire the panel since a renderer update can replace the slider.
         Thread.sleep(forTimeInterval: 0.15)
-        return (YandexPanel(window: root)?.snapshot ?? missing, true)
+        guard valid(), let fresh = YandexPanel(window: root)?.snapshot else { return (missing, false) }
+        switch command {
+        case .seek(let seconds):
+            return (fresh, applied && fresh.duration == before.duration && fresh.title == before.title &&
+                    abs(fresh.position - seconds) <= 2)
+        case .volume(let percent):
+            return (fresh, applied && fresh.controls?.contains("volume") == true && abs(fresh.volume - percent) <= 2)
+        default:
+            return (fresh, applied)
+        }
+    }
+
+    private static func acceptsShortcuts(_ app: AXUIElement) -> Bool {
+        var raw: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &raw) == .success,
+              let raw, CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
+        let focused = AXNode(raw as! AXUIElement)
+        // Arrow keys can navigate search results or move a text cursor.
+        return ["AXWebArea", "AXWindow", "AXGroup", "AXButton", "AXStaticText"].contains(focused.role)
     }
 }

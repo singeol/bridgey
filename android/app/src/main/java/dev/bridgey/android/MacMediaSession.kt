@@ -1,0 +1,192 @@
+package dev.bridgey.android
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import java.util.UUID
+
+// A remote control for an existing Mac player. Audio stays on the Mac.
+internal class MacMediaSession(
+    private val context: Context,
+    private val pairing: PairingCoordinator,
+) {
+    private val manager = context.getSystemService(NotificationManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
+    private var session: MediaSession? = null
+    private var volume: VolumeProvider? = null
+    private var last: MacMediaState? = null
+    private var generation = ""
+
+    private fun current(): MacMediaState? = pairing.quickActions.media.value.takeIf {
+        it.hasTransport && pairing.state.value is PairingState.Connected && pairing.isFeatureAvailable(BridgeyFeature.MEDIA)
+    }
+
+    private fun command(id: String, action: String, value: Int = 0) {
+        if (session == null || generation != id) return
+        val state = current() ?: return
+        val control = state.transportCommand(action) ?: return
+        val operand = when (control) {
+            "seek" -> value.coerceIn(0, state.duration).toString()
+            "volume" -> value.coerceIn(0, 100).toString()
+            else -> ""
+        }
+        pairing.quickActions.request(BridgeyFeature.MEDIA, control, operand)
+    }
+
+    fun handle(intent: Intent) {
+        command(intent.getStringExtra(EXTRA_ID) ?: return, intent.getStringExtra(EXTRA_ACTION) ?: return)
+    }
+
+    private fun createSession(): MediaSession {
+        val id = UUID.randomUUID().toString()
+        generation = id
+        return MediaSession(context, "Bridgey Mac").apply {
+            setSessionActivity(openApp())
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() = command(id, "play")
+                override fun onPause() = command(id, "pause")
+                override fun onSkipToPrevious() = command(id, "previous")
+                override fun onSkipToNext() = command(id, "next")
+                override fun onSeekTo(pos: Long) {
+                    if (pos in 0L..604800000L) command(id, "seek", (pos / 1000L).toInt())
+                }
+            }, main)
+        }
+    }
+
+    private fun remoteVolume(state: MacMediaState): VolumeProvider {
+        val id = generation
+        val type = if ("volume" in state.controls) VolumeProvider.VOLUME_CONTROL_ABSOLUTE else VolumeProvider.VOLUME_CONTROL_FIXED
+        return object : VolumeProvider(type, 100, state.volume) {
+            override fun onSetVolumeTo(volume: Int) {
+                main.post {
+                    if (this === this@MacMediaSession.volume) {
+                        setCurrentVolume(volume.coerceIn(0, 100))
+                        command(id, "volume", currentVolume)
+                    }
+                }
+            }
+            override fun onAdjustVolume(direction: Int) {
+                if (direction != AudioManager.ADJUST_LOWER && direction != AudioManager.ADJUST_RAISE) return
+                main.post {
+                    if (this === this@MacMediaSession.volume) {
+                        setCurrentVolume((currentVolume + direction * 5).coerceIn(0, 100))
+                        command(id, "volume", currentVolume)
+                    }
+                }
+            }
+        }
+    }
+
+    fun update() {
+        val state = current() ?: return clear()
+        val prior = last
+        if (prior != null && prior.player != state.player) clear()
+        val active = session ?: createSession().also { session = it }
+        val trackChanged = prior == null || !prior.sameTrack(state)
+        val controlsChanged = prior?.controls != state.controls
+        if (trackChanged) {
+            val metadata = MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, state.title.ifBlank { state.player })
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, state.artist.ifBlank { "Bridgey · Mac" })
+            if (state.duration > 0) metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, state.duration * 1000L)
+            active.setMetadata(metadata.build())
+        }
+        if (volume == null || controlsChanged) {
+            val provider = remoteVolume(state)
+            volume = provider
+            active.setPlaybackToRemote(provider)
+        } else if (volume?.currentVolume != state.volume) {
+            volume?.setCurrentVolume(state.volume)
+        }
+        var actions = 0L
+        if ("toggle" in state.controls) {
+            actions = PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE
+        }
+        if ("previous" in state.controls) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+        if ("next" in state.controls) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
+        if (state.duration > 0 && "seek" in state.controls) actions = actions or PlaybackState.ACTION_SEEK_TO
+        val now = SystemClock.elapsedRealtime()
+        active.setPlaybackState(PlaybackState.Builder().setActions(actions)
+            .setState(if (state.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                state.positionMs(now), if (state.playing) 1f else 0f, now).build())
+        if (!active.isActive) active.isActive = true
+        if (trackChanged || controlsChanged || prior.playing != state.playing) {
+            showNotification(active, state)
+        }
+        last = state
+    }
+
+    private fun openApp() = PendingIntent.getActivity(context, ID,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun showNotification(active: MediaSession, state: MacMediaState) {
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Mac media", NotificationManager.IMPORTANCE_LOW))
+        val builder = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_bridgey_notification)
+            .setContentTitle(state.title.ifBlank { state.player })
+            .setContentText(state.artist.ifBlank { "Bridgey · Mac" })
+            .setSubText(state.player)
+            .setContentIntent(openApp())
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setOnlyAlertOnce(true).setShowWhen(false).setOngoing(state.playing)
+        var count = 0
+        fun add(name: String, icon: Int, text: String) {
+            if (state.transportCommand(name) == null) return
+            val intent = Intent(context, BridgeyConnectionService::class.java).setAction(ACTION)
+                .putExtra(EXTRA_ID, generation).putExtra(EXTRA_ACTION, name)
+            val pending = PendingIntent.getService(context, ID + count++, intent,
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            builder.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, icon),
+                text, pending).build())
+        }
+        add("previous", android.R.drawable.ic_media_previous, "Previous")
+        if (state.playing) add("pause", android.R.drawable.ic_media_pause, "Pause")
+        else add("play", android.R.drawable.ic_media_play, "Play")
+        add("next", android.R.drawable.ic_media_next, "Next")
+        builder.setStyle(Notification.MediaStyle().setMediaSession(active.sessionToken)
+            .setShowActionsInCompactView(*IntArray(count) { it }))
+        manager.notify(ID, builder.build())
+    }
+
+    fun clear() {
+        generation = ""
+        session?.release()
+        session = null
+        volume = null
+        last = null
+        manager.cancel(ID)
+    }
+
+    companion object {
+        const val ACTION = "dev.bridgey.android.MEDIA_CONTROL"
+        private const val EXTRA_ACTION = "mediaAction"
+        private const val EXTRA_ID = "mediaSessionId"
+        private const val CHANNEL = "bridgey_mac_media_v1"
+        private const val ID = 42460
+    }
+}
+
+internal fun MacMediaState.transportCommand(action: String): String? {
+    if (!hasTransport) return null
+    return when (action) {
+        "play" -> "toggle".takeIf { !playing && it in controls }
+        "pause" -> "pause".takeIf { playing && "toggle" in controls }
+        "previous", "next", "volume" -> action.takeIf { it in controls }
+        "seek" -> action.takeIf { duration > 0 && it in controls }
+        else -> null
+    }
+}

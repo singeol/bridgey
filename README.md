@@ -19,12 +19,13 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
-## Testing 0.6.0-rc.4
+## Testing 0.6.0-rc.5
 
-Use Android build 28 with Mac build 28.1. It includes media controls, link sharing, Ping,
+Use build 29 on both devices. It includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
-This candidate adds experimental Yandex Music desktop controls and keeps
-the rc.3 fixes for call waiting, VoIP and notification updates after reconnect. See [installation and device checks](docs/testing-0.6.md).
+Control the Mac from the Android media panel, including playback and
+seeking. The phone keeps time between player updates. Yandex Music uses
+its own volume shortcuts in 5% steps and checks the resulting value. See [installation and device checks](docs/testing-0.6.md).
 The separate 0.7 experiments are outside this release branch.
 
 ## MVP scope
@@ -104,7 +105,9 @@ macOS 27 or **Accessibility** on earlier versions. Click **+** and select
 Bridgey if needed. On macOS 27.3 or later use **Choose Apps** to allow
 only Yandex Music. Return to Bridgey and click **Refresh player**. Play/pause, previous, next and optional pause on calls
 use the player panel. Track details, seek and volume depend on the controls
-exposed by the running app. Browser tabs are unsupported. Artwork is
+exposed by the running app. The Android media session can display track
+metadata in Quick Settings and on the lock screen. Controls are removed
+on disconnect or when media is disabled. Browser tabs are unsupported. Artwork is
 optional, local-only, and currently limited to Music. Additional Android
 devices still need physical testing.
 

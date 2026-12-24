@@ -52,7 +52,7 @@ private struct YandexMusicAccessView: View {
     @State private var openFailed = false
 
     var body: some View {
-        Text("Bridgey reads and operates the Yandex Music desktop player. Keep the player window open.")
+        Text("Keep the Yandex Music desktop window open. Bridgey uses its player controls and arrow shortcuts for seeking and volume (5% steps).")
             .font(.caption).foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: 6) {
             if granted {
