@@ -1,14 +1,18 @@
 # Bridgey 0.6.0-rc.4 — Yandex Music for macOS
 
-Use build 28 on both devices. This candidate is available for device testing
+Use Android build 28 with Mac build 28.1. This candidate is available for device testing
 through GitHub Actions. The current stable download remains 0.5.0.
 
 ## Changes since rc.3
 
 Choose **Yandex Music** in Mac Settings → Media to control the desktop
 player from Android. Open its window and choose a track first. Enable
-**Media controls**, click **Request Accessibility access**, allow Bridgey
-in macOS Privacy & Security → Accessibility and click **Refresh player**.
+**Media controls** and click **Open System Settings…**. Mac build 28.1
+opens settings even when macOS registers a request silently. In Privacy &
+Security choose System & App Protection Override (macOS 27) or Accessibility
+(earlier versions). Click **+** and select Bridgey. On macOS 27.3 or later
+use **Choose Apps** and select only Yandex Music. Return to Bridgey to
+refresh the player. Android build 28 works without an update.
 
 Try play/pause, previous, next and automatic pause for calls. Track details
 and sliders depend on the accessible controls in the current view. This

@@ -24,6 +24,27 @@ final class YandexMusicTests: XCTestCase {
         Node("AXWindow", "", [Node("AXWebArea", "", [Node("AXGroup", name, controls)])])
     }
 
+    func testPermissionTargetsOnlyYandexMusicWhenSupported() {
+        let scoped = YandexMusicAccess.selectedApps
+        for prompt in [false, true] {
+            let options = scoped.options(prompt: prompt)
+            XCTAssertEqual(options["AXTrustedCheckOptionTargetBundleIdentifier"] as? String, "ru.yandex.desktop.music")
+            XCTAssertEqual(options["AXTrustedCheckOptionPrompt"] as? Bool, prompt ? true : nil)
+        }
+        XCTAssertTrue(scoped.instructions.contains("Choose Apps"))
+        XCTAssertTrue(scoped.instructions.contains("System & App Protection Override"))
+    }
+
+    func testOlderMacPermissionPathsNeverPromptDuringRefresh() {
+        for access in [YandexMusicAccess.accessibility, .protectionOverride] {
+            XCTAssertTrue(access.options(prompt: false).isEmpty)
+            XCTAssertEqual(access.options(prompt: true).count, 1)
+            XCTAssertEqual(access.options(prompt: true)["AXTrustedCheckOptionPrompt"] as? Bool, true)
+        }
+        XCTAssertTrue(YandexMusicAccess.accessibility.instructions.contains("Accessibility"))
+        XCTAssertTrue(YandexMusicAccess.protectionOverride.instructions.contains("System & App Protection Override"))
+    }
+
     func testOnlyPlayerControlsCanBePressed() throws {
         let recommendation = Node("AXButton", "Playback")
         let play = Node("AXButton", "Playback")

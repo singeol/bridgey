@@ -181,11 +181,56 @@ private struct AXNode: YandexElement {
     }
 }
 
+enum YandexMusicAccess {
+    case accessibility, protectionOverride, selectedApps
+
+    static var current: Self {
+        if #available(macOS 27.3, *) { return .selectedApps }
+        if #available(macOS 27.0, *) { return .protectionOverride }
+        return .accessibility
+    }
+
+    var instructions: String {
+        switch self {
+        case .selectedApps:
+            return "Privacy & Security → System & App Protection Override. Click +, select Bridgey, then Choose Apps and allow only Yandex Music."
+        case .protectionOverride:
+            return "Privacy & Security → System & App Protection Override. Enable Bridgey. If missing, add it with +. This grants system-wide control."
+        case .accessibility:
+            return "Privacy & Security → Accessibility. Enable Bridgey. If missing, add it with +. This grants system-wide control."
+        }
+    }
+
+    // Public AX option keys as strings so the app can be built with pre-27.3 SDKs.
+    // A global AXIsProcessTrusted() result can reflect access to an unrelated app.
+    func options(prompt: Bool) -> [String: Any] {
+        var result = [String: Any]()
+        if self == .selectedApps {
+            result["AXTrustedCheckOptionTargetBundleIdentifier"] = MediaPlayer.yandexBundleID
+        }
+        if prompt { result["AXTrustedCheckOptionPrompt"] = true }
+        return result
+    }
+
+    var granted: Bool {
+        AXIsProcessTrustedWithOptions(options(prompt: false) as CFDictionary)
+    }
+
+    @MainActor
+    func openSettings() -> Bool {
+        // A request can just register Bridgey under the + menu without a visible alert.
+        _ = AXIsProcessTrustedWithOptions(options(prompt: true) as CFDictionary)
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else { return false }
+        return NSWorkspace.shared.open(url)
+    }
+}
+
 enum YandexMusic {
     static func run(pid: pid_t, command: MediaCommand?, stillSelected: () -> Bool) -> (snapshot: MediaSnapshot, success: Bool) {
         let missing = MediaSnapshot(detail: "Open the Yandex Music desktop player on your Mac and select a track")
-        guard AXIsProcessTrusted() else {
-            return (MediaSnapshot(detail: "Allow Bridgey in Mac System Settings → Privacy & Security → Accessibility"), false)
+        let access = YandexMusicAccess.current
+        guard access.granted else {
+            return (MediaSnapshot(detail: "On your Mac, open System Settings → " + access.instructions), false)
         }
         guard stillSelected() else { return (missing, false) }
         let app = AXUIElementCreateApplication(pid)
@@ -198,7 +243,7 @@ enum YandexMusic {
         let root = AXNode(window)
         guard let panel = YandexPanel(window: root) else { return (missing, false) }
         guard let command else { return (panel.snapshot, true) }
-        guard stillSelected(), AXIsProcessTrusted(), panel.perform(command) else { return (panel.snapshot, false) }
+        guard stillSelected(), access.granted, panel.perform(command) else { return (panel.snapshot, false) }
         // The desktop player updates its controls asynchronously after a press.
         Thread.sleep(forTimeInterval: 0.15)
         return (YandexPanel(window: root)?.snapshot ?? missing, true)

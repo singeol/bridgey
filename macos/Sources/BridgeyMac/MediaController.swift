@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 enum MediaPlayer: String, CaseIterable, Identifiable {
     case off, music, spotify, yandexMusic
+    static let yandexBundleID = "ru.yandex.desktop.music"
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -19,7 +20,7 @@ enum MediaPlayer: String, CaseIterable, Identifiable {
         case .off: nil
         case .music: "com.apple.Music"
         case .spotify: "com.spotify.client"
-        case .yandexMusic: "ru.yandex.desktop.music"
+        case .yandexMusic: Self.yandexBundleID
         }
     }
 }

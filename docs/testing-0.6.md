@@ -1,6 +1,6 @@
 # Bridgey 0.6.0-rc.4 device acceptance
 
-Test **build 28** from the same commit on both platforms. Keep 0.5.0 as the
+Test **Android 28** with **macOS 28.1**. The Mac permission fix leaves the APK unchanged. Keep 0.5.0 as the
 default download until device acceptance is recorded. The 0.7 alpha has a
 lower build number (26) and features outside the 0.6 branch. Upgrading from
 that alpha to this candidate removes its Keynote controls.
@@ -23,9 +23,12 @@ version and warning. Leave device protection enabled.
 3. On Mac, Settings → Features: enable **Media controls**, then Media: choose
    **Music** or **Spotify** and accept Automation for that app. For **Yandex
    Music**, open the desktop player with a track selected, choose it in
-   Bridgey and use **Request Accessibility access**. Allow Bridgey in macOS
-   Privacy & Security → Accessibility and click **Refresh player**. Media
-   is off by default. Record the player version and interface language.
+   Bridgey and click **Open System Settings…**. In Privacy & Security go to
+   **System & App Protection Override** (macOS 27) or **Accessibility**
+   (earlier versions). Click **+** and select Bridgey if needed. On macOS
+   27.3 or later use **Choose Apps** to allow only Yandex Music. Return to
+   Bridgey and verify the status, then click **Refresh player**. Media is
+   off by default. Record the player version and interface language.
 4. On Android, expand Quick Settings, edit tiles, and add **Bridgey clipboard**.
 5. On Mac, Settings → Keyboard shortcuts: keep the default Control+Option+C
    (clipboard) and Control+Option+P (call), or choose different letter keys.
@@ -39,6 +42,8 @@ version and warning. Leave device protection enabled.
 | Play/pause, next/previous, seek, player volume | Only the selected Mac player changes; a command is acknowledged, rejected, or times out within 8 seconds, never stuck on Sending |
 | Yandex Music on My Vibe and in a playlist | Play/pause and previous/next operate the player even with recommendation buttons visible. Available metadata and supported sliders match the current player |
 | Yandex Music while paused, then incoming call | Playback stays paused. Repeat while playing and confirm the player pauses once |
+| macOS 27.3 with no existing permission | Clicking the local button opens System Settings even if no alert appears. Check the + menu for Bridgey |
+| macOS 27.3 with access to another app only | Yandex Music remains unavailable until explicitly permitted. Returning to Bridgey refreshes the status |
 | Deny Accessibility or close the player window | No automatic launch or permission prompt, no action in another app, Android disables controls and displays guidance |
 | Switch between Yandex Music and Spotify | Previous metadata and commands never cross players. Spotify still works without Accessibility |
 | Music artwork | A small cover appears if Music exposes artwork; absent artwork does not break controls. Spotify covers/browser-wide media are not implemented |

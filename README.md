@@ -21,7 +21,7 @@ client can later implement the same public protocol without Android changes.
 
 ## Testing 0.6.0-rc.4
 
-Use build 28 on both devices. It includes media controls, link sharing, Ping,
+Use Android build 28 with Mac build 28.1. It includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
 This candidate adds experimental Yandex Music desktop controls and keeps
 the rc.3 fixes for call waiting, VoIP and notification updates after reconnect. See [installation and device checks](docs/testing-0.6.md).
@@ -98,9 +98,11 @@ The 0.6 feature implementation is ready for release-candidate testing, not yet
 device-certified. See the [complete 0.6 acceptance checklist](docs/testing-0.6.md).
 Enable **Media controls** on Mac and choose the player under **Media**.
 Music and Spotify use Automation. For **Yandex Music** (experimental), open
-the desktop player, choose a track, click **Request Accessibility access**
-and allow Bridgey under **Privacy & Security → Accessibility**. Click
-**Refresh player**. Play/pause, previous, next and optional pause on calls
+the desktop player, choose a track and click **Open System Settings…**.
+In **Privacy & Security**, choose **System & App Protection Override** on
+macOS 27 or **Accessibility** on earlier versions. Click **+** and select
+Bridgey if needed. On macOS 27.3 or later use **Choose Apps** to allow
+only Yandex Music. Return to Bridgey and click **Refresh player**. Play/pause, previous, next and optional pause on calls
 use the player panel. Track details, seek and volume depend on the controls
 exposed by the running app. Browser tabs are unsupported. Artwork is
 optional, local-only, and currently limited to Music. Additional Android
@@ -275,9 +277,10 @@ Bridgey asks for access only when the related feature needs it:
   Android notification display on the Mac.
 - File access is scoped to a file selected by the user and the Bridgey receive
   directory (`Downloads/Bridgey`).
-- Yandex Music support uses macOS Accessibility, a system-wide permission.
-  Bridgey requests it only through a local button for this player. The
-  integration targets the running Yandex Music app and its player controls.
+- Bridgey requests permission to control Yandex Music only from the local
+  Media settings. On macOS 27.3 and later you can
+  [limit control to Yandex Music](https://support.apple.com/en-us/149699).
+  On earlier releases the permission grants system-wide control.
 
 Bridgey does not request location, contacts, SMS, call-log, camera, microphone,
 screen recording, Input Monitoring, or Full Disk Access.

@@ -455,7 +455,9 @@ private struct SettingsView: View {
                     }
                     .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedName == settings.deviceName)
                 }
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development")
+                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
+                let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+                LabeledContent("Version", value: version + (build.map { " (\($0))" } ?? ""))
                 Toggle("Launch at login", isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.setLaunchAtLogin($0) }

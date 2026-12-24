@@ -1,5 +1,4 @@
 import SwiftUI
-import ApplicationServices
 
 struct QuickActionsPanel: View {
     @ObservedObject var actions: QuickActions
@@ -29,14 +28,8 @@ struct MediaSettingsView: View {
                 ForEach(MediaPlayer.allCases) { Text($0.title).tag($0) }
             }
             if media.player == .yandexMusic {
-                Text("Yandex Music uses macOS Accessibility to read the player and operate its buttons and available sliders. Keep the desktop player window open.")
-                    .font(.caption).foregroundStyle(.secondary)
-                if mediaEnabled && !AXIsProcessTrusted() {
-                    Button("Request Accessibility access") {
-                        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-                    }
-                    Text("Allow Bridgey under Privacy & Security → Accessibility, then refresh the player.")
-                        .font(.caption).foregroundStyle(.secondary)
+                if mediaEnabled {
+                    YandexMusicAccessView(media: media)
                 }
             } else if media.player != .off {
                 Text("Allow Automation for the selected player when macOS asks.")
@@ -45,8 +38,45 @@ struct MediaSettingsView: View {
             Toggle("Pause media during phone calls", isOn: $media.pauseForCalls)
             Text("Pauses the selected player when a call rings or becomes active. Playback stays paused after the call; resume it when ready.")
                 .font(.caption).foregroundStyle(.secondary)
-            if !media.snapshot.detail.isEmpty { Text(media.snapshot.detail).font(.caption).foregroundStyle(.secondary) }
+            if !media.snapshot.detail.isEmpty && (media.player != .yandexMusic || YandexMusicAccess.current.granted) {
+                Text(media.snapshot.detail).font(.caption).foregroundStyle(.secondary)
+            }
             Button("Refresh player", action: media.refresh)
+        }
+    }
+}
+
+private struct YandexMusicAccessView: View {
+    @ObservedObject var media: MediaController
+    @State private var granted = YandexMusicAccess.current.granted
+    @State private var openFailed = false
+
+    var body: some View {
+        Text("Bridgey reads and operates the Yandex Music desktop player. Keep the player window open.")
+            .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            if granted {
+                Label("Yandex Music access enabled", systemImage: "checkmark.circle")
+            } else {
+                Text(YandexMusicAccess.current.instructions).font(.caption).fixedSize(horizontal: false, vertical: true)
+                Button("Open System Settings…") {
+                    openFailed = !YandexMusicAccess.current.openSettings()
+                }
+                if openFailed {
+                    Text("Could not open System Settings. Open it from the Apple menu and follow the steps above.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .onReceive(media.$snapshot) { _ in
+            granted = YandexMusicAccess.current.granted
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            let allowed = YandexMusicAccess.current.granted
+            if granted != allowed {
+                granted = allowed
+                media.refresh()
+            }
         }
     }
 }
