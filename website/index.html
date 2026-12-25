@@ -66,11 +66,11 @@
     <button id="lang" type="button" aria-label="Русский">RU</button>
     <a class="cta" href="#download" data-ru="Скачать">Download</a>
   </header>
-  <main>
+  <main id="main">
     <section class="intro wrap" id="try">
       <h1><span id="line1">Copy on Android.</span><br><span id="line2">Paste on Mac.</span></h1>
       <p class="lead" id="lead">Send a café address straight to your notes, without messaging yourself.</p>
-      <div class="scenarios" role="group" aria-label="Demo">
+      <div id="features" class="scenarios" role="group" aria-label="Demo">
         <button type="button" data-scene="text" aria-pressed="true" data-ru="Текст">Clipboard</button>
         <button type="button" data-scene="photo" aria-pressed="false" data-ru="Файлы">Files</button>
         <button type="button" data-scene="chat" aria-pressed="false" data-ru="Чаты">Messages</button>
@@ -120,7 +120,7 @@
         <li><b data-ru="Сверьте шесть цифр">Match six digits</b><p data-ru="Выберите своё устройство. Если коды совпадают, подтвердите подключение на обоих экранах.">Select your device. If the pairing codes match, confirm on both screens.</p></li>
         <li><b data-ru="Попробуйте отправить текст">Try the clipboard</b><p data-ru="Скопируйте текст на телефоне и отправьте его из Bridgey. На Mac нажмите ⌘V.">Copy some text on Android, send it from Bridgey, then press ⌘V on your Mac.</p></li>
       </ol>
-      <a class="more" href="docs/index.html#pair" data-ru="Подробная инструкция на английском →">Read the setup guide →</a>
+      <a class="more" id="docs" href="docs/index.html#pair" data-ru="Подробная инструкция на английском →">Read the setup guide →</a>
     </section>
     <section class="wrap band privacy" id="privacy">
       <div class="title"><span data-ru="Приватность">Privacy</span><h2 data-ru="Данные остаются у вас.">Your devices talk directly.</h2></div>
@@ -141,6 +141,7 @@
     <section class="wrap band" id="roadmap">
       <div class="title"><span data-ru="Разработка">Roadmap</span><h2 data-ru="Что дальше">What’s next</h2></div>
       <p data-ru="Тестируем плеер и быстрые действия 0.6. Затем готовим публикацию в магазинах. В планах — тачпад, управление презентациями и передача папок.">Playback controls and quick actions are in testing for 0.6. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.</p>
+      <p data-ru="Раздача интернета с Android на Mac по USB пока экспериментальная. В загрузки выше она не входит.">Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.</p>
       <a class="more" href="https://github.com/singeol/bridgey#roadmap" data-ru="Планы разработки и эксперименты ↗">Explore the roadmap and experiments ↗</a>
     </section>
   </main>
