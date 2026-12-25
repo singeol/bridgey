@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.VolumeProvider
@@ -27,6 +30,7 @@ internal class MacMediaSession(
     private var session: MediaSession? = null
     private var volume: VolumeProvider? = null
     private var last: MacMediaState? = null
+    private var cover: Bitmap? = null
     private var generation = ""
 
     private fun current(): MacMediaState? = pairing.quickActions.media.value.takeIf {
@@ -36,14 +40,13 @@ internal class MacMediaSession(
     private fun command(id: String, action: String, value: Int = 0) {
         if (id.isEmpty() || generation != id) return
         val state = current() ?: return
-        if (state.player != last?.player) return
-        val control = state.transportCommand(action) ?: return
-        val operand = when (control) {
+        val displayed = last ?: return
+        val operand = when (action) {
             "seek" -> value.coerceIn(0, state.duration).toString()
             "volume" -> value.coerceIn(0, 100).toString()
             else -> ""
         }
-        pairing.quickActions.request(BridgeyFeature.MEDIA, control, operand)
+        pairing.quickActions.requestMedia(displayed, action, operand)
     }
 
     fun handle(intent: Intent) {
@@ -106,11 +109,14 @@ internal class MacMediaSession(
         val active = session ?: createSession().also { session = it }
         val trackChanged = prior == null || !prior.sameTrack(state)
         val controlsChanged = prior?.controls != state.controls
-        if (trackChanged) {
+        val metadataChanged = trackChanged || prior.artwork != state.artwork
+        if (metadataChanged) {
+            cover = decodeMediaCover(state.artwork)
             val metadata = MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, state.title.ifBlank { state.player })
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, state.artist.ifBlank { "Bridgey · Mac" })
             if (state.duration > 0) metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, state.duration * 1000L)
+            cover?.let { metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
             active.setMetadata(metadata.build())
         }
         if (volume == null || controlsChanged) {
@@ -132,7 +138,7 @@ internal class MacMediaSession(
             .setState(if (state.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 state.positionMs(now), if (state.playing) 1f else 0f, now).build())
         if (!active.isActive) active.isActive = true
-        if (trackChanged || controlsChanged || prior.playing != state.playing) {
+        if (metadataChanged || controlsChanged || prior.playing != state.playing) {
             showNotification(active, state)
         }
         last = state
@@ -188,6 +194,7 @@ internal class MacMediaSession(
             .setContentText(state.artist.ifBlank { "Bridgey · Mac" })
             .setSubText(state.player)
             .setOngoing(state.playing)
+        cover?.let { builder.setLargeIcon(it) }
         var count = 0
         fun add(name: String, icon: Int, text: String) {
             if (state.transportCommand(name) == null) return
@@ -210,6 +217,7 @@ internal class MacMediaSession(
         session = null
         volume = null
         last = null
+        cover = null
         manager.cancel(ID)
     }
 
@@ -222,11 +230,29 @@ internal class MacMediaSession(
     }
 }
 
+// Enforce both the encoded and decoded size limits before allocating a bitmap.
+internal fun decodeMediaCover(encoded: String?): Bitmap? {
+    if (encoded.isNullOrEmpty() || encoded.length > 21848) return null
+    return runCatching {
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+        if (bytes.size > 16384) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth !in 1..128 || bounds.outHeight !in 1..128 || bounds.outMimeType != "image/jpeg") return null
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }.getOrNull()
+}
+
+internal fun MacMediaState.commandFrom(displayed: MacMediaState, action: String): String? {
+    if (player != displayed.player || (action == "seek" && !sameTrack(displayed))) return null
+    return transportCommand(action)
+}
+
 internal fun MacMediaState.transportCommand(action: String): String? {
     if (buttonsOnly) return action.takeIf(::allowsButton)
     if (!hasTransport) return null
     return when (action) {
-        "play" -> "toggle".takeIf { !playing && it in controls }
+        "play" -> (if (explicitPlayback) "play" else "toggle").takeIf { !playing && "toggle" in controls }
         "pause" -> "pause".takeIf { playing && "toggle" in controls }
         "previous", "next", "volume" -> action.takeIf { it in controls }
         "seek" -> action.takeIf { duration > 0 && it in controls }

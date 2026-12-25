@@ -53,8 +53,14 @@ data class MacMediaState(
     val artwork: String? = null,
     val controls: Set<String> = emptySet(),
     val sampleMs: Long = 0,
+    val explicitPlayback: Boolean = false,
 ) {
     val buttonsOnly: Boolean get() = player == YANDEX_MUSIC
+    val playbackAction: String get() = when {
+        buttonsOnly -> "toggle"
+        playing -> "pause"
+        else -> "play"
+    }
     val hasTransport: Boolean get() = detail.isEmpty() && controls.any { it in transportButtons }
 
     internal fun allowsButton(action: String) = hasTransport && action in transportButtons && action in controls
@@ -96,7 +102,13 @@ class QuickActions(
     private var sequence = 0L
     private val queuedSliders = linkedMapOf<String, String>()
 
-    @Synchronized fun request(feature: BridgeyFeature, action: String, value: String = "") {
+    @Synchronized internal fun requestMedia(displayed: MacMediaState, action: String, value: String = "") {
+        val current = mutableMedia.value
+        val control = current.commandFrom(displayed, action) ?: return
+        request(BridgeyFeature.MEDIA, control, value)
+    }
+
+    private fun request(feature: BridgeyFeature, action: String, value: String = "") {
         if (!available(feature)) { mutableStatus.value = "Feature is unavailable on one of your devices"; return }
         if (feature == BridgeyFeature.MEDIA && mutableMedia.value.buttonsOnly &&
             !mutableMedia.value.allowsButton(action)) return
@@ -120,15 +132,17 @@ class QuickActions(
         pending[feature.key] = id to expiry
         sequence += 1
         mutableStatus.value = "Sending…"
-        if (!send("quick.request", JSONObject().put("version", 1).put("requestId", id)
-                .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence))) {
+        val payload = JSONObject().put("version", 1).put("requestId", id)
+            .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence)
+        if (feature == BridgeyFeature.MEDIA) payload.put("expectedPlayer", mutableMedia.value.player)
+        if (!send("quick.request", payload)) {
             pending.remove(feature.key)?.second?.cancel()
             if (feature == BridgeyFeature.MEDIA) queuedSliders.clear()
             mutableStatus.value = "Not connected — request not sent"
         }
     }
 
-    fun sendLink(value: String) {
+    @Synchronized fun sendLink(value: String) {
         val url = validatedWebLink(value)
         if (url == null) { mutableStatus.value = "Copy a valid http or https link first"; return }
         request(BridgeyFeature.LINKS, "offer", url)
@@ -181,6 +195,7 @@ class QuickActions(
                     position, duration, volume, detail,
                     (payload.opt("artwork") as? String)?.takeIf { it.length <= 21848 },
                     enabledMediaControls(player, detail, controls),
+                    explicitPlayback = payload.opt("explicitPlayback") == true,
                 )
                 val previous = mutableMedia.value
                 val next = incoming.sampledAfter(previous, SystemClock.elapsedRealtime())

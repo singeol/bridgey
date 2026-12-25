@@ -30,6 +30,7 @@ final class QuickActionsTests: XCTestCase {
             MediaCommand(action, value: value)?.script
         }
         XCTAssertEqual(mediaCommand("toggle", value: ""), "playpause")
+        XCTAssertEqual(mediaCommand("play", value: ""), "play")
         XCTAssertEqual(mediaCommand("pause", value: ""), "pause")
         XCTAssertEqual(mediaCommand("next", value: ""), "next track")
         XCTAssertEqual(mediaCommand("previous", value: ""), "previous track")
@@ -40,6 +41,19 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertNil(mediaCommand("seek", value: "604801"))
         XCTAssertNil(mediaCommand("seek", value: "1\n do shell script \"open /tmp\""))
         XCTAssertNil(mediaCommand("do shell script", value: "anything"))
+    }
+
+    func testPlaybackCommandsMatchManualPlayerSelection() {
+        for player in [MediaPlayer.music, .spotify] {
+            XCTAssertEqual(MediaSnapshot().payload(player: player)["explicitPlayback"] as? Bool, true)
+            XCTAssertTrue(player.accepts(expectedPlayer: player.title))
+            XCTAssertTrue(player.accepts(expectedPlayer: nil))
+            XCTAssertFalse(player.accepts(expectedPlayer: "Yandex Music"))
+            XCTAssertFalse(player.accepts(expectedPlayer: 42))
+        }
+        XCTAssertFalse(MediaPlayer.spotify.accepts(expectedPlayer: "Music"))
+        XCTAssertFalse(MediaPlayer.music.accepts(expectedPlayer: "Spotify"))
+        XCTAssertNil(MediaSnapshot().payload(player: .yandexMusic)["explicitPlayback"])
     }
 
     func testArtworkDescriptorBoundsAndHexValidation() {

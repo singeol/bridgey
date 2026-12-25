@@ -107,6 +107,7 @@ final class YandexMusicTests: XCTestCase {
         XCTAssertEqual(state.duration, 0)
         XCTAssertEqual(state.position, 0)
         XCTAssertEqual(state.volume, 0)
+        XCTAssertFalse(panel.perform(.play))
         XCTAssertFalse(panel.perform(.seek(10)))
         XCTAssertFalse(panel.perform(.volume(50)))
         XCTAssertFalse(panel.perform(.pause))

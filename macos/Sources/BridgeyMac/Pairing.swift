@@ -762,7 +762,8 @@ final class PairingCoordinator: ObservableObject {
                     "version": 1, "requestId": requestID, "feature": "media", "accepted": accepted
                 ])
             }
-            guard isFeatureAvailable(.media), let action = payload["action"] as? String,
+            guard isFeatureAvailable(.media), mediaController.player.accepts(expectedPlayer: payload["expectedPlayer"]),
+                  let action = payload["action"] as? String,
                   let value = payload["value"] as? String else { reply(false); return }
             mediaController.command(action: action, value: value, completion: reply)
         } else {

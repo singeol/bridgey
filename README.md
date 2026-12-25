@@ -19,9 +19,9 @@ client can later implement the same public protocol without Android changes.
 > phone call from macOS over the local network. Discovery data is intentionally
 > treated as untrusted.
 
-## Testing 0.6.0-rc.6
+## Testing 0.6.0-rc.7
 
-Use Android build 31 and Mac build 31. This includes media controls, link sharing, Ping,
+Use Android build 32 and Mac build 32. This includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
 Use the Android media panel for Music and Spotify. Yandex Music has three
 buttons in the app and in a separate notification. See the

@@ -35,6 +35,25 @@ class QuickActionsTest {
         assertNull(a.transportCommand("unknown"))
     }
 
+    @Test fun explicitPlaybackMatchesTheIconAndCannotCrossPlayers() {
+        for (player in listOf("Music", "Spotify")) {
+            val state = MacMediaState(player = player, title = "A", duration = 60, detail = "", explicitPlayback = true,
+                controls = enabledMediaControls(player, "", null))
+            val playing = state.copy(playing = true)
+            assertEquals("play", state.commandFrom(state, state.playbackAction))
+            assertEquals("pause", playing.commandFrom(playing, playing.playbackAction))
+            assertNull(playing.commandFrom(state, state.playbackAction))
+            assertNull(state.commandFrom(playing, playing.playbackAction))
+            assertNull(state.commandFrom(state.copy(player = "Yandex Music"), "next"))
+            assertNull(state.commandFrom(state.copy(title = "B"), "seek"))
+            assertEquals("toggle", state.copy(explicitPlayback = false).transportCommand("play"))
+        }
+        val simple = MacMediaState(player = "Yandex Music", detail = "", controls = setOf("toggle"))
+        assertEquals("toggle", simple.commandFrom(simple, simple.playbackAction))
+        assertNull(decodeMediaCover(null))
+        assertNull(decodeMediaCover("a".repeat(21849)))
+    }
+
     @Test fun yandexMusicDropsUnreliableDataEvenFromOlderMacs() {
         val old = listOf("previous", "toggle", "next", "seek", "volume")
         val allowed = setOf("previous", "toggle", "next")

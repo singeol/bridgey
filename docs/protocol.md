@@ -142,10 +142,16 @@ that an operation definitely never reached the other peer.
   no user credentials, whitespace/control characters or backslashes, valid
   optional port. One pending received link per device; a second is declined.
   Acceptance means queued for explicit local Open/Dismiss, **not** opened.
-- `media`: Android → Mac, only `toggle`, `pause`, `next`, `previous`, `seek`
+- `media`: Android → Mac, only `toggle`, `play`, `pause`, `next`, `previous`, `seek`
   (integer seconds 0…604800), `volume` (integer 0…100). The Mac must locally
   opt in and select a running app. Music and Spotify use fixed AppleScript
-  commands. Yandex Music uses the local desktop player region via macOS
+  commands. Starting with build 32 the Mac sends `explicitPlayback: true`
+  in `media.state` for these players. Android uses `play` only with that
+  flag and otherwise retains `toggle` for legacy peers. A media request
+  may include `expectedPlayer`, the displayed player title. The Mac rejects
+  any supplied value that differs from its current selection. The phone
+  cannot change that selection.
+  Yandex Music uses the local desktop player region via macOS
   Accessibility. It accepts only the three button actions `previous`,
   `toggle` and `next`. In particular, a standalone `pause` is rejected
   because the desktop button label can be stale. The Mac also skips

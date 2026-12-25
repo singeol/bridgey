@@ -7,7 +7,14 @@ enum MediaPlayer: String, CaseIterable, Identifiable {
     case off, music, spotify, yandexMusic
     static let yandexBundleID = "ru.yandex.desktop.music"
     var id: String { rawValue }
-    var supportsCallPause: Bool { self == .music || self == .spotify }
+    var supportsPlaybackState: Bool { self == .music || self == .spotify }
+    var supportsCallPause: Bool { supportsPlaybackState }
+
+    // An updated phone echoes the player that was on screen. This value
+    // can reject a stale action but can never change the local selection.
+    func accepts(expectedPlayer: Any?) -> Bool {
+        expectedPlayer == nil || (expectedPlayer as? String) == title
+    }
     var title: String {
         switch self {
         case .off: "Off"
@@ -39,6 +46,7 @@ struct MediaSnapshot {
     func payload(player: MediaPlayer) -> [String: Any] {
         var value: [String: Any] = ["version": 1, "player": player.title, "title": title, "artist": artist,
          "playing": playing, "position": position, "duration": duration, "volume": volume, "detail": detail]
+        if player.supportsPlaybackState { value["explicitPlayback"] = true }
         if let artwork { value["artwork"] = artwork }
         if let controls { value["controls"] = controls }
         return value
@@ -46,11 +54,12 @@ struct MediaSnapshot {
 }
 
 enum MediaCommand: Equatable {
-    case toggle, pause, next, previous, seek(Int), volume(Int)
+    case toggle, play, pause, next, previous, seek(Int), volume(Int)
 
     init?(_ action: String, value: String) {
         switch action {
         case "toggle": self = .toggle
+        case "play": self = .play
         case "pause": self = .pause
         case "next": self = .next
         case "previous": self = .previous
@@ -67,6 +76,7 @@ enum MediaCommand: Equatable {
     var script: String {
         switch self {
         case .toggle: "playpause"
+        case .play: "play"
         case .pause: "pause"
         case .next: "next track"
         case .previous: "previous track"
@@ -151,6 +161,7 @@ final class MediaController: ObservableObject {
     var allowed: () -> Bool = { false }
     private var busy = false
     private var generation = 0
+    private var followUp: DispatchWorkItem?
     private var deferredCommand: (MediaCommand, (Bool) -> Void)?
     private var callActive = false
     private var pendingPause = false
@@ -177,6 +188,8 @@ final class MediaController: ObservableObject {
     }
     func reset() {
         generation += 1
+        followUp?.cancel()
+        followUp = nil
         let pending = deferredCommand
         deferredCommand = nil
         pending?.1(false)
@@ -198,6 +211,8 @@ final class MediaController: ObservableObject {
             }
             return
         }
+        followUp?.cancel()
+        followUp = nil
         let selected = player
         guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else {
             snapshot = MediaSnapshot(detail: "Open \(selected.title) on your Mac")
@@ -208,16 +223,25 @@ final class MediaController: ObservableObject {
         let previous = snapshot
         let pid = app.processIdentifier
         queue.async {
-            if selected == .yandexMusic {
-                let result = YandexMusic.run(pid: pid, command: command) {
-                    DispatchQueue.main.sync {
-                        self.generation == epoch && self.player == selected && self.allowed() &&
-                        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == bundleID
-                    }
+            // The serial queue can outlive a session or a change of player.
+            func stillSelected() -> Bool {
+                DispatchQueue.main.sync {
+                    self.generation == epoch && self.player == selected && self.allowed() &&
+                    NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == bundleID
                 }
+            }
+            if selected == .yandexMusic {
+                let result = YandexMusic.run(pid: pid, command: command, stillSelected: stillSelected)
                 DispatchQueue.main.async {
                     self.finish(result.snapshot, selected: selected, epoch: epoch)
                     completion(result.success && self.generation == epoch && self.allowed() && self.player == selected)
+                }
+                return
+            }
+            guard stillSelected() else {
+                DispatchQueue.main.async {
+                    self.finish(MediaSnapshot(detail: "Refresh the selected player on your Mac"), selected: selected, epoch: epoch)
+                    completion(false)
                 }
                 return
             }
@@ -246,7 +270,7 @@ final class MediaController: ObservableObject {
                 if (count a) > 256 then set a to text 1 thru 256 of a
                 return t & sep & a & sep & (player state as text) & sep & (p as integer) & sep & (d as integer) & sep & sound volume
                 """ + suffix
-            let output = runMediaScript(source)
+            let output = stillSelected() ? runMediaScript(source) : nil
             let fields = output?.components(separatedBy: "\u{1f}") ?? []
             var result = MediaSnapshot(detail: "Allow Bridgey in System Settings → Privacy & Security → Automation")
             if fields.count == 6 {
@@ -254,22 +278,23 @@ final class MediaController: ObservableObject {
                     playing: fields[2] == "playing", position: min(max(Int(fields[3]) ?? 0, 0), 604800),
                     duration: min(max(Int(fields[4]) ?? 0, 0), 604800), volume: min(max(Int(fields[5]) ?? 0, 0), 100))
                 if selected == .music && !result.title.isEmpty {
-                    if previous.title == result.title && previous.artist == result.artist {
+                    if previous.title == result.title && previous.artist == result.artist &&
+                        previous.duration == result.duration && (previous.artwork != nil || command == nil) {
                         result.artwork = previous.artwork
-                    } else if let art = runMediaScript(prefix + "return raw data of artwork 1 of current track" + suffix, limit: 2_100_000) {
+                    } else if stillSelected(), let art = runMediaScript(prefix + "return raw data of artwork 1 of current track" + suffix, limit: 2_100_000) {
                         result.artwork = smallMediaArtwork(art)
                     }
                 }
             }
             let snapshot = result
             DispatchQueue.main.async {
-                self.finish(snapshot, selected: selected, epoch: epoch)
+                self.finish(snapshot, selected: selected, epoch: epoch, confirm: command != nil && success)
                 if command == nil { completion(output != nil && epoch == self.generation && self.allowed()) }
             }
         }
     }
 
-    private func finish(_ result: MediaSnapshot, selected: MediaPlayer, epoch: Int) {
+    private func finish(_ result: MediaSnapshot, selected: MediaPlayer, epoch: Int, confirm: Bool = false) {
         busy = false
         guard allowed() else { return }
         guard generation == epoch, player == selected else {
@@ -284,6 +309,15 @@ final class MediaController: ObservableObject {
         } else if let pending = deferredCommand {
             deferredCommand = nil
             perform(pending.0, completion: pending.1)
+        } else if confirm && selected.supportsPlaybackState && result.detail.isEmpty {
+            // A successful Apple event may return before the player switches tracks.
+            // Sample once more, without repeating the command.
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.generation == epoch, self.player == selected, self.allowed() else { return }
+                self.refresh()
+            }
+            followUp = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65, execute: work)
         }
     }
 }

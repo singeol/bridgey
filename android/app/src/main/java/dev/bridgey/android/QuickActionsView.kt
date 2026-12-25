@@ -2,13 +2,13 @@ package dev.bridgey.android
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.os.SystemClock
-import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,23 +44,21 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
             }
             if (mediaEnabled) {
                 val playerName = if (media.buttonsOnly) stringResource(R.string.yandex_music) else media.player
-                Text("Mac media · $playerName", style = MaterialTheme.typography.titleMedium)
-                if (media.detail.isNotEmpty()) Text(media.detail)
-                if (media.title.isNotEmpty()) Text(media.title, maxLines = 2)
-                if (media.artist.isNotEmpty()) Text(media.artist, maxLines = 2)
-                val artwork = remember(media.artwork) {
-                    runCatching {
-                        val bytes = Base64.decode(media.artwork ?: return@runCatching null, Base64.DEFAULT)
-                        if (bytes.size > 16384) return@runCatching null
-                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                        if (bounds.outWidth !in 1..128 || bounds.outHeight !in 1..128) return@runCatching null
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                    }.getOrNull()
+                val artwork = remember(media.artwork) { decodeMediaCover(media.artwork)?.asImageBitmap() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    artwork?.let {
+                        Image(it, contentDescription = null, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (playerName.isEmpty()) "Mac" else "Mac · $playerName",
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        if (media.detail.isNotEmpty()) Text(media.detail)
+                        if (media.title.isNotEmpty()) Text(media.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                        if (media.artist.isNotEmpty()) Text(media.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                    }
                 }
-                artwork?.let { Image(it, contentDescription = "Album artwork", modifier = Modifier.size(96.dp)) }
-                if (!media.buttonsOnly || media.hasTransport) {
-                    PlaybackButtons(media) { action -> actions.request(BridgeyFeature.MEDIA, action) }
+                if (media.hasTransport) {
+                    PlaybackButtons(media) { action -> actions.requestMedia(media, action) }
                 }
                 key(media.player, media.title, media.artist, media.duration) {
                     if (media.duration > 0) {
@@ -77,17 +75,17 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                         Slider(value = position, enabled = "seek" in media.controls,
                             onValueChange = { dragged = it }, valueRange = 0f..media.duration.toFloat(),
                             onValueChangeFinished = {
-                                dragged?.let { actions.request(BridgeyFeature.MEDIA, "seek", it.roundToInt().toString()) }
+                                dragged?.let { actions.requestMedia(media, "seek", it.roundToInt().toString()) }
                                 dragged = null
                             })
                     }
                     if ("volume" in media.controls) {
                         var dragged by remember { mutableStateOf<Float?>(null) }
                         val volume = dragged ?: media.volume.toFloat()
-                        Text("Player volume · ${volume.roundToInt()}%")
+                        Text(stringResource(R.string.media_volume, volume.roundToInt()))
                         Slider(value = volume, onValueChange = { dragged = it }, valueRange = 0f..100f,
                             onValueChangeFinished = {
-                                dragged?.let { actions.request(BridgeyFeature.MEDIA, "volume", it.roundToInt().toString()) }
+                                dragged?.let { actions.requestMedia(media, "volume", it.roundToInt().toString()) }
                                 dragged = null
                             })
                     }
@@ -111,7 +109,7 @@ private fun PlaybackButtons(media: MacMediaState, onControl: (String) -> Unit) {
         FilledIconButton(
             modifier = Modifier.size(56.dp),
             enabled = "toggle" in media.controls,
-            onClick = { onControl("toggle") },
+            onClick = { onControl(media.playbackAction) },
         ) {
             val (icon, label) = when {
                 media.buttonsOnly -> R.drawable.ic_media_toggle to R.string.media_toggle

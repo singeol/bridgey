@@ -87,7 +87,7 @@ struct YandexPanel<Element: YandexElement> {
         case .toggle: return active(.toggle)?.press() == true
         case .previous: return active(.previous)?.press() == true
         case .next: return active(.next)?.press() == true
-        case .pause, .seek, .volume: return false
+        case .play, .pause, .seek, .volume: return false
         }
     }
 }

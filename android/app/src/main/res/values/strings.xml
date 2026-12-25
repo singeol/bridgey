@@ -11,4 +11,5 @@
     <string name="media_next">Next track</string>
     <string name="media_toggle">Play or pause</string>
     <string name="yandex_music">Yandex Music</string>
+    <string name="media_volume">Player volume · %1$d%%</string>
 </resources>

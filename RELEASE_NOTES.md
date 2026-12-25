@@ -1,9 +1,19 @@
-# Bridgey 0.6.0-rc.6 — Mac playback controls
+# Bridgey 0.6.0-rc.7 — Mac playback controls
 
-Use build 31 on both devices. This candidate is available for device
+Use build 32 on both devices. This candidate is available for device
 testing through GitHub Actions. The stable download remains 0.5.0.
 
-## Changes since rc.5
+## Changes since rc.6
+
+- Choose a single player on the Mac. Android now sends explicit Play and
+  Pause requests for Music and Spotify. Commands for a previously selected
+  player are discarded when both devices use build 32.
+- Music artwork appears in the Android app and is available to the system
+  media panel when the player supplies it. No artwork is downloaded.
+- After an Apple event succeeds the Mac samples playback again to catch
+  delayed track changes. The three Yandex Music buttons are unchanged.
+
+## Changes in rc.6
 
 - Yandex Music has three controls in Bridgey and in a compact Android
   notification. Previous and Next flank a single Play/Pause button whose
@@ -48,7 +58,7 @@ the Bridgey clipboard tile and configurable Mac shortcuts.
 Quit Bridgey on the Mac. Install the signed APK over the existing stable app
 and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
 and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Android build 31 is newer than that alpha for Android installation purposes.
+from 0.6. Android build 32 is newer than that alpha for Android installation purposes.
 
 Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
 call and reconnecting during a call. OEM-specific behavior and the Galaxy S23

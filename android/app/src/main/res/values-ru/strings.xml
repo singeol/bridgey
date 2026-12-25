@@ -11,4 +11,5 @@
     <string name="media_next">Следующий трек</string>
     <string name="media_toggle">Воспроизведение или пауза</string>
     <string name="yandex_music">Яндекс Музыка</string>
+    <string name="media_volume">Громкость плеера · %1$d%%</string>
 </resources>
