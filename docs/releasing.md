@@ -1,9 +1,9 @@
 # Releasing Bridgey
 
 Bridgey publishes a signed Android APK and a macOS DMG from tags matching `v*`.
-Without Apple secrets the Mac build uses an ad-hoc signature; when those
-secrets are configured, the same workflow adds Developer ID signing and
-notarization.
+A tag without Apple credentials still produces an ad hoc Mac build.
+Configuring Developer ID signing also requires notarization. See
+[store preparation](store-preparation.md) before uploading either app.
 
 ## Android signing
 
@@ -37,15 +37,23 @@ add these repository secrets:
 - `APPLE_API_KEY_ID`
 - `APPLE_API_ISSUER_ID`
 
-The workflow imports the certificate into a temporary keychain, signs Bridgey
-with Hardened Runtime and a secure timestamp, submits the DMG through
-`notarytool`, staples the accepted ticket, and verifies it with Gatekeeper.
+The workflow uses a temporary keychain, Hardened Runtime and a secure
+timestamp. It staples an accepted ticket to the app before packaging both
+archives. It signs and notarizes the disk image separately and assesses
+both the app and the disk image with Gatekeeper.
+
+Once the updated workflow is on the default branch and all six secrets
+are configured, run `gh workflow run release.yml --ref release/0.6` for a
+Developer ID rehearsal. Manual runs require notarization and skip the
+Android and GitHub publishing jobs. Never push a tag for a rehearsal.
 
 ## Test the 0.6 release branch
 
 Push `release/0.6` without a tag to run Build and Security. Run
 `gh workflow run verify-android-release.yml --ref release/0.6` for the
-signed APK. For new candidates, match artifacts to one commit and follow the
+signed APK and a separate AAB test artifact. The verifier checks the APK
+and every bundle payload against the 0.5.0 signing certificate. For new
+candidates, match artifacts to one commit and follow the
 [0.6 acceptance checklist](testing-0.6.md). Use build 32 for both clients.
 Reserve a higher number for the
 next release, including development releases on the 0.7 line.
