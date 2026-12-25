@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Bridgey is an open-source, local-first bridge between Android and macOS.">
+  <meta name="description" content="Send files, share a clipboard and reply to Android messages from your Mac over Wi-Fi. Free, open source and account-free.">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
   <meta name="theme-color" content="#06164f">
-  <title>Bridgey — Android and Mac, connected privately</title>
+  <title>Bridgey — Connect Android and Mac over Wi-Fi</title>
   <link rel="canonical" href="https://bridgey.ai/">
   <link rel="icon" href="assets/bridgey-icon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="home.css?v=2">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bridgey">
   <meta property="og:title" content="Bridgey — Android and Mac, connected privately">
@@ -34,7 +34,7 @@
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Android 8.0 or later; macOS 13 or later",
         "downloadUrl": "https://github.com/singeol/bridgey/releases/latest",
-        "softwareVersion": "0.5 alpha",
+        "softwareVersion": "0.5.0",
         "license": "https://github.com/singeol/bridgey/blob/main/LICENSE",
         "isAccessibleForFree": true,
         "image": "https://bridgey.ai/assets/bridgey-icon.png",
@@ -54,118 +54,101 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <a class="brand" href="#top" aria-label="Bridgey home">
-      <img src="assets/bridgey-icon.png" alt="" width="42" height="42">
-      <span>Bridgey</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#features">Features</a>
-      <a href="#privacy">Privacy</a>
-      <a href="#roadmap">Roadmap</a>
-      <a href="docs/">Docs</a>
+  <a class="skip" href="#try" data-ru="К демонстрации">Skip to demo</a>
+  <header class="wrap top">
+    <a class="brand" href="#top" id="top"><img src="assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
+    <nav aria-label="Bridgey">
+      <a href="#setup" data-ru="Установка">Setup</a>
+      <a href="#faq" data-ru="Вопросы">FAQ</a>
+      <a href="docs/index.html" data-ru="Инструкция">Docs</a>
+      <a href="https://github.com/singeol/bridgey">GitHub ↗</a>
     </nav>
-    <a class="button button-small" href="https://github.com/singeol/bridgey/releases/latest">Download</a>
+    <button id="lang" type="button" aria-label="Русский">RU</button>
+    <a class="cta" href="#download" data-ru="Скачать">Download</a>
   </header>
-
-  <main id="main">
-    <section class="hero" id="top">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="status-dot"></span> Open-source · local-first · v0.5 alpha</p>
-        <h1>Your Android and Mac,<br><span>on speaking terms.</span></h1>
-        <p class="hero-lead">Share clipboard content and files, mirror actionable notifications,
-          check battery state, find either device, and control phone calls — directly over your local network.</p>
-        <div class="hero-actions">
-          <a class="button" href="https://github.com/singeol/bridgey/releases/latest">Get the latest build</a>
-          <a class="text-link" href="https://github.com/singeol/bridgey">View source <span aria-hidden="true">↗</span></a>
+  <main>
+    <section class="intro wrap" id="try">
+      <h1><span id="line1">Copy on Android.</span><br><span id="line2">Paste on Mac.</span></h1>
+      <p class="lead" id="lead">Send a café address straight to your notes, without messaging yourself.</p>
+      <div class="scenarios" role="group" aria-label="Demo">
+        <button type="button" data-scene="text" aria-pressed="true" data-ru="Текст">Clipboard</button>
+        <button type="button" data-scene="photo" aria-pressed="false" data-ru="Файлы">Files</button>
+        <button type="button" data-scene="chat" aria-pressed="false" data-ru="Чаты">Messages</button>
+        <button type="button" data-scene="call" aria-pressed="false" data-ru="Звонки">Calls</button>
+        <button type="button" data-scene="music" aria-pressed="false"><span data-ru="Музыка">Music</span> <small>0.6</small></button>
+      </div>
+      <div class="stage" data-demo="text">
+        <div class="phone">
+          <div class="statusline"><span>10:24</span><span class="battery" aria-hidden="true"></span></div>
+          <div class="contact"><span class="avatar">M</span><b id="name">Mia</b></div>
+          <div class="message" id="origin">Meet here at 11?<br><mark>12 Park Lane</mark></div>
+          <button type="button" class="send" id="send">Send to Mac</button>
         </div>
-        <p class="platform-note">Android 8.0+ · macOS 13+ · No account required</p>
+        <div class="route" aria-hidden="true"><div class="parcel"><img src="assets/bridgey-icon.png" alt="" width="42" height="42"></div></div>
+        <div class="computer">
+          <div class="screen">
+            <div class="menubar"><span>Bridgey</span><span>10:24</span></div>
+            <div class="window">
+              <div class="bar"><span class="traffic" aria-hidden="true"></span><span id="appName">Notes</span></div>
+              <div class="paper" id="destination"><strong>Saturday brunch</strong><span>12 Park Lane</span></div>
+            </div>
+            <div class="dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><img src="assets/bridgey-icon.png" alt="" width="18" height="18"></div>
+          </div>
+          <div class="base"></div>
+        </div>
       </div>
-      <div class="hero-art" aria-label="A phone and Mac connected securely through Bridgey">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="device phone"><span></span></div>
-        <div class="connection"><i></i><i></i><i></i></div>
-        <div class="device mac"><span></span></div>
-        <img src="assets/bridgey-icon.png" alt="Bridgey icon" width="112" height="112">
+      <div class="demo-caption"><span aria-live="polite" id="result">Demo · Address pasted into Notes</span>
+        <button type="button" id="replay" data-ru="↻ Ещё раз">↻ Replay</button>
       </div>
+      <noscript><p>Interactive examples require JavaScript. Downloads and the setup guide work without it.</p></noscript>
     </section>
-
-    <section class="trust-strip" aria-label="Core properties">
-      <span>Encrypted pairing</span><span>Local network</span><span>No telemetry</span><span>MIT licensed</span>
-    </section>
-
-    <section class="section" id="features">
-      <div class="section-heading">
-        <p class="eyebrow">Available today</p>
-        <h2>The useful parts are already here.</h2>
-        <p>Bridgey is deliberately native on both platforms and keeps every capability independently controllable.</p>
-      </div>
-      <div class="feature-grid">
-        <article><span class="feature-number">01</span><h3>Clipboard</h3><p>Send plain text and rich HTML with explicit delivery acknowledgement and safe payload limits.</p></article>
-        <article><span class="feature-number">02</span><h3>File transfer</h3><p>Stream files in either direction with progress, cancellation, integrity checks, and partial-file cleanup.</p></article>
-        <article><span class="feature-number">03</span><h3>Notifications</h3><p>Mirror Android notifications to macOS, run exposed actions, reply inline, and keep dismissal state synchronized.</p></article>
-        <article><span class="feature-number">04</span><h3>Calls</h3><p>Start a validated number from the Mac and use visible Answer, Decline, and Hang Up controls.</p></article>
-        <article><span class="feature-number">05</span><h3>Battery</h3><p>See the connected Android device's charge and charging state without reaching for the phone.</p></article>
-        <article><span class="feature-number">06</span><h3>Find Device</h3><p>Ring either device from the other, with an explicit local stop action and synchronized state.</p></article>
-      </div>
-    </section>
-
-    <section class="section split" id="privacy">
+    <section id="download" class="download wrap">
       <div>
-        <p class="eyebrow">Private by design</p>
-        <h2>Your devices talk to each other — not to us.</h2>
+        <h2 data-ru="Установите на оба устройства">Get both apps</h2>
+        <p data-ru="Бесплатно · Версия 0.5.0 · Без аккаунта">Free · Stable 0.5.0 · No account</p>
       </div>
-      <div class="privacy-list">
-        <div><strong>01</strong><p><b>No account or cloud dependency.</b> Discovery and transport stay on the local network.</p></div>
-        <div><strong>02</strong><p><b>Mutual confirmation.</b> Both devices verify the same six-digit pairing code before trust is stored.</p></div>
-        <div><strong>03</strong><p><b>Per-device permissions.</b> Clipboard, files, notifications, battery, Find Device, and calls can be disabled separately.</p></div>
-        <div><strong>04</strong><p><b>Scoped access.</b> Bridgey does not request contacts, SMS history, full storage, screen recording, or Accessibility for its current feature set.</p></div>
+      <div class="packages">
+        <div><a class="cta" href="https://github.com/singeol/bridgey/releases/download/v0.5.0/Bridgey-Android.apk">Android <small>APK ↓</small></a><span>Android 8+</span></div>
+        <div><a class="cta" href="https://github.com/singeol/bridgey/releases/download/v0.5.0/Bridgey-macOS.dmg">macOS <small>DMG ↓</small></a><span>Apple Silicon · macOS 13+</span></div>
       </div>
     </section>
-
-    <section class="section" id="roadmap">
-      <div class="section-heading">
-        <p class="eyebrow">Road to 1.0</p>
-        <h2>Useful milestones, not a feature pile.</h2>
-      </div>
-      <div class="roadmap-grid">
-        <article><span>0.6</span><h3>Media & quick actions</h3><p>Playback controls, link handoff, Ping, Mac battery, tiles, and shortcuts.</p></article>
-        <article><span>0.7</span><h3>Remote input</h3><p>Opt-in touchpad, keyboard, presentation controls, and visible session safety.</p></article>
-        <article><span>0.8</span><h3>Files 2.0</h3><p>Folders, resumable transfers, scoped browsing, queues, and multiple devices.</p></article>
-        <article><span>0.9</span><h3>Automation</h3><p>Local allowlisted actions plus carefully isolated screen-sharing and SMS experiments.</p></article>
-        <article><span>1.0</span><h3>Stable companion</h3><p>A frozen protocol, migrations, stress testing, security review, and complete documentation.</p></article>
-      </div>
-      <a class="text-link" href="https://github.com/singeol/bridgey#roadmap">Read the detailed roadmap <span aria-hidden="true">↗</span></a>
+    <div class="checks"><a href="https://github.com/singeol/bridgey/releases/tag/v0.5.0" data-ru="Версия 0.5.0 и контрольные суммы ↗">Release notes and checksums ↗</a></div>
+    <section class="wrap band" id="setup">
+      <div class="title"><span data-ru="Подключение">Setup</span><h2 data-ru="Одна сеть. Один код.">One network. One code.</h2></div>
+      <ol class="steps">
+        <li><b data-ru="Откройте Bridgey">Open Bridgey</b><p data-ru="Подключите телефон и Mac к одной сети Wi-Fi. На Mac нажмите значок Bridgey в строке меню.">Connect both devices to the same Wi-Fi. On your Mac, open Bridgey from the menu bar.</p></li>
+        <li><b data-ru="Сверьте шесть цифр">Match six digits</b><p data-ru="Выберите своё устройство. Если коды совпадают, подтвердите подключение на обоих экранах.">Select your device. If the pairing codes match, confirm on both screens.</p></li>
+        <li><b data-ru="Попробуйте отправить текст">Try the clipboard</b><p data-ru="Скопируйте текст на телефоне и отправьте его из Bridgey. На Mac нажмите ⌘V.">Copy some text on Android, send it from Bridgey, then press ⌘V on your Mac.</p></li>
+      </ol>
+      <a class="more" href="docs/index.html#pair" data-ru="Подробная инструкция на английском →">Read the setup guide →</a>
     </section>
-
-    <section class="section" id="docs">
-      <div class="section-heading">
-        <p class="eyebrow">Documentation</p>
-        <h2>Understand it, build it, verify it.</h2>
-      </div>
-      <div class="docs-grid">
-        <a href="docs/"><span>Start here</span><h3>Install and connect</h3><p>Install both apps, pair your devices, and learn the everyday Bridgey workflows.</p><i>→</i></a>
-        <a href="https://github.com/singeol/bridgey/blob/main/docs/architecture.md"><span>Design</span><h3>Architecture</h3><p>Discovery, trust, transport, plugin boundaries, and lifecycle decisions.</p><i>↗</i></a>
-        <a href="https://github.com/singeol/bridgey/blob/main/docs/protocol.md"><span>Wire format</span><h3>Protocol</h3><p>Versioned envelopes, capabilities, encrypted payloads, and transfer semantics.</p><i>↗</i></a>
-        <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md"><span>Threat model</span><h3>Security</h3><p>Pairing guarantees, key storage, trust boundaries, and vulnerability reporting.</p><i>↗</i></a>
-        <a href="docs/#troubleshooting"><span>Support</span><h3>Troubleshooting</h3><p>Discovery, reconnection, notifications, calls, permissions, and diagnostics.</p><i>→</i></a>
-        <a href="docs/#build"><span>Contributors</span><h3>Build from source</h3><p>Android and macOS requirements, commands, tests, and deeper technical references.</p><i>→</i></a>
+    <section class="wrap band privacy" id="privacy">
+      <div class="title"><span data-ru="Приватность">Privacy</span><h2 data-ru="Данные остаются у вас.">Your devices talk directly.</h2></div>
+      <div><p data-ru="Файлы и сообщения идут по локальной сети. Вы решаете, какие приложения могут показывать уведомления на Mac. Разрешения для звонков можно не выдавать.">Files and messages travel over your local network. Choose which Android apps can show notifications on your Mac. Leave call controls off if you prefer.</p>
+        <a class="more" href="privacy/index.html" data-ru="Как Bridgey обрабатывает данные →">How Bridgey handles data →</a>
       </div>
     </section>
-
-    <section class="cta">
-      <img src="assets/bridgey-icon.png" alt="" width="76" height="76">
-      <div><p class="eyebrow">Ready to try it?</p><h2>Keep the bridge local.</h2></div>
-      <a class="button button-light" href="https://github.com/singeol/bridgey/releases/latest">Download Bridgey</a>
+    <section class="wrap band questions" id="faq">
+      <div class="title"><span data-ru="Вопросы">FAQ</span><h2 data-ru="Перед установкой">Before you install</h2></div>
+      <div>
+        <details><summary data-ru="Чем Bridgey отличается от AirDrop?">How does it compare to AirDrop?</summary><p data-ru="Bridgey связывает Android с Mac. Кроме передачи файлов можно отвечать на сообщения, обмениваться текстом, смотреть заряд телефона и искать устройство по звуку. Для работы установите Bridgey на оба устройства.">Bridgey pairs an Android phone with a Mac. Along with sharing files you can reply to messages, send text, see the phone battery and ring a misplaced device. Install Bridgey on both devices.</p></details>
+        <details><summary data-ru="Нужен ли интернет?">Does it need the internet?</summary><p data-ru="После установки достаточно общей локальной сети. Гостевой Wi-Fi может запрещать связь между устройствами.">Once installed, Bridgey works on a shared local network without internet access. Guest networks may block connections between devices.</p></details>
+        <details><summary data-ru="Можно ли разговаривать через Mac?">Can I talk through my Mac?</summary><p data-ru="На Mac можно принять или отклонить звонок, если Android разрешает это действие. Звук остаётся на телефоне или подключённой к нему гарнитуре.">Use your Mac to answer or decline calls when Android allows it. Call audio stays on your phone or its connected headset.</p></details>
+        <details><summary data-ru="Где найти управление музыкой?">Where are the music controls?</summary><p data-ru="Это демонстрация тестовой версии 0.6. В стабильной 0.5.0 плеера пока нет. В 0.6 выберите Music или Spotify на Mac. Для Яндекс Музыки доступны три кнопки.">Music controls are a 0.6 preview, unavailable in the stable 0.5.0 downloads. In 0.6 choose Music or Spotify on the Mac. Yandex Music has three transport buttons.</p></details>
+        <details><summary data-ru="Почему установка идёт через GitHub?">Why does the download come from GitHub?</summary><p data-ru="Скачивание идёт со страницы релиза проекта. APK подписан. Сборка Mac пока без нотарификации Apple. Если система блокирует установку, оставьте защиту включённой и сообщите нам версию ОС и текст предупреждения.">Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.</p></details>
+      </div>
+    </section>
+    <section class="wrap band" id="roadmap">
+      <div class="title"><span data-ru="Разработка">Roadmap</span><h2 data-ru="Что дальше">What’s next</h2></div>
+      <p data-ru="Тестируем плеер и быстрые действия 0.6. Затем готовим публикацию в магазинах. В планах — тачпад, управление презентациями и передача папок.">Playback controls and quick actions are in testing for 0.6. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.</p>
+      <a class="more" href="https://github.com/singeol/bridgey#roadmap" data-ru="Планы разработки и эксперименты ↗">Explore the roadmap and experiments ↗</a>
     </section>
   </main>
-
-  <footer>
-    <div class="brand"><img src="assets/bridgey-icon.png" alt="" width="34" height="34"><span>Bridgey</span></div>
-    <p>Open source under the MIT License. Built with Codex as an AI coding collaborator.</p>
-    <a href="https://github.com/singeol/bridgey">GitHub ↗</a>
+  <footer class="wrap"><a class="brand" href="#top"><img src="assets/bridgey-icon.png" alt="" width="30" height="30">Bridgey</a>
+    <a href="docs/index.html" data-ru="Документация">Documentation</a><a href="privacy/index.html" data-ru="Приватность">Privacy</a>
+    <a href="https://github.com/singeol/bridgey/issues" data-ru="Поддержка ↗">Support ↗</a><a href="https://github.com/singeol/bridgey">GitHub · MIT</a>
+    <span data-ru="Создано при участии Codex">Built with Codex</span>
   </footer>
+  <script src="home.js?v=2" defer></script>
 </body>
 </html>

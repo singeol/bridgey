@@ -34,13 +34,13 @@
 <body class="docs-page">
   <a class="skip-link" href="#docs-content">Skip to documentation</a>
   <header class="site-header docs-header">
-    <a class="brand" href="../" aria-label="Bridgey home">
+    <a class="brand" href="../index.html" aria-label="Bridgey home">
       <img src="../assets/bridgey-icon.png" alt="" width="42" height="42">
       <span>Bridgey</span>
     </a>
     <span class="docs-label">Documentation</span>
     <nav aria-label="Documentation navigation">
-      <a href="../">Overview</a>
+      <a href="../index.html">Overview</a>
       <a href="https://github.com/singeol/bridgey">GitHub</a>
     </nav>
     <a class="button button-small" href="https://github.com/singeol/bridgey/releases/latest">Download</a>
@@ -58,6 +58,8 @@
       <a href="#notifications">Notifications</a>
       <a href="#calls">Calls</a>
       <a href="#find-device">Find Device</a>
+      <a href="#media">Music · 0.6 preview</a>
+      <a href="../privacy/index.html">Privacy policy</a>
       <p>Reference</p>
       <a href="#permissions">Permissions</a>
       <a href="#troubleshooting">Troubleshooting</a>
@@ -67,10 +69,10 @@
 
     <main class="docs-content" id="docs-content">
       <section class="docs-hero" id="overview">
-        <p class="eyebrow">Bridgey docs · v0.5 alpha</p>
+        <p class="eyebrow">Bridgey docs · 0.5.0</p>
         <h1>Connect Android and macOS.</h1>
         <p>Bridgey works directly over your local network. No account, telemetry, or mandatory cloud service is involved.</p>
-        <div class="docs-callout"><strong>Alpha software</strong><span>Core workflows work, but call and notification behavior can still vary between Android vendors. Keep both apps updated while testing.</span></div>
+        <div class="docs-callout"><strong>Device support</strong><span>Core workflows work, but call and notification behavior can still vary between Android vendors. Keep both apps updated while testing.</span></div>
       </section>
 
       <section class="docs-article" id="install">
@@ -84,11 +86,16 @@
         </ol>
         <div class="docs-note">Android may warn that the APK came from outside Google Play. Verify that it came from the official release page and compare the published SHA-256 checksum.</div>
         <h3>macOS</h3>
+        <p>Install the stable release with Homebrew on an Apple Silicon Mac running macOS 13 or later.</p>
+        <pre><code>brew tap singeol/bridgey https://github.com/singeol/bridgey.git
+brew install --cask singeol/bridgey/bridgey</code></pre>
+        <p>If Homebrew asks you to trust the cask, run <code>brew trust --cask singeol/bridgey/bridgey</code> and repeat the install command.</p>
+        <h4>Manual installation</h4>
         <ol>
-          <li>Download and extract the Bridgey macOS archive from the same release.</li>
+          <li>Open <code>Bridgey-macOS.dmg</code> from the same release after checking its SHA-256 checksum.</li>
           <li>Move <code>Bridgey.app</code> to Applications.</li>
-          <li>On the first unsigned build launch, Control-click the app, choose <b>Open</b>, and confirm.</li>
-          <li>Bridgey appears in the macOS menu bar rather than the Dock.</li>
+          <li>Version 0.5.0 uses an ad hoc signature and lacks Apple notarization. If your Mac blocks the app, check the release source and your device policy before proceeding.</li>
+          <li>Open Bridgey in the macOS menu bar.</li>
         </ol>
       </section>
 
@@ -108,7 +115,7 @@
         <p class="doc-kicker">03 · Everyday use</p>
         <h2>Clipboard</h2>
         <p>On Android, copy the content first and use <b>Send clipboard</b> from Bridgey's persistent notification. Android does not allow reliable silent background clipboard reads, so sending always starts from an explicit action.</p>
-        <p>On macOS, choose <b>Clipboard</b> in the menu-bar panel or use the configured global shortcut. Plain text and HTML are supported; oversized clipboard payloads should be sent as a diagnostic or regular file.</p>
+        <p>On macOS, choose <b>Clipboard</b> in the menu-bar panel or use the configured global shortcut. Use plain text or HTML. Send large items as files.</p>
       </section>
 
       <section class="docs-article" id="files">
@@ -146,17 +153,25 @@
         <p>Select <b>Ring</b> on the connected device card. The peer plays a find-device alert and exposes a local Stop action. Stopping on either side synchronizes the state to the other device.</p>
       </section>
 
+      <section class="docs-article" id="media">
+        <p class="doc-kicker">0.6 preview only</p>
+        <h2>Control music on Mac</h2>
+        <p>Enable media controls on both paired devices. On the Mac select one player under <b>Settings → Media → Player</b> and open it. Bridgey keeps your selection when another player starts playing. Sound stays on the Mac.</p>
+        <p>Music and Spotify use macOS Automation. Check the track and artist, then try playback, position and player volume where supported. Music can provide local artwork. Bridgey does not download Spotify artwork.</p>
+        <p>Yandex Music uses macOS Accessibility for previous, play/pause and next. On older macOS versions this permission can grant system-wide access. In this mode Android shows the same three buttons in Bridgey and its notification. The combined play/pause button stays the same.</p>
+      </section>
+
       <section class="docs-article" id="permissions">
         <p class="doc-kicker">08 · Privacy</p>
         <h2>Permissions</h2>
         <div class="permission-table" role="table" aria-label="Bridgey permissions">
           <div role="row"><b role="cell">Android notifications</b><span role="cell">Persistent connection, transfer actions, received files, and Find Device controls.</span></div>
-          <div role="row"><b role="cell">Notification access</b><span role="cell">Optional forwarding of sanitized notification metadata and exposed actions.</span></div>
+          <div role="row"><b role="cell">Notification access</b><span role="cell">Optional forwarding of app names, notification titles, text and available actions.</span></div>
           <div role="row"><b role="cell">Phone</b><span role="cell">Optional validated calling, state detection, Answer, Decline, and Hang Up.</span></div>
           <div role="row"><b role="cell">Local network</b><span role="cell">Discovery and encrypted direct communication between paired devices.</span></div>
           <div role="row"><b role="cell">macOS notifications</b><span role="cell">Optional display of mirrored Android notifications.</span></div>
         </div>
-        <p>Bridgey currently does not request location, contacts, SMS history, call log, microphone, camera, Accessibility, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
+        <p>Bridgey 0.5.0 does not request location, contacts, SMS history, call log, microphone, camera, Accessibility, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
       </section>
 
       <section class="docs-article" id="troubleshooting">
@@ -198,7 +213,7 @@ swift test -Xswiftc -warnings-as-errors
       </section>
 
       <nav class="docs-next" aria-label="Next steps">
-        <div><span>Next step</span><strong>Download the latest alpha and pair your devices.</strong></div>
+        <div><span>Next step</span><strong>Download the stable release and pair your devices.</strong></div>
         <a class="button" href="https://github.com/singeol/bridgey/releases/latest">Open releases</a>
       </nav>
     </main>
@@ -207,7 +222,7 @@ swift test -Xswiftc -warnings-as-errors
   <footer class="docs-footer">
     <div class="brand"><img src="../assets/bridgey-icon.png" alt="" width="34" height="34"><span>Bridgey</span></div>
     <p>Open source under the MIT License. Built with Codex as an AI coding collaborator.</p>
-    <a href="../">Back to overview</a>
+    <a href="../index.html">Back to overview</a>
   </footer>
 </body>
 </html>

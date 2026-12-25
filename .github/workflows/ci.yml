@@ -9,6 +9,13 @@ permissions:
   contents: read
 
 jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 ci/test_website.py
+      - run: node --check website/home.js
+
   android:
     runs-on: ubuntu-latest
     steps:
