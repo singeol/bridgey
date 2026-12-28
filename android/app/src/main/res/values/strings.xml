@@ -22,4 +22,7 @@
     <string name="media_timeout">No response from Mac</string>
     <string name="media_offline">Command not sent</string>
     <string name="media_disabled">Media controls unavailable</string>
+    <string name="media_show_panel">Show in notification shade</string>
+    <string name="media_hide_panel">Hide from notification shade</string>
+    <string name="media_stale">Waiting for the Mac to report playback</string>
 </resources>

@@ -4,6 +4,24 @@ The release uses **Android 0.6.0 (35)** and **macOS 0.6.0 (35)**. The 0.7
 alpha has a lower Android build number (26). Upgrading from that alpha
 removes its experimental Keynote controls.
 
+## Android 0.6.1-rc.1 panel regression checks
+
+Pair Android build 36 with the 0.6.0 Mac app. The published 0.6.0 tag
+and the Mac player integration are unchanged.
+
+- Start playback, pause, and resume with the Android panel. Hide the
+  panel from the app. A new track or volume update must not restore it.
+  Show it again from the app. Neither action should change Mac audio.
+- Dismiss a paused panel or the Yandex Music notification. Verify the app
+  still controls the player. A stale action must not hide another player.
+- Quit the selected player completely on the Mac, disable media or disconnect.
+  After the phone learns of the change, there should be no active Bridgey
+  session or media notification (42460). Keep the connection service
+  notification (42458) separate. Check the Samsung lock screen and shade.
+- Simulate missing media updates with the transport still connected. The
+  panel expires after 30 seconds. A new valid sample restores the controls.
+  Repeated identical samples must renew the timeout.
+
 ## Candidate downloads
 
 On the `release/0.6` branch, get `Bridgey-Android-release-candidate` from

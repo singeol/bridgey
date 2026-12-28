@@ -35,13 +35,19 @@ internal class MacMediaSession(
     private var generation = ""
 
     private fun current(): MacMediaState? = pairing.quickActions.media.value.takeIf {
-        it.hasTransport && pairing.state.value is PairingState.Connected && pairing.isFeatureAvailable(BridgeyFeature.MEDIA)
+        it.hasPanelContent && !pairing.quickActions.panelHidden.value &&
+            pairing.state.value is PairingState.Connected && pairing.isFeatureAvailable(BridgeyFeature.MEDIA)
     }
 
     private fun command(id: String, action: String, value: Int = 0) {
         if (id.isEmpty() || generation != id) return
         val state = current() ?: return
         val displayed = last ?: return
+        if (action == DISMISS) {
+            // This session is a remote. Removing its card must never stop audio on the Mac.
+            if (state.player == displayed.player) pairing.quickActions.setPanelHidden(displayed.player, true)
+            return
+        }
         val operand = when (action) {
             "seek" -> value.coerceIn(0, state.duration).toString()
             "volume" -> value.coerceIn(0, 100).toString()
@@ -62,6 +68,7 @@ internal class MacMediaSession(
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = command(id, "play")
                 override fun onPause() = command(id, "pause")
+                override fun onStop() = command(id, DISMISS)
                 override fun onSkipToPrevious() = command(id, "previous")
                 override fun onSkipToNext() = command(id, "next")
                 override fun onSeekTo(pos: Long) {
@@ -127,9 +134,9 @@ internal class MacMediaSession(
         } else if (volume?.currentVolume != state.volume) {
             volume?.setCurrentVolume(state.volume)
         }
-        var actions = 0L
+        var actions = PlaybackState.ACTION_STOP
         if ("toggle" in state.controls) {
-            actions = PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE
+            actions = actions or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE
         }
         if ("previous" in state.controls) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
         if ("next" in state.controls) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
@@ -154,6 +161,7 @@ internal class MacMediaSession(
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_bridgey_notification)
             .setContentIntent(openApp())
+            .setDeleteIntent(pendingCommand(DISMISS, 3))
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(true).setShowWhen(false)
@@ -222,18 +230,31 @@ internal class MacMediaSession(
 
     fun clear() {
         generation = ""
-        session?.release()
+        // Publish a terminal state while System UI still has the token. Release
+        // alone can leave a disconnected remote looking like an active player.
+        val active = session
         session = null
+        active?.apply {
+            setCallback(null)
+            setPlaybackState(PlaybackState.Builder()
+                .setActions(0L)
+                .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f)
+                .build())
+            isActive = false
+            setMetadata(null)
+        }
         volume = null
         last = null
         cover = null
         buttons = null
         manager.cancel(ID)
+        active?.release()
     }
 
     companion object {
         const val ACTION = "dev.bridgey.android.MEDIA_CONTROL"
         private const val EXTRA_ACTION = "mediaAction"
+        private const val DISMISS = "dismiss"
         private const val EXTRA_ID = "mediaSessionId"
         private const val CHANNEL = "bridgey_mac_media_v1"
         private const val ID = 42460

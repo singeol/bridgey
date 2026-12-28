@@ -124,8 +124,29 @@ class QuickActions(
     private data class Pending(val id: String, val action: String, val expiry: Job)
     private val pending = mutableMapOf<String, Pending>()
     private val sliders = MediaSliders()
+    private val panel = MediaPanel()
+    internal val panelHidden = panel.hidden
+    private var mediaExpiry: Job? = null
     private var sequence = 0L
     private val queuedSliders = linkedMapOf<String, String>()
+
+    @Synchronized internal fun setPanelHidden(displayedPlayer: String, hidden: Boolean) {
+        panel.setHidden(displayedPlayer, hidden)
+    }
+
+    private fun watchMedia(state: MacMediaState) {
+        mediaExpiry?.cancel()
+        val sample = panel.received(state)
+        if (!state.hasTransport) return
+        mediaExpiry = scope.launch {
+            delay(MEDIA_SAMPLE_TIMEOUT_MS)
+            synchronized(this@QuickActions) {
+                if (!panel.isCurrent(sample)) return@synchronized
+                clearMediaRequest()
+                mutableMedia.value = MacMediaState(detail = context.getString(R.string.media_stale))
+            }
+        }
+    }
 
     @Synchronized internal fun requestMedia(displayed: MacMediaState, action: String, value: String = "") {
         val current = mutableMedia.value
@@ -260,6 +281,7 @@ class QuickActions(
                 if (!next.sameTrack(previous)) queuedSliders.clear()
                 queuedSliders.keys.retainAll(next.controls)
                 mutableMedia.value = next
+                watchMedia(next)
             }
         }
     }
@@ -279,6 +301,9 @@ class QuickActions(
     }
 
     private fun clearMediaRequest() {
+        mediaExpiry?.cancel()
+        mediaExpiry = null
+        panel.reset()
         pending.remove(BridgeyFeature.MEDIA.key)?.expiry?.cancel()
         mutableMediaFeedback.value = null
         queuedSliders.clear()

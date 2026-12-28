@@ -22,4 +22,7 @@
     <string name="media_timeout">Нет ответа от Mac</string>
     <string name="media_offline">Команда не отправлена</string>
     <string name="media_disabled">Управление недоступно</string>
+    <string name="media_show_panel">Показать в шторке</string>
+    <string name="media_hide_panel">Скрыть из шторки</string>
+    <string name="media_stale">Ждём данные о воспроизведении с Mac</string>
 </resources>

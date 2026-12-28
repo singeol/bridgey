@@ -25,6 +25,7 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
     val status by actions.status.collectAsState()
     val media by actions.media.collectAsState()
     val feedback by actions.mediaFeedback.collectAsState()
+    val panelHidden by actions.panelHidden.collectAsState()
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,6 +94,11 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     }
                 }
                 if (media.hasTransport) {
+                    if (media.hasPanelContent) {
+                        TextButton(onClick = { actions.setPanelHidden(media.player, !panelHidden) }) {
+                            Text(stringResource(if (panelHidden) R.string.media_show_panel else R.string.media_hide_panel))
+                        }
+                    }
                     feedback?.let { Text(stringResource(it.message), style = MaterialTheme.typography.bodySmall) }
                     if (media.buttonsOnly) {
                         Text(stringResource(R.string.yandex_foreground_hint), style = MaterialTheme.typography.bodySmall,
