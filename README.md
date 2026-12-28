@@ -13,11 +13,17 @@ to provide a small, native and extensible subset of Apple Continuity and KDE
 Connect without accounts, telemetry, or a mandatory cloud service. A Linux
 client can later implement the same public protocol without Android changes.
 
-> Current release: v0.5.0. Android and macOS clients support
-> secure pairing, automatic reconnect, clipboard sharing, file transfer,
-> Android notification forwarding, battery status, Find Device, and starting a
-> phone call from macOS over the local network. Discovery data is intentionally
-> treated as untrusted.
+## [Bridgey 0.6.0](https://github.com/singeol/bridgey/releases/tag/v0.6.0)
+
+Control music on your Mac from Android, send web links in either direction
+and check your Mac’s battery on your phone. Version 0.6.0 also adds Ping,
+an Android clipboard tile and configurable Mac shortcuts.
+
+Download [Android APK](https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-Android.apk)
+and [macOS DMG](https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-macOS.dmg).
+Update both clients. The Mac app is ad hoc signed and has no Apple notarization.
+For the stable source, use [v0.6.0](https://github.com/singeol/bridgey/tree/v0.6.0).
+The main branch contains development work for 0.7.
 
 ## Install on Mac with Homebrew
 
@@ -91,6 +97,7 @@ the stable release.
 ### v0.6.0 — media and quick actions
 
 - [x] Control Music/Spotify on macOS from Android: play/pause, previous/next, seek, and player volume
+- [x] Control Yandex Music with Previous, Play/Pause and Next through macOS Accessibility
 - [x] Show bounded now-playing metadata and local Music artwork when exposed by the player
 - [x] Optionally pause the selected player while a phone call is ringing or active
 - [x] Send and explicitly open web links in either direction
@@ -99,12 +106,14 @@ the stable release.
 - [x] Add an Android Quick Settings tile and configurable macOS shortcuts
 - [ ] Complete multi-OEM stabilization of the v0.5 call and notification lifecycle
 
-The 0.6 feature implementation is ready for release-candidate testing, not yet
-device-certified. See the [complete 0.6 acceptance checklist](docs/testing-0.6.md).
-Media control is opt-in on Mac and uses public player automation; it is not
-universal browser/system media control. Artwork is optional, local-only, and
-currently limited to Music. Other Android vendors still need physical-device
-validation; unit-test coverage is not a substitute.
+In 0.6.0, enable **Media controls** and choose one player on the Mac
+under **Settings → Media**. Music and Spotify support seeking, player
+volume and playback controls in Bridgey and the Android media panel.
+Only Music provides artwork. Yandex Music has three experimental buttons
+and may ignore presses when its window is covered.
+
+See [tested devices and remaining checks](https://github.com/singeol/bridgey/blob/v0.6.0/docs/testing-0.6.md).
+Call and notification behavior can vary across Android devices.
 
 ### v0.7.0 — remote input and presentations
 
@@ -300,6 +309,9 @@ Bridgey asks for access only when the related feature needs it:
   `ANSWER_PHONE_CALLS` enables Answer, Decline, and Hang Up. Bridgey does not
   request contacts or call-log access. Without this opt-in, a request from Mac
   opens the system dialer through an Android notification for confirmation.
+- In 0.6.0, optional Mac playback control uses Automation for Music and
+  Spotify. The experimental Yandex Music controls require Accessibility.
+  On macOS 27.3 and later, you can limit that permission to Yandex Music.
 - macOS local-network access is required for Bonjour discovery and direct
   encrypted connections to Android devices.
 - macOS notifications are optional and are requested only when the user enables
@@ -308,7 +320,7 @@ Bridgey asks for access only when the related feature needs it:
   receive directory (`Downloads/Bridgey`).
 
 Bridgey does not request location, contacts, SMS, call-log, camera, microphone,
-screen recording, Accessibility, Input Monitoring, or Full Disk Access.
+screen recording, Input Monitoring, or Full Disk Access.
 Permission denial disables only the corresponding optional integration.
 
 ## Settings
