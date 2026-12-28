@@ -237,7 +237,7 @@ class PairingCoordinator(
         val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
         val text = item?.coerceToText(appContext)?.toString()
         if (text.isNullOrEmpty()) {
-            mutableClipboardStatus.value = "Clipboard unavailable. Copy text, return to Bridgey, and try again."
+            mutableClipboardStatus.value = appContext.getString(R.string.clipboard_retry)
         } else {
             sendClipboardContent(text, item.htmlText)
         }
@@ -252,30 +252,30 @@ class PairingCoordinator(
         onResult: (ClipboardSendResult) -> Unit = {},
     ) {
         if (!isFeatureAvailable(BridgeyFeature.CLIPBOARD)) {
-            mutableClipboardStatus.value = "Clipboard is turned off on one of your devices"
+            mutableClipboardStatus.value = appContext.getString(R.string.clipboard_off)
             onResult(ClipboardSendResult.DISABLED)
             return
         }
         if (text.isEmpty()) {
-            mutableClipboardStatus.value = "Clipboard is empty"
+            mutableClipboardStatus.value = appContext.getString(R.string.clipboard_empty)
             onResult(ClipboardSendResult.EMPTY)
             return
         }
         if (!clipboardTextFits(text)) {
-            mutableClipboardStatus.value = "Clipboard exceeds 32 KiB. Send large text or diagnostics as a file."
+            mutableClipboardStatus.value = appContext.getString(R.string.clipboard_big)
             onResult(ClipboardSendResult.TOO_LARGE)
             return
         }
         val connectedSession = session
         if (connectedSession == null || mutableState.value !is PairingState.Connected) {
-            mutableClipboardStatus.value = "Not connected — clipboard was not sent"
+            mutableClipboardStatus.value = appContext.getString(R.string.clipboard_offline)
             onResult(ClipboardSendResult.NOT_CONNECTED)
             return
         }
         scope.launch {
             val current = connectedSession
             if (session !== current || mutableState.value !is PairingState.Connected) {
-                mutableClipboardStatus.value = "Not connected — clipboard was not sent"
+                mutableClipboardStatus.value = appContext.getString(R.string.clipboard_offline)
                 onResult(ClipboardSendResult.NOT_CONNECTED)
                 return@launch
             }
@@ -293,23 +293,23 @@ class PairingCoordinator(
             )
             if (!current.send(message)) {
                 pendingClipboardSends.remove(messageId)?.invoke(ClipboardSendResult.CONNECTION_LOST)
-                mutableClipboardStatus.value = "Connection lost"
+                mutableClipboardStatus.value = appContext.getString(R.string.lost)
                 current.close()
                 return@launch
             }
-            mutableClipboardStatus.value = "Sending…"
+            mutableClipboardStatus.value = appContext.getString(R.string.media_sending)
             android.util.Log.i("Bridgey", "PLUGIN clipboard sent")
             delay(3_000)
             if (pendingClipboardSends.containsKey(messageId) && session === current) {
                 if (!current.send(message)) {
                     pendingClipboardSends.remove(messageId)?.invoke(ClipboardSendResult.CONNECTION_LOST)
-                    mutableClipboardStatus.value = "Connection lost"
+                    mutableClipboardStatus.value = appContext.getString(R.string.lost)
                     current.close()
                     return@launch
                 }
                 delay(3_000)
                 pendingClipboardSends.remove(messageId)?.let { callback ->
-                    mutableClipboardStatus.value = "No delivery acknowledgement"
+                    mutableClipboardStatus.value = appContext.getString(R.string.no_ack)
                     callback(ClipboardSendResult.NO_ACKNOWLEDGEMENT)
                 }
             }
@@ -346,17 +346,17 @@ class PairingCoordinator(
     fun sendPing() {
         val current = session
         if (current == null || mutableState.value !is PairingState.Connected) {
-            mutablePingStatus.value = "Mac is not connected"
+            mutablePingStatus.value = appContext.getString(R.string.mac_disconnected)
             return
         }
         if (!isFeatureAvailable(BridgeyFeature.PING)) {
-            mutablePingStatus.value = "Ping requires Bridgey 0.6 on both devices"
+            mutablePingStatus.value = appContext.getString(R.string.ping_version)
             return
         }
         val messageId = UUID.randomUUID().toString()
         val encrypted = Crypto.encrypt(current.pairingKey!!, JSONObject().put("version", 1).toString().toByteArray())
         pendingPingId = messageId
-        mutablePingStatus.value = "Pinging Mac…"
+        mutablePingStatus.value = appContext.getString(R.string.ping_mac)
         scope.launch {
             if (session !== current || !current.send(
                     Message(
@@ -370,14 +370,14 @@ class PairingCoordinator(
             ) {
                 if (pendingPingId == messageId) {
                     pendingPingId = null
-                    mutablePingStatus.value = "Ping could not be sent"
+                    mutablePingStatus.value = appContext.getString(R.string.ping_error)
                 }
                 return@launch
             }
             delay(5_000)
             if (pendingPingId == messageId) {
                 pendingPingId = null
-                mutablePingStatus.value = "Mac did not acknowledge the ping"
+                mutablePingStatus.value = appContext.getString(R.string.ping_failed)
             }
         }
     }
@@ -985,7 +985,7 @@ class PairingCoordinator(
             "clipboard.ack" -> {
                 val messageId = message.messageId ?: return
                 pendingClipboardSends.remove(messageId)?.let { callback ->
-                    mutableClipboardStatus.value = "Delivered"
+                    mutableClipboardStatus.value = appContext.getString(R.string.delivery)
                     callback(ClipboardSendResult.DELIVERED)
                     android.util.Log.i("Bridgey", "PLUGIN clipboard acknowledged")
                 }
@@ -993,7 +993,7 @@ class PairingCoordinator(
             "clipboard.rejected" -> {
                 val messageId = message.messageId ?: return
                 pendingClipboardSends.remove(messageId)?.let { callback ->
-                    mutableClipboardStatus.value = "Clipboard is turned off on Mac"
+                    mutableClipboardStatus.value = appContext.getString(R.string.clipboard_mac_off)
                     callback(ClipboardSendResult.DISABLED)
                 }
             }
@@ -1010,7 +1010,7 @@ class PairingCoordinator(
                 val messageId = message.messageId ?: return
                 if (pendingPingId == messageId) {
                     pendingPingId = null
-                    mutablePingStatus.value = "Ping delivered"
+                    mutablePingStatus.value = appContext.getString(R.string.ping_delivered)
                 }
             }
             "battery.update" -> receiveBattery(current, message)

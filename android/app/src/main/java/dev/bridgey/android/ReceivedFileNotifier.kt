@@ -19,8 +19,8 @@ object ReceivedFileNotifier {
     fun show(context: Context, name: String, mimeType: String, uri: Uri) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Received files", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Files received from paired Bridgey devices"
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.received_files), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.received_desc)
             },
         )
         val intent = Intent()
@@ -39,7 +39,7 @@ object ReceivedFileNotifier {
             uri.toString().hashCode(),
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(dev.bridgey.android.R.drawable.ic_bridgey_notification)
-                .setContentTitle("File received")
+                .setContentTitle(context.getString(R.string.file_received))
                 .setContentText(name)
                 .setSubText("Download/Bridgey")
                 .setContentIntent(pendingIntent)
@@ -72,7 +72,7 @@ class OpenReceivedFileActivity : Activity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             if (runCatching { startActivity(fileIntent) }.isFailure) {
-                Toast.makeText(this, "File saved to Download/Bridgey", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.file_saved), Toast.LENGTH_LONG).show()
             }
         }
         finish()

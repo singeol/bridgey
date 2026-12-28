@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Bridgey ищет связанные устройства Android в локальной сети и подключается к ним.";
+"NSAppleEventsUsageDescription" = "Если включено управление медиа, Bridgey управляет выбранным плеером Music или Spotify и отправляет сведения о текущем треке на связанный телефон.";

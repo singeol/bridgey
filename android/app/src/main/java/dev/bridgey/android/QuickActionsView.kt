@@ -30,17 +30,17 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (linksEnabled) {
-                Text("Web links", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.links), style = MaterialTheme.typography.titleMedium)
                 Button(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                     actions.sendLink(text)
-                }) { Text("Send copied link to Mac") }
+                }) { Text(stringResource(R.string.send_link)) }
                 link?.let { url ->
                     Text(url, maxLines = 4)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = actions::openLink) { Text("Open link") }
-                        TextButton(onClick = actions::dismissLink) { Text("Dismiss") }
+                        Button(onClick = actions::openLink) { Text(stringResource(R.string.open_link)) }
+                        TextButton(onClick = actions::dismissLink) { Text(stringResource(R.string.dismiss)) }
                     }
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -55,7 +55,9 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(if (playerName.isEmpty()) "Mac" else "Mac · $playerName",
                             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        if (media.detail.isNotEmpty()) Text(media.detail)
+                        if (media.detail.isNotEmpty()) {
+                            Text(mediaDetail(media.detail))
+                        }
                         if (media.title.isNotEmpty()) Text(media.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                         if (media.artist.isNotEmpty()) Text(media.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                     }
@@ -143,3 +145,16 @@ private fun PlaybackButtons(media: MacMediaState, onControl: (String) -> Unit) {
 }
 
 private fun formatMediaTime(seconds: Int) = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+
+// Translate known status messages at the UI boundary. Older peers still send English.
+@Composable
+private fun mediaDetail(detail: String): String = when (detail) {
+    DEFAULT_MEDIA_HINT, "Select a player in Mac Settings → Media" -> stringResource(R.string.choose_player)
+    "Open Music on your Mac" -> stringResource(R.string.open_music)
+    "Open Spotify on your Mac" -> stringResource(R.string.open_spotify)
+    "Open Yandex Music on your Mac" -> stringResource(R.string.open_yandex)
+    "Refresh the selected player on your Mac" -> stringResource(R.string.refresh_player)
+    "Allow Bridgey in System Settings → Privacy & Security → Automation" -> stringResource(R.string.allow_automation)
+    "Open the Yandex Music desktop player on your Mac and select a track" -> stringResource(R.string.choose_yandex_track)
+    else -> detail
+}

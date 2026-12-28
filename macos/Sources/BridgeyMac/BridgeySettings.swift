@@ -16,15 +16,15 @@ enum BridgeyFeature: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .clipboard: "Clipboard"
-        case .files: "File transfer"
-        case .notifications: "Android notifications"
-        case .battery: "Battery status"
-        case .findDevice: "Find Device"
-        case .ping: "Ping"
-        case .links: "Web links"
-        case .media: "Media controls"
-        case .calls: "Calls from Mac"
+        case .clipboard: L10n.text("ui.clipboard", fallback: "Clipboard")
+        case .files: L10n.text("ui.file_transfer", fallback: "File transfer")
+        case .notifications: L10n.text("ui.mac.android", fallback: "Android notifications")
+        case .battery: L10n.text("ui.battery", fallback: "Battery status")
+        case .findDevice: L10n.text("ui.find_device", fallback: "Find Device")
+        case .ping: L10n.text("ui.ping", fallback: "Ping")
+        case .links: L10n.text("ui.links", fallback: "Web links")
+        case .media: L10n.text("ui.mac.mediaCtrl", fallback: "Media controls")
+        case .calls: L10n.text("ui.calls", fallback: "Calls from Mac")
         }
     }
 }
@@ -137,8 +137,8 @@ final class BridgeySettings: ObservableObject {
 
     func chooseReceiveFolder() {
         let panel = NSOpenPanel()
-        panel.title = "Choose where Bridgey saves received files"
-        panel.prompt = "Choose"
+        panel.title = L10n.text("ui.mac.pickFolder", fallback: "Choose where Bridgey saves received files")
+        panel.prompt = L10n.text("ui.mac.choose", fallback: "Choose")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false

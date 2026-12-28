@@ -6,7 +6,7 @@ final class FileDropWindowController: NSWindowController {
     init(pairing: PairingCoordinator) {
         let root = FileDropView(pairing: pairing)
         let window = NSWindow(contentViewController: NSHostingController(rootView: root))
-        window.title = "Bridgey File Drop"
+        window.title = L10n.text("ui.mac.drop", fallback: "Bridgey File Drop")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.setContentSize(NSSize(width: 460, height: 280))
         window.minSize = NSSize(width: 400, height: 240)
@@ -70,8 +70,8 @@ private struct FileDropView: View {
                 guard canSend, let url = urls.first else { return false }
                 return pairing.sendDroppedFile(url)
             } isTargeted: { isTargeted = $0 }
-            .accessibilityLabel("File drop area")
-            .accessibilityHint("Drop one file to send it to the connected Android device")
+            .accessibilityLabel(L10n.text("ui.mac.area", fallback: "File drop area"))
+            .accessibilityHint(L10n.text("ui.mac.drag", fallback: "Drop one file to send it to the connected Android device"))
         }
         .padding(24)
         .frame(minWidth: 400, minHeight: 240)

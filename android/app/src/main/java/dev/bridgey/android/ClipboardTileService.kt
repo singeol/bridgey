@@ -27,8 +27,8 @@ class ClipboardTileService : TileService() {
                     val ready = app.isBridgeyEnabled && app.pairing.state.value is PairingState.Connected &&
                         app.pairing.isFeatureAvailable(BridgeyFeature.CLIPBOARD)
                     state = if (ready) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-                    label = "Bridgey clipboard"
-                    if (Build.VERSION.SDK_INT >= 29) subtitle = if (ready) "Send to Mac" else "Open Bridgey"
+                    label = getString(R.string.clipboard_tile)
+                    if (Build.VERSION.SDK_INT >= 29) subtitle = if (ready) getString(R.string.send_to_mac) else getString(R.string.open_app)
                     updateTile()
                 }
             }

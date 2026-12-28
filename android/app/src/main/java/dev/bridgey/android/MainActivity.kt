@@ -251,7 +251,7 @@ class MainActivity : ComponentActivity() {
                 writeText(report, Charsets.UTF_8)
             }
         }.getOrElse {
-            android.widget.Toast.makeText(this, "Could not create diagnostics file", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, getString(R.string.diag_error), android.widget.Toast.LENGTH_LONG).show()
             return
         }
         val reportUri = FileProvider.getUriForFile(
@@ -262,12 +262,12 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent.createChooser(
             Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
-                putExtra(Intent.EXTRA_SUBJECT, "Bridgey diagnostics")
+                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.diag_title))
                 putExtra(Intent.EXTRA_STREAM, reportUri)
-                clipData = ClipData.newUri(contentResolver, "Bridgey diagnostics", reportUri)
+                clipData = ClipData.newUri(contentResolver, getString(R.string.diag_title), reportUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
-            "Export Bridgey diagnostics",
+            getString(R.string.diag_export),
         ))
     }
 }
@@ -284,8 +284,8 @@ private fun BridgeyTheme(content: @Composable () -> Unit) {
 private fun UnsupportedProfile() = Surface(Modifier.fillMaxSize()) {
     Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Bridgey", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Already active in the main phone profile", style = MaterialTheme.typography.titleLarge)
-        Text("Open Bridgey from the main profile to avoid showing this phone twice.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.main_profile), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.main_profile_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -331,12 +331,12 @@ private fun BridgeyApp(
                 title = {
                     Column {
                         Text("Bridgey", fontWeight = FontWeight.Bold)
-                        Text("Your devices, together", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.tagline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 actions = {
                     TextButton(onClick = { showingSettings = !showingSettings }) {
-                        Text(if (showingSettings) "Done" else "Settings")
+                        Text(if (showingSettings) stringResource(R.string.done) else stringResource(R.string.settings))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -428,21 +428,21 @@ private fun BridgeyApp(
     when (val state = pairingState) {
         is PairingState.Verification -> AlertDialog(
             onDismissRequest = pairing::cancel,
-            title = { Text("Verify this device") },
+            title = { Text(stringResource(R.string.verify)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Check that this code also appears on ${state.peerName}.")
+                    Text(stringResource(R.string.match_prompt, state.peerName))
                     Text(state.code, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                 }
             },
-            confirmButton = { Button(onClick = pairing::confirm) { Text("Codes match") } },
-            dismissButton = { TextButton(onClick = pairing::cancel) { Text("Cancel") } },
+            confirmButton = { Button(onClick = pairing::confirm) { Text(stringResource(R.string.match)) } },
+            dismissButton = { TextButton(onClick = pairing::cancel) { Text(stringResource(R.string.cancel)) } },
         )
         is PairingState.Failed -> AlertDialog(
             onDismissRequest = pairing::cancel,
-            title = { Text("Couldn’t connect") },
+            title = { Text(stringResource(R.string.failed)) },
             text = { Text(state.message) },
-            confirmButton = { Button(onClick = pairing::cancel) { Text("OK") } },
+            confirmButton = { Button(onClick = pairing::cancel) { Text(stringResource(R.string.ok)) } },
         )
         else -> Unit
     }
@@ -455,18 +455,18 @@ private fun BridgeyApp(
             title = {
                 Text(
                     when {
-                        isForwarding -> "Forward Android notifications?"
-                        isDirectCalls -> "Allow call status and controls?"
-                        else -> "Allow Bridgey notifications?"
+                        isForwarding -> stringResource(R.string.ask_forward)
+                        isDirectCalls -> stringResource(R.string.ask_calls)
+                        else -> stringResource(R.string.ask_notifications)
                     },
                 )
             },
             text = {
                 Text(
                     when {
-                        isForwarding -> "This optional access lets Bridgey read notification titles and text and send them only to your paired Mac over the encrypted local connection."
-                        isDirectCalls -> "These optional Phone permissions let an authenticated paired Mac start calls, distinguish ringing from active calls, and answer, decline, or hang up. Bridgey does not read contacts or call history."
-                        else -> "Bridgey uses notifications to keep the connection visible and show file transfers, received files, and Find Device. It does not use notifications for advertising."
+                        isForwarding -> stringResource(R.string.forward_explained)
+                        isDirectCalls -> stringResource(R.string.calls_explained)
+                        else -> stringResource(R.string.notifications_explained)
                     },
                 )
             },
@@ -478,9 +478,9 @@ private fun BridgeyApp(
                         isDirectCalls -> onRequestDirectCalls()
                         else -> onRequestAppNotifications()
                     }
-                }) { Text("Continue") }
+                }) { Text(stringResource(R.string.proceed)) }
             },
-            dismissButton = { TextButton(onClick = { permissionPrompt = null }) { Text("Not now") } },
+            dismissButton = { TextButton(onClick = { permissionPrompt = null }) { Text(stringResource(R.string.later)) } },
         )
     }
 
@@ -492,23 +492,23 @@ private fun BridgeyApp(
             (pairingState as? PairingState.Connected)?.deviceId,
         ) && remoteFeatures[requiredFeature] != false
         val summary = when {
-            content.files.size == 1 -> "Send the selected file to your Mac?"
-            content.files.isNotEmpty() -> "Send ${content.files.size} selected files to your Mac?"
-            else -> "Send the shared text to your Mac?"
+            content.files.size == 1 -> stringResource(R.string.share_file)
+            content.files.isNotEmpty() -> stringResource(R.string.share_files, content.files.size)
+            else -> stringResource(R.string.share_text)
         }
         AlertDialog(
             onDismissRequest = onSharedContentHandled,
-            title = { Text("Share with Bridgey") },
+            title = { Text(stringResource(R.string.share_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(summary)
                     when {
                         !isConnected -> Text(
-                            "Waiting for a trusted Mac to reconnect.",
+                            stringResource(R.string.waiting_mac),
                             color = MaterialTheme.colorScheme.error,
                         )
                         !featureAvailable -> Text(
-                            "This feature is turned off on one of your devices.",
+                            stringResource(R.string.feature_off),
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -522,7 +522,7 @@ private fun BridgeyApp(
                         content.files.forEach(pairing::sendFile)
                         onSharedContentHandled()
                     },
-                ) { Text("Send") }
+                ) { Text(stringResource(R.string.send)) }
             },
             dismissButton = {
                 Row {
@@ -531,9 +531,9 @@ private fun BridgeyApp(
                         TextButton(onClick = {
                             pairing.quickActions.sendLink(content.text.orEmpty())
                             onSharedContentHandled()
-                        }) { Text("Send as link") }
+                        }) { Text(stringResource(R.string.send_as_link)) }
                     }
-                    TextButton(onClick = onSharedContentHandled) { Text("Cancel") }
+                    TextButton(onClick = onSharedContentHandled) { Text(stringResource(R.string.cancel)) }
                 }
             },
         )
@@ -561,36 +561,36 @@ private fun SettingsScreen(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { SectionTitle("This phone") }
+        item { SectionTitle(stringResource(R.string.this_phone)) }
         item {
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = editedName,
                         onValueChange = { editedName = it.take(64) },
-                        label = { Text("Device name") },
+                        label = { Text(stringResource(R.string.device_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
                         onClick = { onDeviceNameChanged(editedName) },
                         enabled = editedName.trim().isNotEmpty() && editedName.trim() != state.deviceName,
-                    ) { Text("Save name") }
+                    ) { Text(stringResource(R.string.save_name)) }
                 }
             }
         }
 
-        item { SectionTitle("Features on this phone") }
+        item { SectionTitle(stringResource(R.string.phone_features)) }
         item {
             Text(
-                "These switches control what this phone shares with every paired device. Changes appear on a connected device immediately.",
+                stringResource(R.string.features_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
         items(BridgeyFeature.entries, key = { it.key }) { feature ->
             FeatureToggle(
-                title = feature.title,
+                title = stringResource(feature.titleRes),
                 enabled = state.globalFeatures[feature] != false,
                 onChanged = { onGlobalFeatureChanged(feature, it) },
             )
@@ -604,9 +604,9 @@ private fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("Call status and controls", fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.calls_controls), fontWeight = FontWeight.Medium)
                             Text(
-                                "Allows your paired Mac to start, identify, answer, decline, and end cellular calls.",
+                                stringResource(R.string.call_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -621,13 +621,13 @@ private fun SettingsScreen(
         }
 
         if (state.globalFeatures[BridgeyFeature.NOTIFICATIONS] != false) {
-            item { SectionTitle("Notification applications") }
+            item { SectionTitle(stringResource(R.string.notification_apps)) }
             item {
                 Text(
                     if (state.notificationApplications.isEmpty()) {
-                        "Applications appear here after they post a notification."
+                        stringResource(R.string.apps_empty)
                     } else {
-                        "Choose which applications may forward notifications to your paired Mac."
+                        stringResource(R.string.apps_hint)
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
@@ -659,24 +659,24 @@ private fun SettingsScreen(
             }
         }
 
-        item { SectionTitle("Paired devices") }
+        item { SectionTitle(stringResource(R.string.paired)) }
         if (trustedDevices.isEmpty()) {
-            item { Text("No paired devices", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(stringResource(R.string.no_paired), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         items(trustedDevices, key = { it.id }) { device ->
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(device.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(device.id.take(8), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Choose what this phone may use with this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.peer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     BridgeyFeature.entries.forEach { feature ->
                         val globallyEnabled = state.globalFeatures[feature] != false
                         val disabledRemotely = device.id == connectedDeviceId && remoteFeatures[feature] == false
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
-                                Text(feature.title, color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(feature.titleRes), color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (disabledRemotely) {
-                                    Text("Off on ${device.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                    Text(stringResource(R.string.off_peer, device.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                                 }
                             }
                             Switch(
@@ -686,16 +686,16 @@ private fun SettingsScreen(
                             )
                         }
                     }
-                    TextButton(onClick = { onForget(device.id) }) { Text("Forget device", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { onForget(device.id) }) { Text(stringResource(R.string.forget), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
-        item { SectionTitle("Diagnostics") }
+        item { SectionTitle(stringResource(R.string.diagnostics)) }
         item {
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Export a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = onExportDiagnostics) { Text("Share diagnostics file") }
+                    Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = onExportDiagnostics) { Text(stringResource(R.string.share_diagnostics)) }
                 }
             }
         }
@@ -779,10 +779,10 @@ private fun DeviceScreen(
         if (fileTransfers.isNotEmpty()) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("Recent transfers")
+                    SectionTitle(stringResource(R.string.recent))
                     Spacer(Modifier.weight(1f))
                     if (fileTransfers.values.any { !it.active }) {
-                        TextButton(onClick = pairing::clearTransferHistory) { Text("Clear") }
+                        TextButton(onClick = pairing::clearTransferHistory) { Text(stringResource(R.string.clear)) }
                     }
                 }
             }
@@ -797,20 +797,20 @@ private fun DeviceScreen(
 
         val visiblePeers = peers.filter { it.deviceIdHint != connected?.deviceId }
         if (visiblePeers.isNotEmpty()) {
-            item { SectionTitle("Nearby") }
+            item { SectionTitle(stringResource(R.string.nearby)) }
             items(visiblePeers, key = { it.key }) { peer ->
                 PeerCard(peer, peer.deviceIdHint in trustedIds, pairing)
             }
         }
 
-        item { SectionTitle("Services") }
-        item { Text("Quick Settings: edit the tiles in your notification shade and add ‘Bridgey clipboard’ to send copied text.", style = MaterialTheme.typography.bodySmall) }
+        item { SectionTitle(stringResource(R.string.services)) }
+        item { Text(stringResource(R.string.tile_hint), style = MaterialTheme.typography.bodySmall) }
         item {
             ServiceCard(
                 enabled = appNotificationsEnabled,
-                title = "Bridgey notifications",
-                detail = if (appNotificationsEnabled) "Connection, transfer, and Find Device controls are visible" else "Optional, but recommended for background controls",
-                action = if (appNotificationsEnabled) "Manage" else "Enable",
+                title = stringResource(R.string.notifications),
+                detail = if (appNotificationsEnabled) stringResource(R.string.notification_on) else stringResource(R.string.notification_off),
+                action = if (appNotificationsEnabled) stringResource(R.string.manage) else stringResource(R.string.enable),
                 onClick = onAppNotifications,
             )
         }
@@ -818,9 +818,9 @@ private fun DeviceScreen(
             item {
                 ServiceCard(
                     enabled = notificationAccessEnabled,
-                    title = "Notification forwarding",
-                    detail = if (notificationAccessEnabled) "Android notifications appear on your Mac" else "Permission is required to forward notifications",
-                    action = if (notificationAccessEnabled) "Manage" else "Enable",
+                    title = stringResource(R.string.notification_forwarding),
+                    detail = if (notificationAccessEnabled) stringResource(R.string.forwarding_on) else stringResource(R.string.forwarding_off),
+                    action = if (notificationAccessEnabled) stringResource(R.string.manage) else stringResource(R.string.enable),
                     onClick = onNotificationForwarding,
                 )
             }
@@ -829,13 +829,13 @@ private fun DeviceScreen(
         if (connected != null && connected.deviceId in trustedIds) {
             item {
                 TextButton(onClick = { pairing.forget(connected.deviceId) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Forget ${connected.peerName}")
+                    Text(stringResource(R.string.forget_peer, connected.peerName))
                 }
             }
         }
         item {
             OutlinedButton(onClick = onTurnOff, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text("Turn off Bridgey")
+                Text(stringResource(R.string.turn_off))
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
@@ -874,11 +874,12 @@ private fun ConnectedDeviceCard(
                     Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(8.dp).background(Color(0xFF2EAD69), CircleShape))
-                        Text("Connected securely", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f))
+                        Text(stringResource(R.string.connected), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f))
                     }
                     remoteBattery?.let { battery ->
                         Text(
-                            "Mac battery ${battery.level}%${if (battery.isCharging) " · Charging" else ""}",
+                            stringResource(R.string.battery_mac, battery.level) +
+                                if (battery.isCharging) " · " + stringResource(R.string.charging) else "",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f),
                         )
@@ -886,16 +887,16 @@ private fun ConnectedDeviceCard(
                 }
             }
             if (clipboardEnabled || filesEnabled) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (clipboardEnabled) QuickAction("Clipboard", "Copy", Modifier.weight(1f), onClipboard)
-                if (filesEnabled) QuickAction("File", "Send", Modifier.weight(1f), onFile)
+                if (clipboardEnabled) QuickAction(stringResource(R.string.clipboard), stringResource(R.string.copy), Modifier.weight(1f), onClipboard)
+                if (filesEnabled) QuickAction(stringResource(R.string.file), stringResource(R.string.send), Modifier.weight(1f), onFile)
                 if (clipboardEnabled.xor(filesEnabled)) Spacer(Modifier.weight(1f))
             }
             if (pingEnabled || findEnabled) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (pingEnabled) QuickAction("Ping", "Mac", Modifier.weight(1f), onPing)
+                if (pingEnabled) QuickAction(stringResource(R.string.ping), "Mac", Modifier.weight(1f), onPing)
                 if (findEnabled) {
                     QuickAction(
-                        if (phoneRinging || macRinging) "Stop" else "Ring",
-                        if (phoneRinging) "Phone" else "Mac",
+                        if (phoneRinging || macRinging) stringResource(R.string.stop) else stringResource(R.string.ring),
+                        if (phoneRinging) stringResource(R.string.phone) else "Mac",
                         Modifier.weight(1f),
                         if (phoneRinging || macRinging) onStopRing else onRing,
                     )
@@ -903,7 +904,7 @@ private fun ConnectedDeviceCard(
                 if (pingEnabled.xor(findEnabled)) Spacer(Modifier.weight(1f))
             }
             if (!clipboardEnabled && !filesEnabled && !findEnabled && !pingEnabled) {
-                Text("Quick actions are turned off in Settings on one of your devices.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.actions_off), style = MaterialTheme.typography.bodySmall)
             }
             clipboardStatus?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f)) }
             pingStatus?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f)) }
@@ -930,8 +931,8 @@ private fun QuickAction(title: String, subtitle: String, modifier: Modifier, act
 private fun DiscoveryHeader(state: PairingState, empty: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (state is PairingState.Connecting) "Connecting…" else "Looking for your Mac", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(if (empty) "Keep Bridgey open on both devices and use the same Wi‑Fi network." else "Choose a nearby device to connect securely.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (state is PairingState.Connecting) stringResource(R.string.connecting) else stringResource(R.string.looking), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(if (empty) stringResource(R.string.same_network) else stringResource(R.string.choose_peer), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -942,7 +943,7 @@ private fun PeerCard(peer: DiscoveredPeer, trusted: Boolean, pairing: PairingCoo
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(peer.deviceNameHint, fontWeight = FontWeight.SemiBold)
-                Text(if (trusted) "Paired · tap to reconnect" else "New device · tap to pair", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (trusted) stringResource(R.string.tap_reconnect) else stringResource(R.string.tap_pair), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         }
@@ -964,8 +965,8 @@ private fun TransferCard(transfer: FileTransferState, cancel: () -> Unit, retry:
                     )
                 }
                 when {
-                    transfer.active -> TextButton(onClick = cancel) { Text("Cancel") }
-                    transfer.retryable -> TextButton(onClick = retry) { Text("Retry") }
+                    transfer.active -> TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
+                    transfer.retryable -> TextButton(onClick = retry) { Text(stringResource(R.string.retry)) }
                 }
             }
             val percent = transfer.progressPercent

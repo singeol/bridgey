@@ -6,7 +6,7 @@ final class FileTransferWindowController: NSWindowController {
     init(pairing: PairingCoordinator) {
         let root = FileTransferView(pairing: pairing)
         let window = NSWindow(contentViewController: NSHostingController(rootView: root))
-        window.title = "Bridgey File Transfer"
+        window.title = L10n.text("ui.mac.title", fallback: "Bridgey File Transfer")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.setContentSize(NSSize(width: 620, height: 360))
         window.minSize = NSSize(width: 520, height: 260)
@@ -29,11 +29,11 @@ private struct FileTransferView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("File Transfer").font(.title2).fontWeight(.semibold)
+            Text(L10n.text("ui.file_transfer", fallback: "File transfer")).font(.title2).fontWeight(.semibold)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     if pairing.fileTransfers.isEmpty {
-                        Text("No recent file transfers").foregroundStyle(.secondary)
+                        Text(L10n.text("ui.mac.noRecent", fallback: "No recent file transfers")).foregroundStyle(.secondary)
                     } else {
                         ForEach(pairing.fileTransfers.values.sorted(by: { $0.startedAt > $1.startedAt })) { transfer in
                             HStack(alignment: .center, spacing: 12) {
@@ -44,11 +44,11 @@ private struct FileTransferView: View {
                                 }
                                 Spacer()
                                 if transfer.active {
-                                    Button("Cancel", role: .destructive) {
+                                    Button(L10n.text("ui.cancel", fallback: "Cancel"), role: .destructive) {
                                         pairing.cancelFileTransfer(id: transfer.id)
                                     }
                                 } else if transfer.retryable {
-                                    Button("Retry") { pairing.retryFileTransfer(id: transfer.id) }
+                                    Button(L10n.text("ui.retry", fallback: "Retry")) { pairing.retryFileTransfer(id: transfer.id) }
                                 }
                             }
                         }
@@ -59,13 +59,13 @@ private struct FileTransferView: View {
             Divider()
             HStack {
                 if pairing.fileTransferActive {
-                    Button("Cancel All", role: .destructive) { pairing.cancelFileTransfer() }
+                    Button(L10n.text("ui.mac.cancelAll", fallback: "Cancel All"), role: .destructive) { pairing.cancelFileTransfer() }
                 }
                 if pairing.fileTransfers.values.contains(where: { !$0.active }) {
-                    Button("Clear History") { pairing.clearTransferHistory() }
+                    Button(L10n.text("ui.mac.clear", fallback: "Clear history")) { pairing.clearTransferHistory() }
                 }
                 Spacer()
-                Button("Close") { NSApp.keyWindow?.close() }
+                Button(L10n.text("ui.mac.close", fallback: "Close")) { NSApp.keyWindow?.close() }
             }
         }
         .padding(24)

@@ -5,16 +5,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class BridgeyFeature(val key: String, val title: String) {
-    CLIPBOARD("clipboard", "Clipboard"),
-    FILES("files", "File transfer"),
-    NOTIFICATIONS("notifications", "Notification forwarding"),
-    BATTERY("battery", "Battery status"),
-    FIND_DEVICE("find_device", "Find Device"),
-    PING("ping", "Ping"),
-    LINKS("links", "Web links"),
-    MEDIA("media", "Mac media controls"),
-    CALLS("calls", "Calls from Mac"),
+enum class BridgeyFeature(val key: String, @androidx.annotation.StringRes val titleRes: Int) {
+    CLIPBOARD("clipboard", R.string.clipboard),
+    FILES("files", R.string.file_transfer),
+    NOTIFICATIONS("notifications", R.string.notification_forwarding),
+    BATTERY("battery", R.string.battery),
+    FIND_DEVICE("find_device", R.string.find_device),
+    PING("ping", R.string.ping),
+    LINKS("links", R.string.links),
+    MEDIA("media", R.string.mac_media),
+    CALLS("calls", R.string.calls),
 }
 
 internal fun featureEnabledByLegacyPeer(feature: BridgeyFeature): Boolean =

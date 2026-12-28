@@ -33,6 +33,7 @@ internal fun validatedWebLink(value: String): String? {
 
 private val transportButtons = setOf("previous", "toggle", "next")
 private val playerControls = transportButtons + setOf("seek", "volume")
+internal const val DEFAULT_MEDIA_HINT = "Enable a player in Mac Settings → Media"
 private const val YANDEX_MUSIC = "Yandex Music"
 
 internal fun enabledMediaControls(player: String, detail: String, controls: List<*>?): Set<String> {
@@ -49,7 +50,7 @@ internal fun enabledMediaControls(player: String, detail: String, controls: List
 data class MacMediaState(
     val player: String = "", val title: String = "", val artist: String = "",
     val playing: Boolean = false, val position: Int = 0, val duration: Int = 0, val volume: Int = 0,
-    val detail: String = "Enable a player in Mac Settings → Media",
+    val detail: String = DEFAULT_MEDIA_HINT,
     val artwork: String? = null,
     val controls: Set<String> = emptySet(),
     val sampleMs: Long = 0,
@@ -160,7 +161,7 @@ class QuickActions(
                 clearMediaRequest()
                 mutableMedia.value = MacMediaState()
                 mutableMediaFeedback.value = MediaFeedback.DISABLED
-            } else mutableStatus.value = "Feature is unavailable on one of your devices"
+            } else mutableStatus.value = context.getString(R.string.unavailable)
             return
         }
         if (feature == BridgeyFeature.MEDIA && mutableMedia.value.buttonsOnly &&
@@ -183,14 +184,14 @@ class QuickActions(
                     if (feature == BridgeyFeature.MEDIA) {
                         discardSliderRequests()
                         mutableMediaFeedback.value = MediaFeedback.TIMEOUT
-                    } else mutableStatus.value = "The other device did not confirm the request"
+                    } else mutableStatus.value = context.getString(R.string.not_confirmed)
                 }
             }
         }
         pending[feature.key] = Pending(id, action, expiry)
         sequence += 1
         if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.SENDING
-        else mutableStatus.value = "Sending…"
+        else mutableStatus.value = context.getString(R.string.media_sending)
         val payload = JSONObject().put("version", 1).put("requestId", id)
             .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence)
         if (feature == BridgeyFeature.MEDIA) payload.put("expectedPlayer", mutableMedia.value.player)
@@ -199,13 +200,13 @@ class QuickActions(
             if (feature == BridgeyFeature.MEDIA) {
                 discardSliderRequests()
                 mutableMediaFeedback.value = MediaFeedback.OFFLINE
-            } else mutableStatus.value = "Not connected — request not sent"
+            } else mutableStatus.value = context.getString(R.string.not_sent)
         }
     }
 
     @Synchronized fun sendLink(value: String) {
         val url = validatedWebLink(value)
-        if (url == null) { mutableStatus.value = "Copy a valid http or https link first"; return }
+        if (url == null) { mutableStatus.value = context.getString(R.string.valid_url); return }
         request(BridgeyFeature.LINKS, "offer", url)
     }
 
@@ -230,8 +231,8 @@ class QuickActions(
                 command.expiry.cancel()
                 val accepted = payload.opt("accepted") == true
                 if (feature == "links") {
-                    mutableStatus.value = if (accepted) "Link delivered — waiting for the user to open it"
-                        else "Link declined — check settings or dismiss the previous link"
+                    mutableStatus.value = if (accepted) context.getString(R.string.link_sent)
+                        else context.getString(R.string.link_declined)
                 } else if (feature == "media") {
                     mutableMediaFeedback.value = mutableMedia.value.commandFeedback(accepted)
                     if (command.action !in queuedSliders) {
@@ -291,7 +292,7 @@ class QuickActions(
         if (!available(BridgeyFeature.LINKS)) { dismissLink(); return }
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onSuccess { mutableLink.value = null }
-            .onFailure { mutableStatus.value = "No browser available" }
+            .onFailure { mutableStatus.value = context.getString(R.string.no_browser) }
     }
     fun dismissLink() { mutableLink.value = null }
     private fun discardSliderRequests() {

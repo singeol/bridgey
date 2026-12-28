@@ -157,7 +157,7 @@ internal class MacMediaSession(
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun notification(): Notification.Builder {
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Mac media", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.media_channel), NotificationManager.IMPORTANCE_LOW))
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_bridgey_notification)
             .setContentIntent(openApp())

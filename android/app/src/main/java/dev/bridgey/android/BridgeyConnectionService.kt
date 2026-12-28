@@ -25,10 +25,11 @@ class BridgeyConnectionService : Service() {
     private lateinit var notificationManager: NotificationManager
     private var mediaSession: MacMediaSession? = null
     private var supportedProfile = true
-    private var lastStatus = "Not connected · waiting for paired device"
+    private lateinit var lastStatus: String
 
     override fun onCreate() {
         super.onCreate()
+        lastStatus = getString(R.string.waiting_paired)
         val bridgey = application as BridgeyApplication
         if (!bridgey.isPrimaryUser || !bridgey.isBridgeyEnabled) {
             supportedProfile = false
@@ -37,22 +38,22 @@ class BridgeyConnectionService : Service() {
         }
         notificationManager = getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Bridgey clipboard", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Keeps paired Bridgey devices connected"
+            NotificationChannel(CHANNEL_ID, getString(R.string.clipboard_tile), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = getString(R.string.channel_link)
                 setSound(null, null)
                 enableVibration(false)
             },
         )
         notificationManager.createNotificationChannel(
-            NotificationChannel(TRANSFER_CHANNEL_ID, "File transfers", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows active Bridgey file transfers and cancellation"
+            NotificationChannel(TRANSFER_CHANNEL_ID, getString(R.string.transfers), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.channel_transfers)
                 setSound(null, null)
                 enableVibration(false)
             },
         )
         notificationManager.createNotificationChannel(
-            NotificationChannel(FIND_CHANNEL_ID, "Find device", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Shows when another Bridgey device is finding this phone"
+            NotificationChannel(FIND_CHANNEL_ID, getString(R.string.find_device), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = getString(R.string.channel_find)
                 setSound(null, null)
                 enableVibration(false)
             },
@@ -67,11 +68,11 @@ class BridgeyConnectionService : Service() {
             bridgey.pairing.state.collect { state ->
                 media.update()
                 lastStatus = when (state) {
-                    is PairingState.Connected -> "Connected to ${state.peerName}"
-                    is PairingState.Connecting -> "Connecting to ${state.peerName}…"
-                    is PairingState.Verification -> "Pairing confirmation required"
-                    is PairingState.Failed -> "Not connected"
-                    PairingState.Idle -> "Not connected · waiting for paired device"
+                    is PairingState.Connected -> getString(R.string.connected_peer, state.peerName)
+                    is PairingState.Connecting -> getString(R.string.connecting_peer, state.peerName)
+                    is PairingState.Verification -> getString(R.string.confirm_required)
+                    is PairingState.Failed -> getString(R.string.not_connected)
+                    PairingState.Idle -> getString(R.string.waiting_paired)
                 }
                 notificationManager.notify(NOTIFICATION_ID, buildNotification(lastStatus))
             }
@@ -133,7 +134,7 @@ class BridgeyConnectionService : Service() {
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setCategory(android.app.Notification.CATEGORY_PROGRESS)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel this file", cancelTransfer)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.cancel_file), cancelTransfer)
             transfer.progressPercent?.let { builder.setProgress(100, it, false) }
                 ?: builder.setProgress(0, 0, true)
             notificationManager.notify(
@@ -211,10 +212,10 @@ class BridgeyConnectionService : Service() {
         val pairing = (application as BridgeyApplication).pairing
         val connectedDeviceId = (pairing.state.value as? PairingState.Connected)?.deviceId
         if (connectedDeviceId != null && pairing.isFeatureAvailable(BridgeyFeature.CLIPBOARD)) {
-            notification.addAction(android.R.drawable.ic_menu_send, "Send clipboard", pendingCapture)
+            notification.addAction(android.R.drawable.ic_menu_send, getString(R.string.send_clipboard), pendingCapture)
         }
         return notification
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Turn off", turnOff)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.turn_off_action), turnOff)
             .build()
     }
 
@@ -229,13 +230,13 @@ class BridgeyConnectionService : Service() {
         )
         return android.app.Notification.Builder(this, FIND_CHANNEL_ID)
             .setSmallIcon(dev.bridgey.android.R.drawable.ic_bridgey_notification)
-            .setContentTitle("Bridgey is finding this phone")
-            .setContentText("Your Mac requested a sound")
+            .setContentTitle(getString(R.string.finding))
+            .setContentText(getString(R.string.ring_request))
             .setCategory(android.app.Notification.CATEGORY_ALARM)
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stop)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stop)
             .build()
     }
 
@@ -308,15 +309,15 @@ class ClipboardCaptureActivity : Activity() {
             val clipboard = getSystemService(ClipboardManager::class.java)
             val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this@ClipboardCaptureActivity)?.toString()
             if (text.isNullOrEmpty()) {
-                Toast.makeText(this@ClipboardCaptureActivity, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ClipboardCaptureActivity, getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
             } else {
                 val appContext = applicationContext
                 (application as BridgeyApplication).pairing.sendText(text) { result ->
                     Handler(Looper.getMainLooper()).post {
                         val message = when (result) {
                             ClipboardSendResult.DELIVERED -> "Clipboard sent to Mac"
-                            ClipboardSendResult.EMPTY -> "Clipboard is empty"
-                            ClipboardSendResult.DISABLED -> "Clipboard is turned off on one of your devices"
+                            ClipboardSendResult.EMPTY -> getString(R.string.clipboard_empty)
+                            ClipboardSendResult.DISABLED -> getString(R.string.clipboard_off)
                             ClipboardSendResult.NOT_CONNECTED -> "Not connected — clipboard not sent"
                             ClipboardSendResult.CONNECTION_LOST -> "Send failed — connection lost"
                             ClipboardSendResult.NO_ACKNOWLEDGEMENT -> "Mac did not confirm delivery"

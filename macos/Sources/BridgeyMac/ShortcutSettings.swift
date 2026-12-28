@@ -4,7 +4,14 @@ import SwiftUI
 enum ShortcutAction: String, CaseIterable, Identifiable {
     case clipboard, call, link, ping
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .clipboard: L10n.text("ui.clipboard", fallback: "Clipboard")
+        case .call: L10n.text("ui.call", fallback: "Call")
+        case .link: L10n.text("ui.link", fallback: "Link")
+        case .ping: L10n.text("ui.ping", fallback: "Ping")
+        }
+    }
     var defaultKey: String { switch self { case .clipboard: "C"; case .call: "P"; default: "Off" } }
 }
 
@@ -31,7 +38,7 @@ final class ShortcutSettings: ObservableObject {
     func setKey(_ key: String, for action: ShortcutAction) {
         guard key == "Off" || Self.keys.contains(where: { $0.0 == key }) else { return }
         guard key == "Off" || !keys.contains(where: { $0.key != action && $0.value == key }) else {
-            error = "That shortcut is already assigned to another Bridgey action"; return
+            error = L10n.text("ui.mac.duplicate", fallback: "That shortcut is already assigned to another Bridgey action"); return
         }
         keys[action] = key
         UserDefaults.standard.set(key, forKey: "shortcuts.\(action.rawValue)")
@@ -47,7 +54,7 @@ final class ShortcutSettings: ObservableObject {
             let hotkey = GlobalHotKey(keyCode: key.1,
                 modifiers: UInt32(controlKey | optionKey | (useShift ? shiftKey : 0)),
                 identifier: UInt32(index + 1)) { [weak self] in self?.perform(action) }
-            if !hotkey.isRegistered { error = "A shortcut is in use by another app. Choose a different key or add Shift." }
+            if !hotkey.isRegistered { error = L10n.text("ui.mac.busy", fallback: "A shortcut is in use by another app. Choose a different key or add Shift.") }
             registered.append(hotkey)
         }
     }
@@ -56,14 +63,14 @@ final class ShortcutSettings: ObservableObject {
 struct ShortcutSettingsView: View {
     @ObservedObject var shortcuts: ShortcutSettings
     var body: some View {
-        Section("Keyboard shortcuts") {
-            Text("Shortcuts use Control + Option and the selected key.")
+        Section(L10n.text("ui.mac.shortcuts", fallback: "Keyboard shortcuts")) {
+            Text(L10n.text("ui.mac.shortcutInfo", fallback: "Shortcuts use Control + Option and the selected key."))
                 .font(.caption).foregroundStyle(.secondary)
-            Toggle("Also require Shift", isOn: Binding(get: { shortcuts.useShift }, set: shortcuts.setShift))
+            Toggle(L10n.text("ui.mac.shift", fallback: "Also require Shift"), isOn: Binding(get: { shortcuts.useShift }, set: shortcuts.setShift))
             ForEach(ShortcutAction.allCases) { action in
                 Picker(action.title, selection: Binding(
                     get: { shortcuts.keys[action] ?? "Off" }, set: { shortcuts.setKey($0, for: action) })) {
-                    Text("Off").tag("Off")
+                    Text(L10n.text("ui.mac.off", fallback: "Off")).tag("Off")
                     ForEach(ShortcutSettings.keys, id: \.0) { Text($0.0).tag($0.0) }
                 }
             }

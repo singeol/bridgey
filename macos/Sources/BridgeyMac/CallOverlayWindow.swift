@@ -71,11 +71,11 @@ private struct CallOverlayView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
-                        .help("Hide call controls; they remain available in Bridgey")
+                        .help(L10n.text("ui.mac.hideCall", fallback: "Hide call controls; they remain available in Bridgey"))
                     }
 
                     if call.actions.isEmpty {
-                        Text("Use the phone to control this call.")
+                        Text(L10n.text("ui.mac.usePhone", fallback: "Use the phone to control this call."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {

@@ -79,7 +79,7 @@ private struct BridgeyPanel: View {
             } else {
                 switch pairing.state {
                 case let .connected(_, name): connectedCard(name: name)
-                case let .connecting(name): statusCard(title: "Connecting to \(name)", detail: "Establishing a secure session…", progress: true)
+                case let .connecting(name): statusCard(title: L10n.format("ui.connecting_peer", fallback: "Connecting to %@…", name), detail: L10n.text("ui.mac.secure", fallback: "Establishing a secure session…"), progress: true)
                 case let .verification(name, code): verificationCard(name: name, code: code)
                 case let .failed(message): failureCard(message)
                 case .idle: nearbyDevices
@@ -96,12 +96,12 @@ private struct BridgeyPanel: View {
             Divider()
             HStack {
                 Button(action: onOpenSettings) {
-                    Label("Settings", systemImage: "gearshape")
+                    Label(L10n.text("ui.settings", fallback: "Settings"), systemImage: "gearshape")
                 }
                 .buttonStyle(.plain)
-                .help("Settings")
+                .help(Text(L10n.text("ui.settings", fallback: "Settings")))
                 Spacer()
-                Button("Quit Bridgey") { NSApplication.shared.terminate(nil) }
+                Button(L10n.text("ui.mac.quit", fallback: "Quit Bridgey")) { NSApplication.shared.terminate(nil) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
             }
@@ -116,8 +116,8 @@ private struct BridgeyPanel: View {
     }
 
     private var headerSubtitle: String {
-        if case .connected = pairing.state { return "Connected securely" }
-        return "Ready on your local network"
+        if case .connected = pairing.state { return L10n.text("ui.connected", fallback: "Connected securely") }
+        return L10n.text("ui.mac.ready", fallback: "Ready on your local network")
     }
 
     @ViewBuilder
@@ -137,13 +137,13 @@ private struct BridgeyPanel: View {
                     if pairing.isFeatureAvailable(.battery) {
                         if let battery = pairing.remoteBattery {
                             Label(
-                                "\(battery.level)%\(battery.isCharging ? " · Charging" : "")",
+                                "\(battery.level)%\(battery.isCharging ? " · " + L10n.text("ui.charging", fallback: "Charging") : "")",
                                 systemImage: battery.isCharging ? "battery.100percent.bolt" : batterySymbol(battery.level)
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         } else {
-                            Text("Waiting for battery status…").font(.caption).foregroundStyle(.secondary)
+                            Text(L10n.text("ui.mac.wait", fallback: "Waiting for battery status…")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -152,7 +152,7 @@ private struct BridgeyPanel: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .disabled(pairing.fileTransferActive)
-                    .help("Disconnect")
+                    .help(L10n.text("ui.mac.disconnect", fallback: "Disconnect"))
             }
 
             if let call = pairing.remoteCall {
@@ -175,7 +175,7 @@ private struct BridgeyPanel: View {
                             }
                         }
                     } else {
-                        Text("Use the phone to control this call.")
+                        Text(L10n.text("ui.mac.usePhone", fallback: "Use the phone to control this call."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -185,14 +185,14 @@ private struct BridgeyPanel: View {
 
             LazyVGrid(columns: quickActionColumns, spacing: 8) {
                 if pairing.isFeatureAvailable(.clipboard) {
-                    actionButton("Clipboard", icon: "doc.on.clipboard") { pairing.sendClipboard() }
+                    actionButton(L10n.text("ui.clipboard", fallback: "Clipboard"), icon: "doc.on.clipboard") { pairing.sendClipboard() }
                 }
                 if pairing.isFeatureAvailable(.files) {
-                    actionButton("File", icon: "paperplane") { pairing.chooseAndSendFile() }
+                    actionButton(L10n.text("ui.file", fallback: "File"), icon: "paperplane") { pairing.chooseAndSendFile() }
                 }
                 if pairing.isFeatureAvailable(.findDevice) {
                     actionButton(
-                        pairing.macRinging || pairing.androidRinging ? "Stop" : "Ring",
+                        pairing.macRinging || pairing.androidRinging ? L10n.text("ui.stop", fallback: "Stop") : L10n.text("ui.ring", fallback: "Ring"),
                         icon: pairing.macRinging || pairing.androidRinging ? "stop.circle" : "bell"
                     ) {
                         if pairing.macRinging || pairing.androidRinging { pairing.stopFinding() }
@@ -200,15 +200,15 @@ private struct BridgeyPanel: View {
                     }
                 }
                 if pairing.isFeatureAvailable(.ping) {
-                    actionButton("Ping", icon: "wave.3.right") { pairing.sendPing() }
-                        .help("Play a short alert on Android")
+                    actionButton(L10n.text("ui.ping", fallback: "Ping"), icon: "wave.3.right") { pairing.sendPing() }
+                        .help(L10n.text("ui.mac.ring", fallback: "Play a short alert on Android"))
                 }
                 if pairing.isFeatureAvailable(.calls) {
-                    actionButton("Call", icon: "phone.arrow.up.right") { pairing.sendCallFromClipboard() }
-                        .help("Call the phone number currently in the clipboard")
+                    actionButton(L10n.text("ui.call", fallback: "Call"), icon: "phone.arrow.up.right") { pairing.sendCallFromClipboard() }
+                        .help(L10n.text("ui.mac.clipCall", fallback: "Call the phone number currently in the clipboard"))
                 }
                 if pairing.isFeatureAvailable(.links) {
-                    actionButton("Link", icon: "link") { pairing.quickActions.sendClipboardLink() }
+                    actionButton(L10n.text("ui.link", fallback: "Link"), icon: "link") { pairing.quickActions.sendClipboardLink() }
                 }
             }
             QuickActionsPanel(actions: pairing.quickActions)
@@ -233,7 +233,7 @@ private struct BridgeyPanel: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(Color.accentColor.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4]))
                     )
-                    .accessibilityHint("Opens a window that stays visible while you drag a file from Finder")
+                    .accessibilityHint(L10n.text("ui.mac.finder", fallback: "Opens a window that stays visible while you drag a file from Finder"))
             }
             if !pairing.isFeatureAvailable(.clipboard) &&
                 !pairing.isFeatureAvailable(.files) &&
@@ -241,29 +241,29 @@ private struct BridgeyPanel: View {
                 !pairing.isFeatureAvailable(.ping) &&
                 !pairing.isFeatureAvailable(.links) &&
                 !pairing.isFeatureAvailable(.calls) {
-                Text("Quick actions are turned off in Settings on one of your devices.")
+                Text(L10n.text("ui.actions_off", fallback: "Quick actions are turned off in Settings on one of your devices."))
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             if let status = pairing.clipboardStatus {
-                Label(status, systemImage: status == "Delivered" ? "checkmark.circle.fill" : "clock")
+                Label(L10n.status(status), systemImage: status == "Delivered" ? "checkmark.circle.fill" : "clock")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             if let status = pairing.callStatus {
-                Label(status, systemImage: status == "Call started on Android" ? "phone.fill" : "phone.badge.clock")
+                Label(L10n.status(status), systemImage: status == "Call started on Android" ? "phone.fill" : "phone.badge.clock")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             if let status = pairing.pingStatus {
-                Label(status, systemImage: status == "Ping delivered" ? "checkmark.circle.fill" : "wave.3.right")
+                Label(L10n.status(status), systemImage: status == "Ping delivered" ? "checkmark.circle.fill" : "wave.3.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             if pairing.isFeatureAvailable(.notifications) && !pairing.notificationsAuthorized {
                 Button { pairing.enableNotifications() } label: {
                     Label(
-                        pairing.notificationPermissionDetermined ? "Open notification settings" : "Enable Mac notifications",
+                        pairing.notificationPermissionDetermined ? L10n.text("ui.mac.alerts", fallback: "Open notification settings") : L10n.text("ui.mac.allow", fallback: "Enable Mac notifications"),
                         systemImage: "bell.badge"
                     )
                 }
@@ -290,7 +290,7 @@ private struct BridgeyPanel: View {
                 settings.completeOnboarding()
             }
             .buttonStyle(.borderedProminent)
-            .accessibilityHint("Closes the welcome guide and starts device discovery")
+            .accessibilityHint(L10n.text("ui.mac.onboard", fallback: "Closes the welcome guide and starts device discovery"))
         }
         .padding(14)
         .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -300,7 +300,7 @@ private struct BridgeyPanel: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 16, weight: .medium))
-                Text(title).font(.caption2)
+                Text(title).font(.caption2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -309,19 +309,19 @@ private struct BridgeyPanel: View {
         .buttonStyle(.plain)
         .background(.background.opacity(0.8), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityLabel(title)
-        .accessibilityHint("Runs the \(title.lowercased()) action for the connected device")
+        .accessibilityHint(L10n.format("ui.mac.action", fallback: "Runs the %@ action for the connected device", title))
     }
 
     @ViewBuilder
     private var nearbyDevices: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Nearby devices").font(.subheadline.weight(.semibold))
+            Text(L10n.text("ui.mac.near", fallback: "Nearby devices")).font(.subheadline.weight(.semibold))
             if discovery.peers.isEmpty {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Looking for Android devices")
-                        Text("Keep both devices on the same Wi‑Fi network.")
+                        Text(L10n.text("ui.mac.search", fallback: "Looking for Android devices"))
+                        Text(L10n.text("ui.mac.network", fallback: "Keep both devices on the same Wi‑Fi network."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -337,7 +337,7 @@ private struct BridgeyPanel: View {
                             Image(systemName: "smartphone").frame(width: 24)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(peer.deviceNameHint).lineLimit(1)
-                                Text(peer.deviceIDHint.map(pairing.trustedDeviceIDs.contains) == true ? "Paired · click to reconnect" : "Click to pair")
+                                Text(peer.deviceIDHint.map(pairing.trustedDeviceIDs.contains) == true ? L10n.text("ui.mac.reconnect", fallback: "Paired · click to reconnect") : L10n.text("ui.mac.pair", fallback: "Click to pair"))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -366,25 +366,25 @@ private struct BridgeyPanel: View {
 
     private func verificationCard(name: String, code: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Verify \(name)").font(.headline)
+            Text(L10n.format("ui.mac.verify", fallback: "Verify %@", name)).font(.headline)
             Text(code).font(.system(size: 32, weight: .semibold, design: .monospaced))
-            Text("Confirm only if the same code appears on both devices.").font(.caption).foregroundStyle(.secondary)
-            HStack { Button("Codes Match") { pairing.confirm() }.buttonStyle(.borderedProminent); Button("Cancel") { pairing.cancel() } }
+            Text(L10n.text("ui.mac.confirm", fallback: "Confirm only if the same code appears on both devices.")).font(.caption).foregroundStyle(.secondary)
+            HStack { Button(L10n.text("ui.match", fallback: "Codes match")) { pairing.confirm() }.buttonStyle(.borderedProminent); Button(L10n.text("ui.cancel", fallback: "Cancel")) { pairing.cancel() } }
         }
         .padding(14).background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func failureCard(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Couldn’t connect", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            Label(L10n.text("ui.failed", fallback: "Couldn’t connect"), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             Text(message).font(.caption).foregroundStyle(.secondary)
             HStack {
                 if message.contains("Local Network") {
-                    Button("Open Local Network Settings") {
+                    Button(L10n.text("ui.mac.networkSettings", fallback: "Open Local Network Settings")) {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)
                     }
                 }
-                Button("Dismiss") { pairing.cancel() }
+                Button(L10n.text("ui.dismiss", fallback: "Dismiss")) { pairing.cancel() }
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -423,7 +423,7 @@ private final class SettingsWindowController {
         if window == nil {
             let content = SettingsView(discovery: discovery, pairing: pairing, settings: settings)
             let created = NSWindow(contentViewController: NSHostingController(rootView: content))
-            created.title = "Bridgey Settings"
+            created.title = L10n.text("ui.mac.settings", fallback: "Bridgey Settings")
             created.styleMask = [.titled, .closable, .miniaturizable]
             created.setContentSize(NSSize(width: 600, height: 680))
             created.isReleasedWhenClosed = false
@@ -447,8 +447,8 @@ private struct SettingsView: View {
         Form {
             Section("Bridgey") {
                 HStack {
-                    TextField("Device name", text: $editedName)
-                    Button("Save") {
+                    TextField(L10n.text("ui.device_name", fallback: "Device name"), text: $editedName)
+                    Button(L10n.text("ui.mac.save", fallback: "Save")) {
                         settings.setDeviceName(editedName)
                         pairing.updateDeviceName(settings.deviceName)
                         discovery.updateDeviceName(settings.deviceName)
@@ -457,19 +457,19 @@ private struct SettingsView: View {
                 }
                 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
                 let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-                LabeledContent("Version", value: version + (build.map { " (\($0))" } ?? ""))
-                Toggle("Launch at login", isOn: Binding(
+                LabeledContent(L10n.text("ui.mac.version", fallback: "Version"), value: version + (build.map { " (\($0))" } ?? ""))
+                Toggle(L10n.text("ui.mac.autostart", fallback: "Launch at login"), isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.setLaunchAtLogin($0) }
                 ))
                 if let message = settings.loginItemMessage { Text(message).font(.caption).foregroundStyle(.red) }
                 HStack {
-                    LabeledContent("Received files", value: settings.receiveFolderPath)
-                    Button("Choose…") { settings.chooseReceiveFolder() }
+                    LabeledContent(L10n.text("ui.received_files", fallback: "Received files"), value: settings.receiveFolderPath)
+                    Button(L10n.text("ui.mac.choose", fallback: "Choose") + "…") { settings.chooseReceiveFolder() }
                 }
             }
-            Section("Features") {
-                Text("These switches control what this Mac shares with every paired device. Changes appear on a connected device immediately.")
+            Section(L10n.text("ui.mac.features", fallback: "Features")) {
+                Text(L10n.text("ui.mac.featuresDesc", fallback: "These switches control what this Mac shares with every paired device. Changes appear on a connected device immediately."))
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(BridgeyFeature.allCases) { feature in
                     Toggle(feature.title, isOn: Binding(
@@ -481,15 +481,15 @@ private struct SettingsView: View {
                     ))
                 }
                 if settings.globalFeatures[.notifications] != false && !pairing.notificationsAuthorized {
-                    Button(pairing.notificationPermissionDetermined ? "Open notification settings" : "Enable Mac notifications") {
+                    Button(pairing.notificationPermissionDetermined ? L10n.text("ui.mac.alerts", fallback: "Open notification settings") : L10n.text("ui.mac.allow", fallback: "Enable Mac notifications")) {
                         pairing.enableNotifications()
                     }
                 }
             }
-            Section("Phone links") {
-                Text("Make Bridgey handle tel: links from browsers and other Mac applications. The browser still asks before opening Bridgey.")
+            Section(L10n.text("ui.mac.tel", fallback: "Phone links")) {
+                Text(L10n.text("ui.mac.telDesc", fallback: "Make Bridgey handle tel: links from browsers and other Mac applications. The browser still asks before opening Bridgey."))
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Use Bridgey for phone links") { makeDefaultPhoneLinkHandler() }
+                Button(L10n.text("ui.mac.telAsk", fallback: "Use Bridgey for phone links")) { makeDefaultPhoneLinkHandler() }
                 if let phoneLinkStatus {
                     Text(phoneLinkStatus)
                         .font(.caption)
@@ -498,16 +498,16 @@ private struct SettingsView: View {
             }
             MediaSettingsView(media: pairing.mediaController, mediaEnabled: settings.isEnabled(.media, for: nil))
             ShortcutSettingsView(shortcuts: pairing.shortcuts)
-            Section("Notification history") {
-                Toggle("Keep a private local history", isOn: Binding(
+            Section(L10n.text("ui.mac.history", fallback: "Notification history")) {
+                Toggle(L10n.text("ui.mac.local", fallback: "Keep a private local history"), isOn: Binding(
                     get: { settings.notificationHistoryEnabled },
                     set: { settings.setNotificationHistoryEnabled($0) }
                 ))
-                Text("Off by default. When enabled, Bridgey keeps at most 200 notifications for 7 days on this Mac. Turning it off deletes the history.")
+                Text(L10n.text("ui.mac.historyDesc", fallback: "Off by default. When enabled, Bridgey keeps at most 200 notifications for 7 days on this Mac. Turning it off deletes the history."))
                     .font(.caption).foregroundStyle(.secondary)
                 if settings.notificationHistoryEnabled {
                     if pairing.notificationHistory.isEmpty {
-                        Text("No forwarded notifications yet.").foregroundStyle(.secondary)
+                        Text(L10n.text("ui.mac.empty", fallback: "No forwarded notifications yet.")).foregroundStyle(.secondary)
                     } else {
                         ForEach(Array(pairing.notificationHistory.prefix(20))) { item in
                             VStack(alignment: .leading, spacing: 2) {
@@ -524,15 +524,15 @@ private struct SettingsView: View {
                             }
                             .textSelection(.enabled)
                         }
-                        Button("Clear history", role: .destructive) { pairing.clearNotificationHistory() }
+                        Button(L10n.text("ui.mac.clear", fallback: "Clear history"), role: .destructive) { pairing.clearNotificationHistory() }
                     }
                 }
             }
-            Section("Paired devices") {
-                if pairing.trustedDevices.isEmpty { Text("No paired devices").foregroundStyle(.secondary) }
+            Section(L10n.text("ui.paired", fallback: "Paired devices")) {
+                if pairing.trustedDevices.isEmpty { Text(L10n.text("ui.no_paired", fallback: "No paired devices")).foregroundStyle(.secondary) }
                 ForEach(pairing.trustedDevices) { device in
                     DisclosureGroup(device.name) {
-                        Text("Choose what this Mac may use with this device.")
+                        Text(L10n.text("ui.peer_hint", fallback: "Choose what this phone may use with this device."))
                             .font(.caption).foregroundStyle(.secondary)
                         ForEach(BridgeyFeature.allCases) { feature in
                             Toggle(isOn: Binding(
@@ -550,22 +550,22 @@ private struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(feature.title)
                                     if connectedDeviceID == device.id && pairing.remoteFeatures[feature] == false {
-                                        Text("Off on \(device.name)").font(.caption2).foregroundStyle(.orange)
+                                        Text(L10n.format("ui.off_peer", fallback: "Off on %@", device.name)).font(.caption2).foregroundStyle(.orange)
                                     }
                                 }
                             }
                             .disabled(settings.globalFeatures[feature] == false)
                         }
-                        Button("Forget device", role: .destructive) { pairing.forget(deviceID: device.id) }
+                        Button(L10n.text("ui.forget", fallback: "Forget device"), role: .destructive) { pairing.forget(deviceID: device.id) }
                     }
                 }
             }
-            Section("Diagnostics") {
-                Text("Exports a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers.")
+            Section(L10n.text("ui.diagnostics", fallback: "Diagnostics")) {
+                Text(L10n.text("ui.export_hint", fallback: "Export a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers."))
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Export Diagnostics…") { pairing.exportDiagnostics() }
+                Button(L10n.text("ui.mac.diag", fallback: "Export Diagnostics…")) { pairing.exportDiagnostics() }
             }
-            Text("Bridgey communicates directly over your local network. Clipboard, files, and notification content are encrypted in transit.")
+            Text(L10n.text("ui.mac.privacy", fallback: "Bridgey communicates directly over your local network. Clipboard, files, and notification content are encrypted in transit."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
@@ -595,7 +595,7 @@ private struct SettingsView: View {
         ) { error in
             DispatchQueue.main.async {
                 phoneLinkStatus = error.map { "Could not register Bridgey: \($0.localizedDescription)" }
-                    ?? "Bridgey will now open phone links."
+                    ?? L10n.text("ui.mac.telDone", fallback: "Bridgey will now open phone links.")
             }
         }
     }
