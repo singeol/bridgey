@@ -3,6 +3,7 @@
   const stage = document.querySelector(".stage");
   const buttons = document.querySelectorAll("[data-scene]");
   const labels = Array.from(document.querySelectorAll("[data-ru]"), el => [el, el.textContent]);
+  const controls = Array.from(document.querySelectorAll("[data-label-ru]"), el => [el, el.getAttribute("aria-label")]);
   const language = new URLSearchParams(location.search).get("lang") || navigator.language;
   let ru = /^ru($|-)/i.test(language);
   let current = "text";
@@ -122,6 +123,7 @@
     byId("lang").setAttribute("aria-label", t("Русский", "English"));
     document.querySelector(".scenarios").setAttribute("aria-label", t("Examples", "Примеры"));
     for (const [el, en] of labels) el.textContent = t(en, el.dataset.ru);
+    for (const [el, en] of controls) el.setAttribute("aria-label", t(en, el.dataset.labelRu));
     for (const link of document.querySelectorAll('a[href^="privacy/"]')) {
       link.href = "privacy/index.html" + t("", "#ru");
     }

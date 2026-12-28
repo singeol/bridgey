@@ -52,6 +52,23 @@ class WebsiteTest(unittest.TestCase):
                         self.assertIn(url.fragment, pages[target].ids)
         ElementTree.parse(ROOT / "assets/bay.svg")
 
+    def test_screenshot_pairs(self):
+        home = Page(ROOT / "index.html")
+        names = re.findall(r'data-shot="([a-z0-9-]+)"', home.source)
+        self.assertEqual(len(names), 6)
+        self.assertEqual(len(set(names)), len(names))
+        self.assertEqual(set(re.findall(r'data-mode="(.*?)"', home.source)), {"light", "dark"})
+        for name in names:
+            for mode in ("light", "dark"):
+                path = f"assets/screens/{name}-{mode}.png"
+                with self.subTest(path=path):
+                    if mode == "dark":
+                        self.assertIn(path, home.links)
+                    header = (ROOT / path).read_bytes()[:24]
+                    self.assertEqual(header[:8], bytes.fromhex("89504e470d0a1a0a"))
+                    self.assertEqual(int.from_bytes(header[16:20], "big"), 1080)
+                    self.assertEqual(int.from_bytes(header[20:24], "big"), 2340)
+
     def test_stable_downloads_match_metadata(self):
         home = Page(ROOT / "index.html")
         data = re.search(r'<script type="application/ld\+json">(.*?)</script>', home.source, re.S)
