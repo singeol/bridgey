@@ -74,8 +74,8 @@
         for (let i = 0; i < 13; i++) bars.append(element("i"));
         return {
           title: t("Music on Mac.", "Музыка на Mac."), subtitle: t("Remote on Android.", "Пульт на Android."),
-          lead: t("0.6 preview · Choose a player on Mac. Try the phone button in this silent demo.",
-                  "Пробная версия 0.6 · Выберите плеер на Mac. Попробуйте кнопку на телефоне в примере без звука."),
+          lead: t("Choose a player on Mac. Try the phone button in this silent demo.",
+                  "Выберите плеер на Mac. Попробуйте кнопку на телефоне в примере без звука."),
           name: "Music", origin: [element("b", "Blue Bay"), element("br"), "June"], send: action, app: "Music",
           destination: [element("strong", "Blue Bay"), bars],
           result: playing ? t("0.6 · Playing on Mac", "0.6 · Играет на Mac") : t("0.6 · Paused on Mac", "0.6 · Пауза на Mac")

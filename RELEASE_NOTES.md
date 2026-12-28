@@ -1,82 +1,61 @@
-# Bridgey 0.6.0-rc.7 — Mac playback controls
+# Bridgey 0.6.0 — Media controls and quick actions
 
-Use Android 0.6.0-rc.7.2 (34) with macOS 0.6.0-rc.7 (32). This candidate is available for device
-testing through GitHub Actions. The stable download remains 0.5.0.
+You can now control music on your Mac from Android, send web links in
+either direction and check your Mac’s battery without leaving your phone.
 
-## Android 0.6.0-rc.7.2
+## Control playback from Android
 
-- When you release the playback or volume slider in Music or Spotify, the
-  app and Android media session hold the new value while the Mac catches up.
-  A rejected or unconfirmed change returns to the latest player reading.
-- Playback advances more smoothly between updates from the Mac.
+Enable **Media controls** on both devices. In Bridgey on your Mac, open
+**Settings → Media**, select a player and open its desktop app. Bridgey
+keeps your selection if you open another player. Audio stays on the Mac.
 
-## Android 0.6.0-rc.7.1
+- **Music and Spotify** support play, pause, previous, next, seeking and
+  player volume. Allow Automation on the Mac when prompted. The Android
+  app and system media panel show playback progress, the track and artist.
+  Music can also provide artwork. Bridgey does not download Spotify artwork.
+- **Yandex Music** is experimental. In the Mac app use **Open System Settings**
+  to grant Bridgey access to Yandex Music. Android shows Previous,
+  Play/Pause and Next in the app and a compact notification.
+  Keep the player window visible. The Mac can
+  accept a press even when the background player ignores it. Bridgey
+  leaves window focus unchanged.
+- **Pause on calls** is optional for Music and Spotify. It requires call
+  status and notification forwarding from the phone.
 
-- The app and notification report when the Mac accepts a Yandex Music
-  button press. Playback may stay unchanged in the background. Bring the
-  player to the front if needed. Bridgey leaves your window focus alone.
-- Changing players clears old command results. The Mac build is unchanged.
+## Quick actions
 
-## Changes since rc.6
+- Send a web link to your paired device and choose when to open it.
+- Ping the other device or check your Mac’s battery on Android.
+- Add the **Bridgey clipboard** tile in Android Quick Settings to send
+  copied text to your Mac. Customize clipboard, call, link and Ping
+  shortcuts on the Mac.
 
-- Choose a single player on the Mac. Android now sends explicit Play and
-  Pause requests for Music and Spotify. Commands for a previously selected
-  player are discarded when both devices use build 32 or later.
-- Music artwork appears in the Android app and is available to the system
-  media panel when the player supplies it. No artwork is downloaded.
-- After an Apple event succeeds the Mac samples playback again to catch
-  delayed track changes. The three Yandex Music buttons are unchanged.
+## Calls and notifications
 
-## Changes in rc.6
+- The Mac keeps the active call visible when a waiting call ends.
+  Android checks call state before acting on call controls.
+- Reconnecting restores active call notifications. Changes to an existing
+  notification no longer repeat the alert sound. Old action buttons expire
+  when their notification changes.
 
-- Yandex Music has three controls in Bridgey and in a compact Android
-  notification. Previous and Next flank a single Play/Pause button whose
-  icon stays the same. The desktop app sometimes reports an earlier track
-  and playback state. Bridgey omits these details, progress, seek, volume
-  and automatic pause on calls. Update the Mac to stop older shortcuts
-  and automatic pause. Android also filters data from older Mac versions.
-- Music and Spotify retain their Android media session, track details,
-  progress, seek, player volume and optional pause on calls. The Android
-  app can show artwork when Music supplies it.
+Thanks to the contributors who tested calls and improved notification handling
+in [#19](https://github.com/singeol/bridgey/issues/19),
+[#20](https://github.com/singeol/bridgey/pull/20),
+[#21](https://github.com/singeol/bridgey/pull/21) and
+[#22](https://github.com/singeol/bridgey/pull/22).
 
-## Set up Yandex Music
+## Install or update
 
-Open the desktop player and select a track. In Bridgey on your Mac enable
-**Media controls**, choose **Yandex Music** and click **Open System Settings…**.
-Under Privacy & Security choose System & App Protection Override on macOS 27
-or Accessibility on earlier versions. Add Bridgey if needed. On macOS 27.3
-or later use **Choose Apps** and select only Yandex Music. Keep the player
-window open. Allow Android notifications to use the three buttons in the shade.
+Install **Bridgey-Android.apk** over your current Android app. Quit Bridgey
+on your Mac and replace it using **Bridgey-macOS.dmg** or **Bridgey-macOS.zip**.
+Update both devices for the new controls. The APK uses the previous release
+signing key. The Mac app is ad hoc signed and has no Apple notarization.
 
-## Call and notification fixes from rc.3
+If you installed the 0.7 alpha, build 35 can replace it on Android.
+The experimental Keynote controls from that alpha are absent from 0.6.0.
 
-- The Mac keeps the first call visible after a waiting call ends. Updated
-  notifications no longer repeat the alert sound.
-- VoIP apps keep their own call controls. Android checks the phone state
-  before answering, declining or hanging up a cellular call.
-- Notification updates invalidate old action buttons. The Mac keeps Hang Up
-  visible when the dialer offers more actions than fit on the call card.
-- The Android listener reconciles removals after rebinding, cancels pending
-  call updates on disconnect and sends active calls again after a reconnect.
-
-## Try the 0.6 features
-
-Enable Media controls on the Mac and select Music or Spotify. Open the
-player. Test playback, seek, volume and optional pause during phone calls.
-For Yandex Music test the three buttons in the app and notification.
-Try sending links in both directions, Ping, Mac battery status on Android,
-the Bridgey clipboard tile and configurable Mac shortcuts.
-
-## Before upgrading
-
-Quit Bridgey on the Mac. Install the signed APK over the existing stable app
-and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
-and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Android build 34 is newer than that alpha for Android installation purposes.
-
-Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
-call and reconnecting during a call. OEM-specific behavior and the Galaxy S23
-installation report in [#54](https://github.com/singeol/bridgey/issues/54)
-remain open. Keep Play Protect enabled.
+Call and notification behavior can vary by device. The
+[Galaxy S23 installation report](https://github.com/singeol/bridgey/issues/54)
+needs separate verification. Keep Play Protect enabled.
 
 Built with the assistance of [OpenAI Codex](https://openai.com/codex/).

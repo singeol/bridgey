@@ -13,22 +13,16 @@ to provide a small, native and extensible subset of Apple Continuity and KDE
 Connect without accounts, telemetry, or a mandatory cloud service. A Linux
 client can later implement the same public protocol without Android changes.
 
-> Current release: v0.5.0. Android and macOS clients support
-> secure pairing, automatic reconnect, clipboard sharing, file transfer,
-> Android notification forwarding, battery status, Find Device, and starting a
-> phone call from macOS over the local network. Discovery data is intentionally
-> treated as untrusted.
+## [Bridgey 0.6.0](https://github.com/singeol/bridgey/releases/tag/v0.6.0)
 
-## Testing 0.6.0-rc.7
+Control Music or Spotify on your Mac from Android, send web links in
+either direction, and see your Mac’s battery on your phone. The release
+also adds Ping, an Android clipboard tile and configurable Mac shortcuts.
+Yandex Music has experimental three-button controls.
 
-Use Android 0.6.0-rc.7.2 (34) with Mac 0.6.0-rc.7 (32). This includes media controls, link sharing, Ping,
-Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
-Use the Android media panel for Music and Spotify. Yandex Music has three
-buttons in the app and in a separate notification. When the Mac accepts a
-press, the phone cannot confirm playback in Yandex Music. If a button has
-no effect, bring the player window to the front yourself. See the
-[installation and device checks](docs/testing-0.6.md).
-The separate 0.7 experiments are outside this release branch.
+Update both clients. Read the [release notes](RELEASE_NOTES.md) for
+setup and limitations. The separate 0.7 experiments remain outside this
+release.
 
 ## MVP scope
 
@@ -97,8 +91,9 @@ the stable release.
 - [x] Add an Android Quick Settings tile and configurable macOS shortcuts
 - [ ] Complete multi-OEM stabilization of the v0.5 call and notification lifecycle
 
-The 0.6 feature implementation is ready for release-candidate testing, not yet
-device-certified. See the [complete 0.6 acceptance checklist](docs/testing-0.6.md).
+See [device checks and known limitations](docs/testing-0.6.md) for the
+tested configurations and remaining call and notification checks.
+
 Enable **Media controls** on Mac and choose the player under **Media**.
 Music and Spotify use Automation. For **Yandex Music** (experimental), open
 the desktop player, choose a track and click **Open System Settings…**.

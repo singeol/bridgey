@@ -4,9 +4,11 @@
 
 - [ ] Complete the [paired-device tests](testing-0.6.md) with a matching Mac and Android build. Record failures, versions and the selected player.
 - [ ] Check the public downloads, support contact and privacy notice before entering the URLs in either console. The proposed [privacy page](../website/privacy/index.html) must be live at https://bridgey.ai/privacy/ first.
-- [ ] Capture app screenshots on test devices using fictional content. Remove real device names, network details, messages and account information.
+- [x] Capture Android screenshots with fictional content in an isolated emulator. Review both themes for personal information.
+- [ ] Capture matching macOS screenshots with fictional content.
 - [ ] Review the final data flows and permission disclosures against the binaries. Check the store privacy forms with the account holder.
-- [ ] Assign a fresh build number after 34 for the stable candidate. Keep the public GitHub release and each store rollout separate.
+- [x] Reserve build 35 on both platforms for GitHub release 0.6.0.
+- [ ] Choose higher build numbers for subsequent store uploads.
 
 ## Android
 

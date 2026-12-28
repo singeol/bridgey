@@ -58,7 +58,7 @@
       <a href="#notifications">Notifications</a>
       <a href="#calls">Calls</a>
       <a href="#find-device">Find Device</a>
-      <a href="#media">Music · 0.6 preview</a>
+      <a href="#media">Music</a>
       <a href="../privacy/index.html">Privacy policy</a>
       <p>Reference</p>
       <a href="#permissions">Permissions</a>
@@ -69,7 +69,7 @@
 
     <main class="docs-content" id="docs-content">
       <section class="docs-hero" id="overview">
-        <p class="eyebrow">Bridgey docs · 0.5.0</p>
+        <p class="eyebrow">Bridgey docs · 0.6.0</p>
         <h1>Connect Android and macOS.</h1>
         <p>Bridgey works directly over your local network. No account, telemetry, or mandatory cloud service is involved.</p>
         <div class="docs-callout"><strong>Device support</strong><span>Core workflows work, but call and notification behavior can still vary between Android vendors. Keep both apps updated while testing.</span></div>
@@ -94,7 +94,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <ol>
           <li>Open <code>Bridgey-macOS.dmg</code> from the same release after checking its SHA-256 checksum.</li>
           <li>Move <code>Bridgey.app</code> to Applications.</li>
-          <li>Version 0.5.0 uses an ad hoc signature and lacks Apple notarization. If your Mac blocks the app, check the release source and your device policy before proceeding.</li>
+          <li>Version 0.6.0 uses an ad hoc signature and lacks Apple notarization. If your Mac blocks the app, check the release source and your device policy before proceeding.</li>
           <li>Open Bridgey in the macOS menu bar.</li>
         </ol>
       </section>
@@ -154,7 +154,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
       </section>
 
       <section class="docs-article" id="media">
-        <p class="doc-kicker">0.6 preview only</p>
+        <p class="doc-kicker">Playback</p>
         <h2>Control music on Mac</h2>
         <p>Enable media controls on both paired devices. On the Mac select one player under <b>Settings → Media → Player</b> and open it. Bridgey keeps your selection when another player starts playing. Sound stays on the Mac.</p>
         <p>Music and Spotify use macOS Automation. Check the track and artist, then try playback, position and player volume where supported. Music can provide local artwork. Bridgey does not download Spotify artwork.</p>
@@ -169,9 +169,11 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
           <div role="row"><b role="cell">Notification access</b><span role="cell">Optional forwarding of app names, notification titles, text and available actions.</span></div>
           <div role="row"><b role="cell">Phone</b><span role="cell">Optional validated calling, state detection, Answer, Decline, and Hang Up.</span></div>
           <div role="row"><b role="cell">Local network</b><span role="cell">Discovery and encrypted direct communication between paired devices.</span></div>
+          <div role="row"><b role="cell">macOS Automation</b><span role="cell">Optional playback control for Music and Spotify.</span></div>
+          <div role="row"><b role="cell">macOS Accessibility</b><span role="cell">Optional three-button control of Yandex Music. The player may ignore a press when its window is covered.</span></div>
           <div role="row"><b role="cell">macOS notifications</b><span role="cell">Optional display of mirrored Android notifications.</span></div>
         </div>
-        <p>Bridgey 0.5.0 does not request location, contacts, SMS history, call log, microphone, camera, Accessibility, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
+        <p>Bridgey 0.6.0 does not request location, contacts, SMS history, call log, microphone, camera, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
       </section>
 
       <section class="docs-article" id="troubleshooting">
