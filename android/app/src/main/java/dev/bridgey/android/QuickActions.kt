@@ -81,8 +81,11 @@ data class MacMediaState(
     fun sampledAfter(last: MacMediaState, nowMs: Long): MacMediaState {
         if (buttonsOnly) return supportedState()
         // Some desktop views repeat a cached value while their window is in the background.
-        val repeated = playing && last.playing && sameTrack(last) && position == last.position
-        return copy(sampleMs = if (repeated) last.sampleMs else nowMs)
+        if (!playing || !last.playing || !sameTrack(last)) return copy(sampleMs = nowMs)
+        if (position == last.position) return copy(sampleMs = last.sampleMs)
+        // The Mac reports whole seconds. Don't rewind for a rounding difference.
+        val lag = last.positionMs(nowMs) - position * 1000L
+        return copy(sampleMs = if (lag in 1..999) nowMs - lag else nowMs)
     }
 }
 
@@ -118,7 +121,9 @@ class QuickActions(
     internal val mediaFeedback = mutableMediaFeedback.asStateFlow()
     private val mutableMedia = MutableStateFlow(MacMediaState())
     val media = mutableMedia.asStateFlow()
-    private val pending = mutableMapOf<String, Pair<String, Job>>()
+    private data class Pending(val id: String, val action: String, val expiry: Job)
+    private val pending = mutableMapOf<String, Pending>()
+    private val sliders = MediaSliders()
     private var sequence = 0L
     private val queuedSliders = linkedMapOf<String, String>()
 
@@ -128,34 +133,40 @@ class QuickActions(
         request(BridgeyFeature.MEDIA, control, value)
     }
 
-    private fun request(feature: BridgeyFeature, action: String, value: String = "") {
+    private fun request(feature: BridgeyFeature, action: String, value: String = "", queued: Boolean = false) {
         if (!available(feature)) {
-            if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.DISABLED
-            else mutableStatus.value = "Feature is unavailable on one of your devices"
+            if (feature == BridgeyFeature.MEDIA) {
+                clearMediaRequest()
+                mutableMedia.value = MacMediaState()
+                mutableMediaFeedback.value = MediaFeedback.DISABLED
+            } else mutableStatus.value = "Feature is unavailable on one of your devices"
             return
         }
         if (feature == BridgeyFeature.MEDIA && mutableMedia.value.buttonsOnly &&
             !mutableMedia.value.allowsButton(action)) return
+        val slider = feature == BridgeyFeature.MEDIA && (action == "seek" || action == "volume")
+        if (slider && !queued) {
+            if (!sliders.preview(action, value.toIntOrNull() ?: return, SystemClock.elapsedRealtime())) return
+            mutableMedia.value = sliders.displayed
+        }
         if (feature.key in pending) {
-            if (feature == BridgeyFeature.MEDIA && (action == "seek" || action == "volume")) {
-                queuedSliders[action] = value
-            }
+            if (slider) queuedSliders[action] = value
             return
         }
         val id = UUID.randomUUID().toString()
         val expiry = scope.launch {
             delay(8000)
             synchronized(this@QuickActions) {
-                if (pending[feature.key]?.first == id) {
+                if (pending[feature.key]?.id == id) {
                     pending.remove(feature.key)
                     if (feature == BridgeyFeature.MEDIA) {
-                        queuedSliders.clear()
+                        discardSliderRequests()
                         mutableMediaFeedback.value = MediaFeedback.TIMEOUT
                     } else mutableStatus.value = "The other device did not confirm the request"
                 }
             }
         }
-        pending[feature.key] = id to expiry
+        pending[feature.key] = Pending(id, action, expiry)
         sequence += 1
         if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.SENDING
         else mutableStatus.value = "Sending…"
@@ -163,9 +174,9 @@ class QuickActions(
             .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence)
         if (feature == BridgeyFeature.MEDIA) payload.put("expectedPlayer", mutableMedia.value.player)
         if (!send("quick.request", payload)) {
-            pending.remove(feature.key)?.second?.cancel()
+            pending.remove(feature.key)?.expiry?.cancel()
             if (feature == BridgeyFeature.MEDIA) {
-                queuedSliders.clear()
+                discardSliderRequests()
                 mutableMediaFeedback.value = MediaFeedback.OFFLINE
             } else mutableStatus.value = "Not connected — request not sent"
         }
@@ -192,19 +203,33 @@ class QuickActions(
             }
             "quick.result" -> {
                 val feature = payload.optString("feature")
-                if (pending[feature]?.first != payload.optString("requestId")) return
-                pending.remove(feature)?.second?.cancel()
+                val command = pending[feature] ?: return
+                if (command.id != payload.optString("requestId")) return
+                pending.remove(feature)
+                command.expiry.cancel()
                 val accepted = payload.opt("accepted") == true
                 if (feature == "links") {
                     mutableStatus.value = if (accepted) "Link delivered — waiting for the user to open it"
                         else "Link declined — check settings or dismiss the previous link"
                 } else if (feature == "media") {
                     mutableMediaFeedback.value = mutableMedia.value.commandFeedback(accepted)
+                    if (command.action !in queuedSliders) {
+                        val expire = sliders.result(command.action, accepted)
+                        mutableMedia.value = sliders.displayed
+                        if (expire != null) scope.launch {
+                            // Allow for the Mac's follow-up sample after 650 ms.
+                            delay(2000)
+                            synchronized(this@QuickActions) {
+                                expire()
+                                mutableMedia.value = sliders.displayed
+                            }
+                        }
+                    }
                     val next = queuedSliders.entries.firstOrNull()
                     if (next != null) {
                         val action = next.key
                         val value = queuedSliders.remove(action) ?: return
-                        if (action in mutableMedia.value.controls) request(BridgeyFeature.MEDIA, action, value)
+                        if (action in mutableMedia.value.controls) request(BridgeyFeature.MEDIA, action, value, queued = true)
                     }
                 }
             }
@@ -228,10 +253,10 @@ class QuickActions(
                     explicitPlayback = payload.opt("explicitPlayback") == true,
                 )
                 val previous = mutableMedia.value
-                val next = incoming.sampledAfter(previous, SystemClock.elapsedRealtime())
-                // Discard the old request as well as its caption. A delayed response
-                // must never appear under a newly selected player.
-                if (next.player != previous.player || !next.hasTransport) clearMediaRequest()
+                // A delayed response must never appear under a newly selected player.
+                if (incoming.player != previous.player || !incoming.hasTransport) clearMediaRequest()
+                sliders.sample(incoming, SystemClock.elapsedRealtime())
+                val next = sliders.displayed
                 if (!next.sameTrack(previous)) queuedSliders.clear()
                 queuedSliders.keys.retainAll(next.controls)
                 mutableMedia.value = next
@@ -247,15 +272,22 @@ class QuickActions(
             .onFailure { mutableStatus.value = "No browser available" }
     }
     fun dismissLink() { mutableLink.value = null }
+    private fun discardSliderRequests() {
+        queuedSliders.clear()
+        sliders.clear()
+        mutableMedia.value = sliders.displayed
+    }
+
     private fun clearMediaRequest() {
-        pending.remove(BridgeyFeature.MEDIA.key)?.second?.cancel()
+        pending.remove(BridgeyFeature.MEDIA.key)?.expiry?.cancel()
         mutableMediaFeedback.value = null
         queuedSliders.clear()
+        sliders.reset()
     }
 
     @Synchronized fun policyChanged() {
         if (!available(BridgeyFeature.LINKS)) {
-            pending.remove(BridgeyFeature.LINKS.key)?.second?.cancel()
+            pending.remove(BridgeyFeature.LINKS.key)?.expiry?.cancel()
             mutableLink.value = null
             mutableStatus.value = null
         }
@@ -266,7 +298,7 @@ class QuickActions(
     }
     @Synchronized fun reset() {
         clearMediaRequest()
-        pending.values.forEach { it.second.cancel() }; pending.clear()
+        pending.values.forEach { it.expiry.cancel() }; pending.clear()
         mutableLink.value = null; mutableMedia.value = MacMediaState(); mutableStatus.value = null
     }
 }

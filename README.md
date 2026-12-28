@@ -21,7 +21,7 @@ client can later implement the same public protocol without Android changes.
 
 ## Testing 0.6.0-rc.7
 
-Use Android 0.6.0-rc.7.1 (33) with Mac 0.6.0-rc.7 (32). This includes media controls, link sharing, Ping,
+Use Android 0.6.0-rc.7.2 (34) with Mac 0.6.0-rc.7 (32). This includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
 Use the Android media panel for Music and Spotify. Yandex Music has three
 buttons in the app and in a separate notification. When the Mac accepts a

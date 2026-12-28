@@ -54,7 +54,7 @@ Push `release/0.6` without a tag to run Build and Security. Run
 signed APK and a separate AAB test artifact. The verifier checks the APK
 and every bundle payload against the 0.5.0 signing certificate. For new
 candidates, match artifacts to one commit and follow the
-[0.6 acceptance checklist](testing-0.6.md). Use Android build 33 with macOS build 32.
+[0.6 acceptance checklist](testing-0.6.md). Use Android build 34 with macOS build 32.
 Reserve a higher number for the
 next release, including development releases on the 0.7 line.
 

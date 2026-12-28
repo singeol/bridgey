@@ -64,15 +64,15 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                 }
                 key(media.player, media.title, media.artist, media.duration) {
                     if (media.duration > 0) {
-                        val live by produceState(media.positionMs(SystemClock.elapsedRealtime()), media.sampleMs, media.playing) {
-                            do {
-                                value = media.positionMs(SystemClock.elapsedRealtime())
-                                if (!media.playing || value >= media.duration * 1000L) break
-                                delay(250)
-                            } while (true)
+                        var now by remember(media.sampleMs, media.playing) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+                        LaunchedEffect(media.sampleMs, media.playing, media.position) {
+                            while (media.playing && media.positionMs(now) < media.duration * 1000L) {
+                                delay(50)
+                                now = SystemClock.elapsedRealtime()
+                            }
                         }
                         var dragged by remember { mutableStateOf<Float?>(null) }
-                        val position = dragged ?: (live / 1000f)
+                        val position = dragged ?: (media.positionMs(now) / 1000f)
                         Text("${formatMediaTime(position.toInt())} / ${formatMediaTime(media.duration)}")
                         Slider(value = position, enabled = "seek" in media.controls,
                             onValueChange = { dragged = it }, valueRange = 0f..media.duration.toFloat(),

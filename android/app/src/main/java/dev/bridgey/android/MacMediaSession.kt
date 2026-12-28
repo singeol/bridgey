@@ -65,7 +65,7 @@ internal class MacMediaSession(
                 override fun onSkipToPrevious() = command(id, "previous")
                 override fun onSkipToNext() = command(id, "next")
                 override fun onSeekTo(pos: Long) {
-                    if (pos in 0L..604800000L) command(id, "seek", (pos / 1000L).toInt())
+                    if (pos in 0L..604800000L) command(id, "seek", ((pos + 500L) / 1000L).toInt())
                 }
             }, main)
         }

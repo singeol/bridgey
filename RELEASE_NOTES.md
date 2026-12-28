@@ -1,7 +1,14 @@
 # Bridgey 0.6.0-rc.7 — Mac playback controls
 
-Use Android 0.6.0-rc.7.1 (33) with macOS 0.6.0-rc.7 (32). This candidate is available for device
+Use Android 0.6.0-rc.7.2 (34) with macOS 0.6.0-rc.7 (32). This candidate is available for device
 testing through GitHub Actions. The stable download remains 0.5.0.
+
+## Android 0.6.0-rc.7.2
+
+- When you release the playback or volume slider in Music or Spotify, the
+  app and Android media session hold the new value while the Mac catches up.
+  A rejected or unconfirmed change returns to the latest player reading.
+- Playback advances more smoothly between updates from the Mac.
 
 ## Android 0.6.0-rc.7.1
 
@@ -65,7 +72,7 @@ the Bridgey clipboard tile and configurable Mac shortcuts.
 Quit Bridgey on the Mac. Install the signed APK over the existing stable app
 and replace the Mac app using the DMG or ZIP. The Mac build is ad-hoc signed
 and not notarized. The 0.7 alpha includes Keynote controls that are absent
-from 0.6. Android build 33 is newer than that alpha for Android installation purposes.
+from 0.6. Android build 34 is newer than that alpha for Android installation purposes.
 
 Follow the [device checklist](docs/testing-0.6.md). Test call waiting, a VoIP
 call and reconnecting during a call. OEM-specific behavior and the Galaxy S23

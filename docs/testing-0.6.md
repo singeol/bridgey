@@ -1,6 +1,6 @@
 # Bridgey 0.6.0-rc.7 device acceptance
 
-Test **Android 0.6.0-rc.7.1 (33)** with **macOS 0.6.0-rc.7 (32)**. Keep 0.5.0 as the
+Test **Android 0.6.0-rc.7.2 (34)** with **macOS 0.6.0-rc.7 (32)**. Keep 0.5.0 as the
 default download until device acceptance is recorded. The 0.7 alpha has a
 lower build number (26) and features outside the 0.6 branch. Upgrading from
 that alpha to this candidate removes its Keynote controls.
@@ -40,11 +40,12 @@ version and warning. Leave device protection enabled.
 | --- | --- |
 | Start a track in Music; repeat in Spotify | Android shows player, title, artist, playback state, position and volume; periodic updates arrive within about 10 seconds |
 | Play/pause, next/previous, seek, player volume | Only the selected Mac player changes; a command is acknowledged, rejected, or times out within 8 seconds, never stuck on Sending |
+| Drag seek and volume twice in quick succession in Music and Spotify | The card and media session follow the last gesture without jumping back to the old value. Playback continues while waiting. A rejection restores the Mac reading. If accepted but unconfirmed, check the reading again after two seconds |
 | Yandex Music on My Vibe and in a playlist | Previous, Play/Pause and Next control only the player. The center icon stays combined. No track, artist, playback state, artwork, progress, seek or volume is shown |
 | Yandex Music in the notification shade | A compact notification has the same available icons, with TalkBack labels. There is no Bridgey media session or remote volume. Check both notification sizes and themes |
 | Press once with Yandex Music behind another window | The Mac keeps focus on the other window. The phone reports that macOS accepted the press, without claiming playback changed. No retry. Check the app and notification, then bring the player forward manually and try again |
 | Switch players while a command is pending | A late reply cannot appear under a different player. Link and media feedback remain separate |
-| Android build 33 paired with an older Mac running Yandex Music | Ignore stale track data, artwork, slider controls and Play/Pause state. Update the Mac before testing calls |
+| Android build 34 paired with an older Mac running Yandex Music | Ignore stale track data, artwork, slider controls and Play/Pause state. Update the Mac before testing calls |
 | Open the Android player with Music or Spotify in light and dark themes | Previous and next flank a larger play or pause icon. The center icon follows playback. TalkBack announces each action in English and Russian |
 | Expand Android Quick Settings with Music or Spotify playing | A single Mac media card shows transport controls. Pause, play, previous, next and seek operate the selected player with Bridgey in the background |
 | Play for 30 seconds in Music and Spotify, pause and resume | Both Android time displays advance between Mac updates, stop when paused and resynchronize after a seek or a track change |
@@ -112,7 +113,7 @@ audio to Mac, read SMS history, or replace the dialer.
 | Swift protocol, policy, URL, media allowlist/artwork and replay tests | Automated on macOS CI with Xcode |
 | Maintainer's phone and Mac | rc.2 reported working on 2026-12-06. Individual checks and OS versions were not recorded. |
 | OnePlus 11 (OxygenOS) and MacBook (macOS 27) | [Contributor report in #19](https://github.com/singeol/bridgey/issues/19) for rc.2 with #21 and #22. Calls and notifications worked on that build. |
-| Samsung S25+ / MacBook | Builds 32/32 paired on Android 17. User confirmed Yandex Music responded in front and could ignore presses in the background. Full 33/32 acceptance pending |
+| Samsung S25+ / MacBook | Builds 32/32 paired on Android 17. User confirmed Yandex Music responded in front and could ignore presses in the background. On 33/32 the tester confirmed Music volume, cover art, seeking and track changes, with a brief slider jump on release. Retest on 34/32. Spotify is pending |
 | Samsung S23 | Check APK installation and [Play Protect report #54](https://github.com/singeol/bridgey/issues/54) separately. |
 | Pixel/AOSP | Pending physical-device call/notification and Quick Settings checks |
 | Other OEM (e.g. Xiaomi/HyperOS) | Pending; do not claim multi-OEM certification |
