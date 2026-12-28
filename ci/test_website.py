@@ -69,6 +69,26 @@ class WebsiteTest(unittest.TestCase):
                     self.assertEqual(int.from_bytes(header[16:20], "big"), 1080)
                     self.assertEqual(int.from_bytes(header[20:24], "big"), 2340)
 
+    def test_home_locales_cover_static_text_and_all_demos(self):
+        import html
+
+        home = Page(ROOT / "index.html")
+        home_js = (ROOT / "home.js").read_text(encoding="utf-8")
+        translations = (ROOT / "locales.js").read_text(encoding="utf-8")
+        catalogs = json.loads(translations.split("const bridgeyLocales = ", 1)[1].strip().removesuffix(";"))
+        options = set(re.findall(r'<option [^>]+value="([^"]+)"', home.source))
+        self.assertEqual(options, {"en", "ru", "es", "de", "fr", "pt-BR", "hi"})
+        self.assertEqual(set(catalogs), options - {"en"})
+        required = {html.unescape(label) for label in re.findall(r' data-i18n(?!-)[^>]*>([^<]+)<', home.source)}
+        required.update(re.findall(r'aria-label="([^"]+)" data-i18n-label', home.source))
+        required.update(re.findall(r'\bt\("([^"]+)"\)', home_js))
+        self.assertGreater(len(required), 110)
+        for locale, dictionary in catalogs.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(required, set(dictionary))
+                self.assertTrue(all(value.strip() for value in dictionary.values()))
+                self.assertTrue(dictionary["Demo · "].endswith(" "))
+
     def test_stable_downloads_match_metadata(self):
         home = Page(ROOT / "index.html")
         data = re.search(r'<script type="application/ld\+json">(.*?)</script>', home.source, re.S)

@@ -2,15 +2,23 @@
   const byId = id => document.getElementById(id);
   const stage = document.querySelector(".stage");
   const buttons = document.querySelectorAll("[data-scene]");
-  const labels = Array.from(document.querySelectorAll("[data-ru]"), el => [el, el.textContent]);
-  const controls = Array.from(document.querySelectorAll("[data-label-ru]"), el => [el, el.getAttribute("aria-label")]);
-  const language = new URLSearchParams(location.search).get("lang") || navigator.language;
-  let ru = /^ru($|-)/i.test(language);
+  const labels = Array.from(document.querySelectorAll("[data-i18n]"), el => [el, el.textContent]);
+  const controls = Array.from(document.querySelectorAll("[data-i18n-label]"), el => [el, el.getAttribute("aria-label")]);
+  const selector = byId("lang");
+  const locales = typeof bridgeyLocales === "undefined" ? {} : bridgeyLocales;
+  const requested = new URLSearchParams(location.search).get("lang");
+  const preferences = requested ? [requested] : (navigator.languages || [navigator.language]);
+  function supportedLocale(tag) {
+    const base = tag.toLowerCase().split(/[-_]/)[0];
+    const code = base === "pt" ? "pt-BR" : base;
+    return code === "en" || Object.hasOwn(locales, code) ? code : null;
+  }
+  let language = preferences.map(supportedLocale).find(Boolean) || "en";
   let current = "text";
   let playing = false;
   let timer;
 
-  const t = (en, russian) => ru ? russian : en;
+  const t = source => locales[language]?.[source] ?? source;
   function element(tag, label) {
     const node = document.createElement(tag);
     if (label) node.textContent = label;
@@ -20,52 +28,48 @@
   function photo() {
     const img = element("img");
     img.src = "assets/bay.svg";
-    img.alt = t("Sunset over the bay", "Закат над заливом");
+    img.alt = t("Sunset over the bay");
     return img;
   }
 
   function example() {
-    const mia = t("Mia", "Мия");
-    const address = t("12 Park Lane", "Парк, вход 2");
-    const action = playing ? t("Pause", "Пауза") : t("Play", "Включить");
+    const mia = t("Mia");
+    const address = t("12 Park Lane");
+    const action = playing ? t("Pause") : t("Play");
     switch (current) {
       case "text":
         return {
-          title: t("Copy on Android.", "Текст с Android."), subtitle: t("Paste on Mac.", "В заметки на Mac."),
-          lead: t("Send a café address straight to your notes, without messaging yourself.",
-                  "Вставьте адрес в заметку, не пересылая его себе в чат."),
-          name: mia, origin: [t("Meet here at 11?", "В 11 здесь?"), element("br"), element("mark", address)],
-          send: t("Send to Mac", "На Mac"), app: t("Notes", "Заметки"),
-          destination: [element("strong", t("Saturday brunch", "Встреча в субботу")), element("span", address)],
-          result: t("Address pasted into Notes", "Место встречи в заметке")
+          title: t("Copy on Android."), subtitle: t("Paste on Mac."),
+          lead: t("Send a café address straight to your notes, without messaging yourself."),
+          name: mia, origin: [t("Meet here at 11?"), element("br"), element("mark", address)],
+          send: t("Send to Mac"), app: t("Notes"),
+          destination: [element("strong", t("Saturday brunch")), element("span", address)],
+          result: t("Address pasted into Notes")
         };
       case "photo":
         return {
-          title: t("From your gallery.", "Из галереи."), subtitle: t("Into Finder.", "Прямо в Finder."),
-          lead: t("Share a photo with Bridgey on Android and open the file on your Mac.",
-                  "Выберите Bridgey в меню «Поделиться» на телефоне и откройте фото на Mac."),
-          name: t("Gallery", "Фото"), origin: [photo()], send: t("Share", "Поделиться"),
+          title: t("From your gallery."), subtitle: t("Into Finder."),
+          lead: t("Share a photo with Bridgey on Android and open the file on your Mac."),
+          name: t("Gallery"), origin: [photo()], send: t("Share"),
           app: "Finder · Bay.svg", destination: [photo()],
-          result: t("File received on Mac", "Файл получен на Mac")
+          result: t("File received on Mac")
         };
       case "chat":
         return {
-          title: t("Phone in your bag?", "Телефон в сумке?"), subtitle: t("Reply on Mac.", "Ответьте с Mac."),
-          lead: t("Reply from your keyboard when the Android notification offers a reply action.",
-                  "Печатайте на клавиатуре Mac, если в уведомлении Android доступен быстрый ответ."),
-          name: mia, origin: [t("Coffee at 11?", "Кофе в 11?")], send: t("Show on Mac", "На Mac"),
+          title: t("Phone in your bag?"), subtitle: t("Reply on Mac."),
+          lead: t("Reply from your keyboard when the Android notification offers a reply action."),
+          name: mia, origin: [t("Coffee at 11?")], send: t("Show on Mac"),
           app: "Bridgey · " + mia,
-          destination: [element("strong", t("Coffee at 11?", "Кофе в 11?")), element("span", t("You · See you there!", "Вы · До встречи!"))],
-          result: t("Reply sent through Android", "Ответ отправлен через Android")
+          destination: [element("strong", t("Coffee at 11?")), element("span", t("You · See you there!"))],
+          result: t("Reply sent through Android")
         };
       case "call":
         return {
-          title: t("See who’s calling.", "Звонок на Android."), subtitle: t("Answer on Mac.", "Примите с Mac."),
-          lead: t("Accept the call on your Mac. Talk on your phone or its connected headset.",
-                  "Примите звонок за компьютером. Звук останется на телефоне или в его гарнитуре."),
-          name: t("Phone", "Звонки"), origin: [t("Incoming call", "Входящий звонок")], send: t("Show on Mac", "На Mac"),
-          app: "Bridgey", destination: [element("strong", t("Incoming call", "Входящий звонок")), element("span", t("Answer  ·  Decline", "Принять  ·  Отклонить"))],
-          result: t("Call controls on Mac", "Управление звонком на Mac")
+          title: t("See who’s calling."), subtitle: t("Answer on Mac."),
+          lead: t("Accept the call on your Mac. Talk on your phone or its connected headset."),
+          name: t("Phone"), origin: [t("Incoming call")], send: t("Show on Mac"),
+          app: "Bridgey", destination: [element("strong", t("Incoming call")), element("span", t("Answer  ·  Decline"))],
+          result: t("Call controls on Mac")
         };
       case "music": {
         const bars = element("div");
@@ -74,12 +78,11 @@
         bars.setAttribute("aria-hidden", "true");
         for (let i = 0; i < 13; i++) bars.append(element("i"));
         return {
-          title: t("Music on Mac.", "Музыка на Mac."), subtitle: t("Remote on Android.", "Пульт на Android."),
-          lead: t("Choose a player on Mac. Try the phone button in this silent demo.",
-                  "Выберите плеер на Mac. Попробуйте кнопку на телефоне в примере без звука."),
+          title: t("Music on Mac."), subtitle: t("Remote on Android."),
+          lead: t("Choose a player on Mac. Try the phone button in this silent demo."),
           name: "Music", origin: [element("b", "Blue Bay"), element("br"), "June"], send: action, app: "Music",
           destination: [element("strong", "Blue Bay"), bars],
-          result: playing ? t("0.6 · Playing on Mac", "0.6 · Играет на Mac") : t("0.6 · Paused on Mac", "0.6 · Пауза на Mac")
+          result: playing ? t("0.6 · Playing on Mac") : t("0.6 · Paused on Mac")
         };
       }
     }
@@ -103,29 +106,29 @@
       stage.classList.remove("moving");
       if (animate) stage.classList.add("arrived");
       byId("destination").replaceChildren(...scene.destination);
-      byId("result").textContent = t("Demo · ", "Пример · ") + scene.result;
+      byId("result").textContent = t("Demo · ") + scene.result;
     };
     if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finish();
       return;
     }
     byId("destination").replaceChildren(element("span", "…"));
-    byId("result").textContent = t("Demo · Sending…", "Пример · Отправка…");
+    byId("result").textContent = t("Demo · Sending…");
     void stage.offsetWidth;
     stage.classList.add("moving");
     timer = setTimeout(finish, 860);
   }
 
   function localize() {
-    document.documentElement.lang = t("en", "ru");
-    document.title = t("Bridgey — Connect Android and Mac over Wi-Fi", "Bridgey — Android и Mac по Wi-Fi");
-    byId("lang").textContent = t("RU", "EN");
-    byId("lang").setAttribute("aria-label", t("Русский", "English"));
-    document.querySelector(".scenarios").setAttribute("aria-label", t("Examples", "Примеры"));
-    for (const [el, en] of labels) el.textContent = t(en, el.dataset.ru);
-    for (const [el, en] of controls) el.setAttribute("aria-label", t(en, el.dataset.labelRu));
+    document.documentElement.lang = language;
+    selector.value = language;
+    document.title = t("Bridgey — Connect Android and Mac over Wi-Fi");
+    selector.setAttribute("aria-label", t("Language"));
+    document.querySelector(".scenarios").setAttribute("aria-label", t("Examples"));
+    for (const [el, en] of labels) el.textContent = t(en);
+    for (const [el, en] of controls) el.setAttribute("aria-label", t(en));
     for (const link of document.querySelectorAll('a[href^="privacy/"]')) {
-      link.href = "privacy/index.html" + t("", "#ru");
+      link.href = "privacy/index.html" + (language === "ru" ? "#ru" : "");
     }
   }
 
@@ -139,8 +142,8 @@
     render(true);
   });
   byId("replay").addEventListener("click", () => render(true));
-  byId("lang").addEventListener("click", () => {
-    ru = !ru;
+  selector.addEventListener("change", () => {
+    language = supportedLocale(selector.value) || "en";
     localize();
     render(false);
     if (location.protocol.startsWith("http")) {

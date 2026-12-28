@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://bridgey.ai/">
   <link rel="icon" href="assets/bridgey-icon.png">
   <link rel="stylesheet" href="home.css?v=3">
-  <link rel="stylesheet" href="showcase.css?v=1">
+  <link rel="stylesheet" href="showcase.css?v=2">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bridgey">
   <meta property="og:title" content="Bridgey — Android and Mac, connected privately">
@@ -55,30 +55,38 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#try" data-ru="К демонстрации">Skip to demo</a>
+  <a class="skip" href="#try" data-i18n>Skip to demo</a>
   <header class="wrap top">
     <a class="brand" href="#top" id="top"><img src="assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
     <nav aria-label="Bridgey">
-      <a href="#screens" data-ru="Скриншоты">Screenshots</a>
-      <a href="#try" data-ru="Демо">Demo</a>
-      <a href="#setup" data-ru="Установка">Setup</a>
-      <a href="docs/index.html" data-ru="Инструкция">Docs</a>
+      <a href="#screens" data-i18n>Screenshots</a>
+      <a href="#try" data-i18n>Demo</a>
+      <a href="#setup" data-i18n>Setup</a>
+      <a href="docs/index.html" data-i18n>Docs</a>
       <a href="https://github.com/singeol/bridgey">GitHub ↗</a>
     </nav>
-    <button id="lang" type="button" aria-label="Русский">RU</button>
-    <a class="cta" href="#download" data-ru="Скачать">Download</a>
+    <select id="lang" aria-label="Language">
+      <option lang="en" value="en">English</option>
+      <option lang="ru" value="ru">Русский</option>
+      <option lang="es" value="es">Español</option>
+      <option lang="de" value="de">Deutsch</option>
+      <option lang="fr" value="fr">Français</option>
+      <option lang="pt-BR" value="pt-BR">Português (BR)</option>
+      <option lang="hi" value="hi">हिन्दी</option>
+    </select>
+    <a class="cta" href="#download" data-i18n>Download</a>
   </header>
   <main id="main">
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <a class="version" href="https://github.com/singeol/bridgey/releases/tag/v0.6.0"><i></i>Bridgey 0.6.0 · <span data-ru="Что нового ↗">What’s new ↗</span></a>
-        <h1 id="headline">Android <span data-ru="и">and</span> Mac<br><em data-ru="работают вместе.">work together.</em></h1>
-        <p data-ru="Отправьте видео на Mac, ответьте на сообщение с клавиатуры или переключите трек с телефона. Всё по вашей сети Wi-Fi.">Send a video to your Mac, reply to a text from your keyboard, or skip a track from your phone. All over your own Wi-Fi.</p>
+        <a class="version" href="https://github.com/singeol/bridgey/releases/tag/v0.6.0"><i></i>Bridgey 0.6.0 · <span data-i18n>What’s new ↗</span></a>
+        <h1 id="headline">Android <span data-i18n>and</span> Mac<br><em data-i18n>work together.</em></h1>
+        <p data-i18n>Send a video to your Mac, reply to a text from your keyboard, or skip a track from your phone. All over your own Wi-Fi.</p>
         <div class="actions">
-          <a class="cta" href="#download"><span data-ru="Скачать бесплатно">Get Bridgey free</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v12m-5-5 5 5 5-5M3 17h14"/></svg></a>
-          <a href="#try" data-ru="Попробовать демо →">Try the demo →</a>
+          <a class="cta" href="#download"><span data-i18n>Get Bridgey free</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v12m-5-5 5 5 5-5M3 17h14"/></svg></a>
+          <a href="#try" data-i18n>Try the demo →</a>
         </div>
-        <small data-ru="Открытый код · Без аккаунта и облака">Open source · No account or cloud required</small>
+        <small data-i18n>Open source · No account or cloud required</small>
       </div>
       <div class="devices" aria-hidden="true">
         <div class="notebook">
@@ -100,16 +108,16 @@
     <section class="wrap showcase" id="screens" aria-labelledby="galleryTitle">
       <div class="gallery-head">
         <div>
-          <h2 id="galleryTitle" data-ru="Bridgey на телефоне">Bridgey on your phone</h2>
-          <p data-ru="Снимки из эмулятора Android с вымышленными данными. Нажмите, чтобы увеличить.">Android emulator screenshots with sample data. Tap to enlarge.</p>
+          <h2 id="galleryTitle" data-i18n>Bridgey on your phone</h2>
+          <p data-i18n>Android emulator screenshots with sample data. Tap to enlarge.</p>
         </div>
         <div class="tools">
           <div class="themes">
-            <button type="button" aria-pressed="true" data-mode="dark" data-ru="Тёмная">Dark</button>
-            <button type="button" aria-pressed="false" data-mode="light" data-ru="Светлая">Light</button>
+            <button type="button" aria-pressed="true" data-mode="dark" data-i18n>Dark</button>
+            <button type="button" aria-pressed="false" data-mode="light" data-i18n>Light</button>
           </div>
-          <button type="button" class="arrow" id="previousShot" aria-label="Previous screenshot" data-label-ru="Предыдущий снимок">←</button>
-          <button type="button" class="arrow" id="nextShot" aria-label="Next screenshot" data-label-ru="Следующий снимок">→</button>
+          <button type="button" class="arrow" id="previousShot" aria-label="Previous screenshot" data-i18n-label>←</button>
+          <button type="button" class="arrow" id="nextShot" aria-label="Next screenshot" data-i18n-label>→</button>
         </div>
       </div>
       <div class="strip" id="shots">
@@ -117,52 +125,52 @@
           <a href="assets/screens/02-files-dark.png" data-shot="02-files" aria-labelledby="cap1">
             <img src="assets/screens/02-files-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap1" data-ru="Передача файлов">File transfers</h3>
-          <p data-ru="Отправьте видео на Mac и следите, сколько секунд осталось до конца передачи.">Send a video to your Mac and see how many seconds are left.</p>
+          <h3 id="cap1" data-i18n>File transfers</h3>
+          <p data-i18n>Send a video to your Mac and see how many seconds are left.</p>
         </article>
         <article>
           <a href="assets/screens/03-links-dark.png" data-shot="03-links" aria-labelledby="cap2">
             <img src="assets/screens/03-links-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap2" data-ru="Ссылки">Web links</h3>
-          <p data-ru="Скопируйте ссылку на путеводитель в телефоне и откройте её на большом экране.">Copy a travel guide on your phone. Open it on the big screen.</p>
+          <h3 id="cap2" data-i18n>Web links</h3>
+          <p data-i18n>Copy a travel guide on your phone. Open it on the big screen.</p>
         </article>
         <article>
           <a href="assets/screens/01-music-dark.png" data-shot="01-music" aria-labelledby="cap0">
             <img src="assets/screens/01-music-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap0" data-ru="Apple Music">Apple Music</h3>
-          <p data-ru="Управляйте музыкой с дивана. Перемотайте трек или убавьте громкость на Mac.">Control your Mac from the sofa. Drag to skip ahead or turn the volume down.</p>
+          <h3 id="cap0" data-i18n>Apple Music</h3>
+          <p data-i18n>Control your Mac from the sofa. Drag to skip ahead or turn the volume down.</p>
         </article>
         <article>
           <a href="assets/screens/04-settings-dark.png" data-shot="04-settings" aria-labelledby="cap3">
             <img src="assets/screens/04-settings-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap3" data-ru="Настройки">Your permissions</h3>
-          <p data-ru="Выберите, какие функции будут доступны на связанных устройствах.">Choose which features your paired devices can use.</p>
+          <h3 id="cap3" data-i18n>Your permissions</h3>
+          <p data-i18n>Choose which features your paired devices can use.</p>
         </article>
         <article>
           <a href="assets/screens/05-services-dark.png" data-shot="05-services" aria-labelledby="cap4">
             <img src="assets/screens/05-services-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap4" data-ru="Уведомления">Notifications</h3>
-          <p data-ru="Проверьте, пересылает ли телефон уведомления на Mac.">Check whether Android is forwarding notifications to your Mac.</p>
+          <h3 id="cap4" data-i18n>Notifications</h3>
+          <p data-i18n>Check whether Android is forwarding notifications to your Mac.</p>
         </article>
         <article>
           <a href="assets/screens/06-spotify-dark.png" data-shot="06-spotify" aria-labelledby="cap5">
             <img src="assets/screens/06-spotify-dark.png" alt="" loading="lazy" decoding="async" width="1080" height="2340">
           </a>
-          <h3 id="cap5" data-ru="Spotify">Spotify</h3>
-          <p data-ru="Выберите Spotify на Mac и продолжите воспроизведение с телефона.">Select Spotify on your Mac, then resume playback from Android.</p>
+          <h3 id="cap5" data-i18n>Spotify</h3>
+          <p data-i18n>Select Spotify on your Mac, then resume playback from Android.</p>
         </article>
       </div>
       <dialog id="viewer" aria-labelledby="shotTitle">
-        <div class="viewer-head"><strong id="shotTitle"></strong><button type="button" id="closeShot" class="arrow" aria-label="Close" data-label-ru="Закрыть" autofocus>×</button></div>
+        <div class="viewer-head"><strong id="shotTitle"></strong><button type="button" id="closeShot" class="arrow" aria-label="Close" data-i18n-label autofocus>×</button></div>
         <img id="fullShot" alt="" width="1080" height="2340">
         <div class="viewer-head">
-          <button type="button" class="arrow" id="backShot" aria-label="Previous screenshot" data-label-ru="Предыдущий снимок">←</button>
-          <a id="openShot" target="_blank" rel="noopener" data-ru="Оригинал ↗">Full size ↗</a>
-          <button type="button" class="arrow" id="forwardShot" aria-label="Next screenshot" data-label-ru="Следующий снимок">→</button>
+          <button type="button" class="arrow" id="backShot" aria-label="Previous screenshot" data-i18n-label>←</button>
+          <a id="openShot" target="_blank" rel="noopener" data-i18n>Full size ↗</a>
+          <button type="button" class="arrow" id="forwardShot" aria-label="Next screenshot" data-i18n-label>→</button>
         </div>
       </dialog>
     </section>
@@ -170,11 +178,11 @@
       <h2><span id="line1">Copy on Android.</span><br><span id="line2">Paste on Mac.</span></h2>
       <p class="lead" id="lead">Send a café address straight to your notes, without messaging yourself.</p>
       <div id="features" class="scenarios" role="group" aria-label="Demo">
-        <button type="button" data-scene="text" aria-pressed="true" data-ru="Текст">Clipboard</button>
-        <button type="button" data-scene="photo" aria-pressed="false" data-ru="Файлы">Files</button>
-        <button type="button" data-scene="chat" aria-pressed="false" data-ru="Чаты">Messages</button>
-        <button type="button" data-scene="call" aria-pressed="false" data-ru="Звонки">Calls</button>
-        <button type="button" data-scene="music" aria-pressed="false"><span data-ru="Музыка">Music</span> <small>0.6</small></button>
+        <button type="button" data-scene="text" aria-pressed="true" data-i18n>Clipboard</button>
+        <button type="button" data-scene="photo" aria-pressed="false" data-i18n>Files</button>
+        <button type="button" data-scene="chat" aria-pressed="false" data-i18n>Messages</button>
+        <button type="button" data-scene="call" aria-pressed="false" data-i18n>Calls</button>
+        <button type="button" data-scene="music" aria-pressed="false"><span data-i18n>Music</span> <small>0.6</small></button>
       </div>
       <div class="stage" data-demo="text">
         <div class="phone">
@@ -197,59 +205,60 @@
         </div>
       </div>
       <div class="demo-caption"><span aria-live="polite" id="result">Demo · Address pasted into Notes</span>
-        <button type="button" id="replay" data-ru="↻ Ещё раз">↻ Replay</button>
+        <button type="button" id="replay" data-i18n>↻ Replay</button>
       </div>
       <noscript><p>Interactive examples require JavaScript. Downloads and the setup guide work without it.</p></noscript>
     </section>
     <section id="download" class="download wrap">
       <div>
-        <h2 data-ru="Установите на оба устройства">Get both apps</h2>
-        <p data-ru="Бесплатно · Версия 0.6.0 · Без аккаунта">Free · Stable 0.6.0 · No account</p>
+        <h2 data-i18n>Get both apps</h2>
+        <p data-i18n>Free · Stable 0.6.0 · No account</p>
       </div>
       <div class="packages">
         <div><a class="cta" href="https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-Android.apk">Android <small>APK ↓</small></a><span>Android 8+</span></div>
         <div><a class="cta" href="https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-macOS.dmg">macOS <small>DMG ↓</small></a><span>Apple Silicon · macOS 13+</span></div>
       </div>
     </section>
-    <div class="checks"><a href="https://github.com/singeol/bridgey/releases/tag/v0.6.0" data-ru="Версия 0.6.0 и контрольные суммы ↗">Release notes and checksums ↗</a></div>
+    <div class="checks"><a href="https://github.com/singeol/bridgey/releases/tag/v0.6.0" data-i18n>Release notes and checksums ↗</a></div>
     <section class="wrap band" id="setup">
-      <div class="title"><span data-ru="Подключение">Setup</span><h2 data-ru="Одна сеть. Один код.">One network. One code.</h2></div>
+      <div class="title"><span data-i18n>Setup</span><h2 data-i18n>One network. One code.</h2></div>
       <ol class="steps">
-        <li><b data-ru="Откройте Bridgey">Open Bridgey</b><p data-ru="Подключите телефон и Mac к одной сети Wi-Fi. На Mac нажмите значок Bridgey в строке меню.">Connect both devices to the same Wi-Fi. On your Mac, open Bridgey from the menu bar.</p></li>
-        <li><b data-ru="Сверьте шесть цифр">Match six digits</b><p data-ru="Выберите своё устройство. Если коды совпадают, подтвердите подключение на обоих экранах.">Select your device. If the pairing codes match, confirm on both screens.</p></li>
-        <li><b data-ru="Попробуйте отправить текст">Try the clipboard</b><p data-ru="Скопируйте текст на телефоне и отправьте его из Bridgey. На Mac нажмите ⌘V.">Copy some text on Android, send it from Bridgey, then press ⌘V on your Mac.</p></li>
+        <li><b data-i18n>Open Bridgey</b><p data-i18n>Connect both devices to the same Wi-Fi. On your Mac, open Bridgey from the menu bar.</p></li>
+        <li><b data-i18n>Match six digits</b><p data-i18n>Select your device. If the pairing codes match, confirm on both screens.</p></li>
+        <li><b data-i18n>Try the clipboard</b><p data-i18n>Copy some text on Android, send it from Bridgey, then press ⌘V on your Mac.</p></li>
       </ol>
-      <a class="more" id="docs" href="docs/index.html#pair" data-ru="Подробная инструкция на английском →">Read the setup guide →</a>
+      <a class="more" id="docs" href="docs/index.html#pair" data-i18n>Read the setup guide →</a>
     </section>
     <section class="wrap band privacy" id="privacy">
-      <div class="title"><span data-ru="Приватность">Privacy</span><h2 data-ru="Данные остаются у вас.">Your devices talk directly.</h2></div>
-      <div><p data-ru="Файлы и сообщения идут по локальной сети. Вы решаете, какие приложения могут показывать уведомления на Mac. Разрешения для звонков можно не выдавать.">Files and messages travel over your local network. Choose which Android apps can show notifications on your Mac. Leave call controls off if you prefer.</p>
-        <a class="more" href="privacy/index.html" data-ru="Как Bridgey обрабатывает данные →">How Bridgey handles data →</a>
+      <div class="title"><span data-i18n>Privacy</span><h2 data-i18n>Your devices talk directly.</h2></div>
+      <div><p data-i18n>Files and messages travel over your local network. Choose which Android apps can show notifications on your Mac. Leave call controls off if you prefer.</p>
+        <a class="more" href="privacy/index.html" data-i18n>How Bridgey handles data →</a>
       </div>
     </section>
     <section class="wrap band questions" id="faq">
-      <div class="title"><span data-ru="Вопросы">FAQ</span><h2 data-ru="Перед установкой">Before you install</h2></div>
+      <div class="title"><span data-i18n>FAQ</span><h2 data-i18n>Before you install</h2></div>
       <div>
-        <details><summary data-ru="Чем Bridgey отличается от AirDrop?">How does it compare to AirDrop?</summary><p data-ru="Bridgey связывает Android с Mac. Кроме передачи файлов можно отвечать на сообщения, обмениваться текстом, смотреть заряд телефона и искать устройство по звуку. Для работы установите Bridgey на оба устройства.">Bridgey pairs an Android phone with a Mac. Along with sharing files you can reply to messages, send text, see the phone battery and ring a misplaced device. Install Bridgey on both devices.</p></details>
-        <details><summary data-ru="Нужен ли интернет?">Does it need the internet?</summary><p data-ru="После установки достаточно общей локальной сети. Гостевой Wi-Fi может запрещать связь между устройствами.">Once installed, Bridgey works on a shared local network without internet access. Guest networks may block connections between devices.</p></details>
-        <details><summary data-ru="Можно ли разговаривать через Mac?">Can I talk through my Mac?</summary><p data-ru="На Mac можно принять или отклонить звонок, если Android разрешает это действие. Звук остаётся на телефоне или подключённой к нему гарнитуре.">Use your Mac to answer or decline calls when Android allows it. Call audio stays on your phone or its connected headset.</p></details>
-        <details><summary data-ru="Где найти управление музыкой?">Where are the music controls?</summary><p data-ru="Обновите оба приложения. На Mac откройте Settings → Media и выберите Music или Spotify. Управление появится в Bridgey и в шторке Android. Для Яндекс Музыки доступны три кнопки.">Update both apps and select Music or Spotify in Settings → Media on your Mac. Use the controls in Bridgey or the Android media panel. Yandex Music has three buttons.</p></details>
-        <details><summary data-ru="Почему установка идёт через GitHub?">Why does the download come from GitHub?</summary><p data-ru="Скачивание идёт со страницы релиза проекта. APK подписан. Сборка Mac пока без нотарификации Apple. Если система блокирует установку, оставьте защиту включённой и сообщите нам версию ОС и текст предупреждения.">Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.</p></details>
+        <details><summary data-i18n>How does it compare to AirDrop?</summary><p data-i18n>Bridgey pairs an Android phone with a Mac. Along with sharing files you can reply to messages, send text, see the phone battery and ring a misplaced device. Install Bridgey on both devices.</p></details>
+        <details><summary data-i18n>Does it need the internet?</summary><p data-i18n>Once installed, Bridgey works on a shared local network without internet access. Guest networks may block connections between devices.</p></details>
+        <details><summary data-i18n>Can I talk through my Mac?</summary><p data-i18n>Use your Mac to answer or decline calls when Android allows it. Call audio stays on your phone or its connected headset.</p></details>
+        <details><summary data-i18n>Where are the music controls?</summary><p data-i18n>Update both apps and select Music or Spotify in Settings → Media on your Mac. Use the controls in Bridgey or the Android media panel. Yandex Music has three buttons.</p></details>
+        <details><summary data-i18n>Why does the download come from GitHub?</summary><p data-i18n>Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.</p></details>
       </div>
     </section>
     <section class="wrap band" id="roadmap">
-      <div class="title"><span data-ru="Разработка">Roadmap</span><h2 data-ru="Что дальше">What’s next</h2></div>
-      <p data-ru="В 0.6 появились плеер и быстрые действия. Дальше готовим публикацию в магазинах. В планах — тачпад, управление презентациями и передача папок.">Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.</p>
-      <p data-ru="Раздача интернета с Android на Mac по USB пока экспериментальная. В загрузки выше она не входит.">Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.</p>
-      <a class="more" href="https://github.com/singeol/bridgey#roadmap" data-ru="Планы разработки и эксперименты ↗">Explore the roadmap and experiments ↗</a>
+      <div class="title"><span data-i18n>Roadmap</span><h2 data-i18n>What’s next</h2></div>
+      <p data-i18n>Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.</p>
+      <p data-i18n>Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.</p>
+      <a class="more" href="https://github.com/singeol/bridgey#roadmap" data-i18n>Explore the roadmap and experiments ↗</a>
     </section>
   </main>
   <footer class="wrap"><a class="brand" href="#top"><img src="assets/bridgey-icon.png" alt="" width="30" height="30">Bridgey</a>
-    <a href="docs/index.html" data-ru="Документация">Documentation</a><a href="privacy/index.html" data-ru="Приватность">Privacy</a>
-    <a href="https://github.com/singeol/bridgey/issues" data-ru="Поддержка ↗">Support ↗</a><a href="https://github.com/singeol/bridgey">GitHub · MIT</a>
-    <span data-ru="Создано при участии Codex">Built with Codex</span>
+    <a href="docs/index.html" data-i18n>Documentation</a><a href="privacy/index.html" data-i18n>Privacy</a>
+    <a href="https://github.com/singeol/bridgey/issues" data-i18n>Support ↗</a><a href="https://github.com/singeol/bridgey">GitHub · MIT</a>
+    <span data-i18n>Built with Codex</span>
   </footer>
-  <script src="home.js?v=3" defer></script>
+  <script src="locales.js?v=1" defer></script>
+  <script src="home.js?v=4" defer></script>
   <script src="showcase.js?v=1" defer></script>
 </body>
 </html>
