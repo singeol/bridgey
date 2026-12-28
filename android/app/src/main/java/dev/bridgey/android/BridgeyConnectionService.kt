@@ -61,6 +61,7 @@ class BridgeyConnectionService : Service() {
         val media = MacMediaSession(this, bridgey.pairing)
         mediaSession = media
         serviceScope.launch { bridgey.pairing.quickActions.media.collect { media.update() } }
+        serviceScope.launch { bridgey.pairing.quickActions.mediaFeedback.collect { media.updateButtonCaption() } }
         serviceScope.launch {
             bridgey.pairing.state.collect { state ->
                 media.update()

@@ -12,4 +12,14 @@
     <string name="media_toggle">Play or pause</string>
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Player volume · %1$d%%</string>
+    <string name="media_sending">Sending…</string>
+    <string name="media_accepted">Mac accepted the command.</string>
+    <string name="yandex_press_accepted">Mac accepted the button press. Bridgey cannot verify the result in Yandex Music.</string>
+    <string name="yandex_press_caption">Mac accepted the press</string>
+    <string name="yandex_foreground_hint">If the buttons do not respond, bring Yandex Music to the front on your Mac.</string>
+    <string name="media_rejected">Mac declined the command. Check the selected player and its permissions.</string>
+    <string name="media_rejected_caption">Mac declined the command</string>
+    <string name="media_timeout">No response from Mac</string>
+    <string name="media_offline">Command not sent</string>
+    <string name="media_disabled">Media controls unavailable</string>
 </resources>

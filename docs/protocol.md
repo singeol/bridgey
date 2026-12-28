@@ -157,7 +157,9 @@ that an operation definitely never reached the other peer.
   because the desktop button label can be stale. The Mac also skips
   automatic pause on calls for this player.
   Missing permission, unavailable controls and busy players reject commands.
-  Acceptance means the player accepted the action. Playback can change later.
+  For Yandex Music, a positive acknowledgement means that macOS accepted
+  the button press. It does not confirm that playback changed. The Mac
+  never brings the player forward or repeats an unconfirmed press.
 - `media.state`: Mac → Android; `version`, `player`, `title`/`artist` (256
   characters each), boolean `playing`, integer `position`/`duration`
   (0…604800), `volume` (0…100), bounded `detail`. Optional base64 `artwork`

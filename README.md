@@ -21,10 +21,12 @@ client can later implement the same public protocol without Android changes.
 
 ## Testing 0.6.0-rc.7
 
-Use Android build 32 and Mac build 32. This includes media controls, link sharing, Ping,
+Use Android 0.6.0-rc.7.1 (33) with Mac 0.6.0-rc.7 (32). This includes media controls, link sharing, Ping,
 Mac battery status, clipboard Quick Settings and configurable Mac shortcuts.
 Use the Android media panel for Music and Spotify. Yandex Music has three
-buttons in the app and in a separate notification. See the
+buttons in the app and in a separate notification. When the Mac accepts a
+press, the phone cannot confirm playback in Yandex Music. If a button has
+no effect, bring the player window to the front yourself. See the
 [installation and device checks](docs/testing-0.6.md).
 The separate 0.7 experiments are outside this release branch.
 

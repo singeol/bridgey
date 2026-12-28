@@ -31,6 +31,7 @@ internal class MacMediaSession(
     private var volume: VolumeProvider? = null
     private var last: MacMediaState? = null
     private var cover: Bitmap? = null
+    private var buttons: Notification.Builder? = null
     private var generation = ""
 
     private fun current(): MacMediaState? = pairing.quickActions.media.value.takeIf {
@@ -178,14 +179,22 @@ internal class MacMediaSession(
         bind(R.id.media_previous, "previous", 0)
         bind(R.id.media_toggle, "toggle", 1)
         bind(R.id.media_next, "next", 2)
-        val remote = notification()
+        buttons = notification()
             .setContentTitle(context.getString(R.string.yandex_music))
-            .setSubText("Mac")
             .setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(panel)
             .setCustomBigContentView(panel)
-            .build()
-        manager.notify(ID, remote)
+        updateButtonCaption()
+    }
+
+    // Reuse the RemoteViews and their PendingIntents while updating the caption.
+    // Rebinding all three actions would cancel taps on a still-visible notification.
+    fun updateButtonCaption() {
+        val builder = buttons ?: return
+        if (current()?.buttonsOnly != true) return
+        val feedback = pairing.quickActions.mediaFeedback.value
+        val caption = feedback?.let { context.getString(it.caption) } ?: "Mac"
+        manager.notify(ID, builder.setSubText(caption).build())
     }
 
     private fun showNotification(active: MediaSession, state: MacMediaState) {
@@ -218,6 +227,7 @@ internal class MacMediaSession(
         volume = null
         last = null
         cover = null
+        buttons = null
         manager.cancel(ID)
     }
 

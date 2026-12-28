@@ -12,4 +12,14 @@
     <string name="media_toggle">Воспроизведение или пауза</string>
     <string name="yandex_music">Яндекс Музыка</string>
     <string name="media_volume">Громкость плеера · %1$d%%</string>
+    <string name="media_sending">Отправка…</string>
+    <string name="media_accepted">Mac принял команду.</string>
+    <string name="yandex_press_accepted">Mac принял нажатие. Bridgey не может проверить результат в Яндекс Музыке.</string>
+    <string name="yandex_press_caption">Mac принял нажатие</string>
+    <string name="yandex_foreground_hint">Если кнопки не работают, выведите Яндекс Музыку на передний план на Mac.</string>
+    <string name="media_rejected">Mac отклонил команду. Проверьте выбор плеера и разрешения на Mac.</string>
+    <string name="media_rejected_caption">Mac отклонил команду</string>
+    <string name="media_timeout">Нет ответа от Mac</string>
+    <string name="media_offline">Команда не отправлена</string>
+    <string name="media_disabled">Управление недоступно</string>
 </resources>

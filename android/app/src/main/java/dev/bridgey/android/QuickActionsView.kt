@@ -24,6 +24,7 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
     val link by actions.receivedLink.collectAsState()
     val status by actions.status.collectAsState()
     val media by actions.media.collectAsState()
+    val feedback by actions.mediaFeedback.collectAsState()
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -41,6 +42,7 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                         TextButton(onClick = actions::dismissLink) { Text("Dismiss") }
                     }
                 }
+                status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             if (mediaEnabled) {
                 val playerName = if (media.buttonsOnly) stringResource(R.string.yandex_music) else media.player
@@ -90,8 +92,14 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                             })
                     }
                 }
+                if (media.hasTransport) {
+                    feedback?.let { Text(stringResource(it.message), style = MaterialTheme.typography.bodySmall) }
+                    if (media.buttonsOnly) {
+                        Text(stringResource(R.string.yandex_foreground_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

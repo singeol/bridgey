@@ -74,6 +74,21 @@ class QuickActionsTest {
         }
     }
 
+    @Test fun yandexAcknowledgementConfirmsOnlyThePress() {
+        val yandex = MacMediaState(player = "Yandex Music", detail = "", controls = setOf("previous", "toggle", "next"))
+        for (playing in listOf(false, true)) {
+            val state = yandex.copy(playing = playing, title = "Possibly stale")
+            assertEquals(MediaFeedback.PRESS_ACCEPTED, state.commandFeedback(true))
+            assertEquals(R.string.yandex_press_accepted, state.commandFeedback(true).message)
+            assertEquals(R.string.yandex_press_caption, state.commandFeedback(true).caption)
+            assertEquals(MediaFeedback.REJECTED, state.commandFeedback(false))
+        }
+        for (player in listOf("Music", "Spotify")) {
+            assertEquals(MediaFeedback.ACCEPTED, yandex.copy(player = player).commandFeedback(true))
+            assertEquals(MediaFeedback.REJECTED, yandex.copy(player = player).commandFeedback(false))
+        }
+    }
+
     @Test fun yandexMusicHonorsTheMacButtonAllowlist() {
         val supplied = listOf("toggle", "next", "seek", "shell", 1)
         assertEquals(setOf("toggle", "next"), enabledMediaControls("Yandex Music", "", supplied))

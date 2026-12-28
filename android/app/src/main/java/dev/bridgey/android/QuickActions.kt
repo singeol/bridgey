@@ -86,6 +86,24 @@ data class MacMediaState(
     }
 }
 
+// For the three-button remote, an acknowledgement confirms only that macOS
+// accepted the press. The background player may ignore it or expose old state.
+internal enum class MediaFeedback(val message: Int, val caption: Int = message) {
+    SENDING(R.string.media_sending),
+    ACCEPTED(R.string.media_accepted),
+    PRESS_ACCEPTED(R.string.yandex_press_accepted, R.string.yandex_press_caption),
+    REJECTED(R.string.media_rejected, R.string.media_rejected_caption),
+    TIMEOUT(R.string.media_timeout),
+    OFFLINE(R.string.media_offline),
+    DISABLED(R.string.media_disabled),
+}
+
+internal fun MacMediaState.commandFeedback(accepted: Boolean) = when {
+    !accepted -> MediaFeedback.REJECTED
+    buttonsOnly -> MediaFeedback.PRESS_ACCEPTED
+    else -> MediaFeedback.ACCEPTED
+}
+
 class QuickActions(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -96,6 +114,8 @@ class QuickActions(
     val receivedLink = mutableLink.asStateFlow()
     private val mutableStatus = MutableStateFlow<String?>(null)
     val status = mutableStatus.asStateFlow()
+    private val mutableMediaFeedback = MutableStateFlow<MediaFeedback?>(null)
+    internal val mediaFeedback = mutableMediaFeedback.asStateFlow()
     private val mutableMedia = MutableStateFlow(MacMediaState())
     val media = mutableMedia.asStateFlow()
     private val pending = mutableMapOf<String, Pair<String, Job>>()
@@ -109,7 +129,11 @@ class QuickActions(
     }
 
     private fun request(feature: BridgeyFeature, action: String, value: String = "") {
-        if (!available(feature)) { mutableStatus.value = "Feature is unavailable on one of your devices"; return }
+        if (!available(feature)) {
+            if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.DISABLED
+            else mutableStatus.value = "Feature is unavailable on one of your devices"
+            return
+        }
         if (feature == BridgeyFeature.MEDIA && mutableMedia.value.buttonsOnly &&
             !mutableMedia.value.allowsButton(action)) return
         if (feature.key in pending) {
@@ -124,21 +148,26 @@ class QuickActions(
             synchronized(this@QuickActions) {
                 if (pending[feature.key]?.first == id) {
                     pending.remove(feature.key)
-                    if (feature == BridgeyFeature.MEDIA) queuedSliders.clear()
-                    mutableStatus.value = "The other device did not confirm the request"
+                    if (feature == BridgeyFeature.MEDIA) {
+                        queuedSliders.clear()
+                        mutableMediaFeedback.value = MediaFeedback.TIMEOUT
+                    } else mutableStatus.value = "The other device did not confirm the request"
                 }
             }
         }
         pending[feature.key] = id to expiry
         sequence += 1
-        mutableStatus.value = "Sending…"
+        if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.SENDING
+        else mutableStatus.value = "Sending…"
         val payload = JSONObject().put("version", 1).put("requestId", id)
             .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence)
         if (feature == BridgeyFeature.MEDIA) payload.put("expectedPlayer", mutableMedia.value.player)
         if (!send("quick.request", payload)) {
             pending.remove(feature.key)?.second?.cancel()
-            if (feature == BridgeyFeature.MEDIA) queuedSliders.clear()
-            mutableStatus.value = "Not connected — request not sent"
+            if (feature == BridgeyFeature.MEDIA) {
+                queuedSliders.clear()
+                mutableMediaFeedback.value = MediaFeedback.OFFLINE
+            } else mutableStatus.value = "Not connected — request not sent"
         }
     }
 
@@ -165,11 +194,12 @@ class QuickActions(
                 val feature = payload.optString("feature")
                 if (pending[feature]?.first != payload.optString("requestId")) return
                 pending.remove(feature)?.second?.cancel()
-                mutableStatus.value = if (payload.opt("accepted") == true) {
-                    if (feature == "links") "Link delivered — waiting for the user to open it" else "Media command completed"
-                } else if (feature == "media") "Player unavailable or busy — check Mac media settings and try again"
-                else "Link declined — check settings or dismiss the previous link"
-                if (feature == "media") {
+                val accepted = payload.opt("accepted") == true
+                if (feature == "links") {
+                    mutableStatus.value = if (accepted) "Link delivered — waiting for the user to open it"
+                        else "Link declined — check settings or dismiss the previous link"
+                } else if (feature == "media") {
+                    mutableMediaFeedback.value = mutableMedia.value.commandFeedback(accepted)
                     val next = queuedSliders.entries.firstOrNull()
                     if (next != null) {
                         val action = next.key
@@ -199,6 +229,9 @@ class QuickActions(
                 )
                 val previous = mutableMedia.value
                 val next = incoming.sampledAfter(previous, SystemClock.elapsedRealtime())
+                // Discard the old request as well as its caption. A delayed response
+                // must never appear under a newly selected player.
+                if (next.player != previous.player || !next.hasTransport) clearMediaRequest()
                 if (!next.sameTrack(previous)) queuedSliders.clear()
                 queuedSliders.keys.retainAll(next.controls)
                 mutableMedia.value = next
@@ -214,20 +247,25 @@ class QuickActions(
             .onFailure { mutableStatus.value = "No browser available" }
     }
     fun dismissLink() { mutableLink.value = null }
+    private fun clearMediaRequest() {
+        pending.remove(BridgeyFeature.MEDIA.key)?.second?.cancel()
+        mutableMediaFeedback.value = null
+        queuedSliders.clear()
+    }
+
     @Synchronized fun policyChanged() {
-        if (!available(BridgeyFeature.LINKS)) mutableLink.value = null
-        if (!available(BridgeyFeature.MEDIA)) {
-            queuedSliders.clear()
-            mutableMedia.value = MacMediaState()
+        if (!available(BridgeyFeature.LINKS)) {
+            pending.remove(BridgeyFeature.LINKS.key)?.second?.cancel()
+            mutableLink.value = null
+            mutableStatus.value = null
         }
-        pending.entries.removeAll { (feature, operation) ->
-            val disabled = BridgeyFeature.entries.find { it.key == feature }?.let { !available(it) } ?: true
-            if (disabled) { operation.second.cancel(); mutableStatus.value = null }
-            disabled
+        if (!available(BridgeyFeature.MEDIA)) {
+            clearMediaRequest()
+            mutableMedia.value = MacMediaState()
         }
     }
     @Synchronized fun reset() {
-        queuedSliders.clear()
+        clearMediaRequest()
         pending.values.forEach { it.second.cancel() }; pending.clear()
         mutableLink.value = null; mutableMedia.value = MacMediaState(); mutableStatus.value = null
     }
