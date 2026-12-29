@@ -10,15 +10,20 @@ struct RelayConfiguration: Codable, Equatable {
     private let access: String
     private let key: Data
 
-    init?(code: String, peer: String) {
+    static func parseSetupCode(_ code: String) -> (host: String, access: String)? {
         let parts = code.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: ":")
         guard parts.count == 3, parts[0] == "bridgey1", parts[1].utf8.count <= 253,
               parts[1].range(of: #"\A([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z"#, options: .regularExpression) != nil,
               !parts[1].hasSuffix(".local"), !parts[1].hasSuffix(".localhost"),
               parts[2].range(of: #"\A[a-f0-9]{64}\z"#, options: .regularExpression) != nil else { return nil }
+        return (parts[1], parts[2])
+    }
+
+    init?(code: String, peer: String) {
+        guard let parsed = Self.parseSetupCode(code) else { return nil }
         self.peer = peer
-        host = parts[1]
-        access = parts[2]
+        host = parsed.host
+        access = parsed.access
         // Generated on the Mac. This key is never part of the server access code.
         key = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
     }
@@ -137,6 +142,79 @@ final class RelayDialer {
     }
 }
 
+struct RelayCodeField: View {
+    @Binding var code: String
+    @Binding var invalid: Bool
+    @FocusState private var focused: Bool
+
+    private var outline: Color {
+        if invalid { return .red }
+        return focused ? .accentColor : .primary.opacity(0.42)
+    }
+
+    var body: some View {
+        let label = L10n.text("ui.relay_code", fallback: "Setup code from your server")
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).fontWeight(.medium)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "key.fill")
+                        .foregroundStyle(focused ? Color.accentColor : .secondary)
+                        .accessibilityHidden(true)
+                    SecureField(label, text: Binding(
+                        get: { code },
+                        set: { code = $0; invalid = false }
+                    ), prompt: Text(verbatim: "bridgey1:…"))
+                        .labelsHidden()
+                        .textFieldStyle(.plain)
+                        .focused($focused)
+                        .accessibilityLabel(Text(label))
+                        .accessibilityIdentifier("relay.setup.code")
+                }
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(outline, lineWidth: focused || invalid ? 2 : 1)
+                        .allowsHitTesting(false)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
+
+                Button(action: paste) {
+                    Label(L10n.text("ui.relay_paste", fallback: "Paste"), systemImage: "doc.on.clipboard")
+                        .labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .fixedSize()
+                .accessibilityIdentifier("relay.setup.paste")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func paste() {
+        focused = true
+        // Only read the pasteboard on an explicit click. Pasting never sends a request.
+        guard let value = NSPasteboard.general.string(forType: .string),
+              let validated = Self.setupCode(from: value) else {
+            invalid = true
+            return
+        }
+        code = validated
+        invalid = false
+    }
+
+    nonisolated static func setupCode(from value: String) -> String? {
+        guard value.utf8.count <= 512 else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return RelayConfiguration.parseSetupCode(trimmed) == nil ? nil : trimmed
+    }
+}
+
 struct RelaySetup: View {
     @ObservedObject var pairing: PairingCoordinator
     let peer: String
@@ -156,10 +234,12 @@ struct RelaySetup: View {
             DisclosureGroup(L10n.text("ui.relay_custom", fallback: "Use my own relay")) {
                 Text(L10n.text("ui.relay_explain", fallback: "When direct access fails, use this server for clipboard, battery and Ping. Confirm on your phone."))
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
-                SecureField(L10n.text("ui.relay_code", fallback: "Setup code from your server"), text: $code)
+                RelayCodeField(code: $code, invalid: $invalid)
+                    .disabled(pairing.waitingRelayApproval)
                     .onSubmit { offer() }
                 Button(L10n.text("ui.relay_send", fallback: "Send to phone")) { offer() }
-                    .disabled(code.isEmpty || pairing.waitingRelayApproval)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(code.isEmpty || invalid || pairing.waitingRelayApproval)
                 if invalid {
                     Text(L10n.text("ui.relay_invalid", fallback: "Check the setup code and local connection.")).foregroundStyle(.red)
                 }
@@ -172,6 +252,7 @@ struct RelaySetup: View {
     }
 
     private func offer() {
+        guard !code.isEmpty, !invalid, !pairing.waitingRelayApproval else { return }
         invalid = !pairing.offerRelay(code: code, to: peer)
         if !invalid { code = "" }
     }

@@ -143,6 +143,7 @@
 "ui.relay_custom" = "Eigenes Relay verwenden";
 "ui.relay_explain" = "Ohne direkte Verbindung wird dieser Server für Zwischenablage, Akku und Ping verwendet. Bestätige auf dem Telefon.";
 "ui.relay_code" = "Einrichtungscode vom Server";
+"ui.relay_paste" = "Einfügen";
 "ui.relay_send" = "An Telefon senden";
 "ui.relay_invalid" = "Prüfe Einrichtungscode und lokale Verbindung.";
 "ui.relay_failed" = "Einrichtung fehlgeschlagen. Prüfe beide Geräte und versuche es erneut.";

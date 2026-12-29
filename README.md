@@ -61,7 +61,7 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android and Mac 46)**
+**Connectivity preview (Android 46, Mac 47)**
 
 Select a nearby device on either screen. Compare the six digits on both
 screens and confirm on the other device. Cancel if the codes differ.

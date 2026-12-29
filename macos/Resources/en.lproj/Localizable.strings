@@ -143,6 +143,7 @@
 "ui.relay_custom" = "Use my own relay";
 "ui.relay_explain" = "When direct access fails, use this server for clipboard, battery and Ping. Confirm on your phone.";
 "ui.relay_code" = "Setup code from your server";
+"ui.relay_paste" = "Paste";
 "ui.relay_send" = "Send to phone";
 "ui.relay_invalid" = "Check the setup code and local connection.";
 "ui.relay_failed" = "Relay setup failed. Check both devices and try again.";

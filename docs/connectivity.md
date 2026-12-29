@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android and Mac 46.** Complete connectivity before work on remote
+**Connectivity preview · Android 46 and Mac 47.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -59,7 +59,8 @@ code. Keep the QR panel open until the phone connects.
 An administrator runs [the relay](../relay/README.md) on a dedicated DNS
 name with Docker Compose and TCP 443. No public Bridgey relay is configured.
 A Mac and phone must first pair directly. Paste the setup code once on Mac
-under **Settings → Paired devices → Use my own relay**. Approve the host on
+under **Settings → Paired devices → [phone] → Use my own relay**. Use
+**Paste** in the setup form, then **Send to phone**. Approve the host on
 Android. Each endpoint can remove its configuration independently.
 
 - Try local discovery first and wait for a direct connection before dialing

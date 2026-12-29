@@ -143,6 +143,7 @@
 "ui.relay_custom" = "Usar mi propio servidor de retransmisión";
 "ui.relay_explain" = "Sin conexión directa, usa este servidor para el portapapeles, la batería y el ping. Confirma en el teléfono.";
 "ui.relay_code" = "Código de configuración del servidor";
+"ui.relay_paste" = "Pegar";
 "ui.relay_send" = "Enviar al teléfono";
 "ui.relay_invalid" = "Comprueba el código y la conexión local.";
 "ui.relay_failed" = "No se pudo configurar el servidor. Comprueba ambos dispositivos y vuelve a intentarlo.";

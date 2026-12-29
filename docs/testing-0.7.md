@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.9 (46)** on Android and macOS.
+Use **0.7.0-alpha.9 (46)** on Android and **0.7.0-alpha.10 (47)** on macOS.
 Both apps can initiate the return to LAN from Bluetooth. Remote input and
 slides are on a separate development branch.
 Record the commit, OS versions, device models, route shown by each app and
@@ -10,7 +10,8 @@ by a successful CI build.
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   and the **Build** artifact for Mac. Check that both refer to the same commit.
+   46 and the **Build** artifact for Mac 47. The Android source tree must
+   match across these two commits.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
 2. Check the APK package `dev.bridgey.android`, build 46, and signing
@@ -58,6 +59,11 @@ Follow [the setup guide](../relay/README.md) on an authorized host. Verify
 first certificate issuance and a successful connection from a different
 network. A local Docker check alone cannot establish internet reachability.
 
+- Before setup, expand the paired phone and **Use my own relay**. Check
+  for a labelled, bordered input in light and dark mode. Try **Paste**
+  with unrelated text and then a valid code. Only the valid code should
+  populate the masked input. Nothing is sent until the user submits it.
+  Keep an existing relay configured when testing an in-place update.
 - Leave relay unconfigured, then decline one setup request. Both cases
   must allow LAN use without dialing the relay.
 - Approve the correct server while on the LAN. Switch the phone to mobile

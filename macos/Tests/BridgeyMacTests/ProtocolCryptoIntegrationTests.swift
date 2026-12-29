@@ -106,6 +106,16 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         XCTAssertTrue(RelayConfiguration.kinds.isDisjoint(with: ["files.offer", "quick.request", "relay.offer"]))
     }
 
+    func testRelayPasteAcceptsOnlyACompleteSetupCode() {
+        let token = String(repeating: "1", count: 64)
+        let code = "bridgey1:relay.example.org:\(token)"
+        XCTAssertEqual(RelayCodeField.setupCode(from: " \(code)\r\n"), code)
+        for invalid in ["", "copied text", "bridgey1:relay.example.org:", code + ":extra",
+                        code + "\n" + code, "bridgey1:127.0.0.1:\(token)", String(repeating: " ", count: 513) + code] {
+            XCTAssertNil(RelayCodeField.setupCode(from: invalid))
+        }
+    }
+
     func testRelaySetupKeepsKeyOffServer() throws {
         let token = String(repeating: "1", count: 64)
         for host in ["http://example.org", "localhost", "a.local", "127.0.0.1", "evil.example:443", "a..com"] {
