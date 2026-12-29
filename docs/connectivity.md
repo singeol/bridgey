@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android 40 and Mac 39.** Complete connectivity before work on remote
+**Connectivity preview · Android 41 and Mac 39.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -70,6 +70,13 @@ devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. The preview permits battery, clipboard,
 Ping and media. Restart Bluetooth pairing manually after losing range.
 No automatic Bluetooth scan runs in the background.
+
+When the trusted Mac reappears on Wi-Fi, Android checks the local listener
+before ending Bluetooth. If the check fails, Bluetooth stays connected.
+If it succeeds, Android ends the Bluetooth session and starts a fresh
+connection that requires the same trusted identity. Actions from the old
+session are never replayed. Selecting Bluetooth while an existing LAN
+entry is visible does not immediately switch back to that stale entry.
 
 ### Device checks still needed
 

@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
@@ -348,12 +349,28 @@ class PairingCoordinator(
 
     internal fun canAutoConnect(): Boolean = SystemClock.elapsedRealtime() >= automaticRetryAfter
 
-    internal fun returnToLan(peer: String, host: String, port: Int, name: String) {
+    internal suspend fun returnToLan(peer: String, host: String, port: Int, name: String) {
         val current = session ?: return
-        if (current.relay?.peer != peer || !current.remoteConfirmed || trust.identityKey(peer) == null) return
-        // End the lightweight session before switching. Never migrate an action or a file.
+        if (!current.bluetooth && current.relay?.peer != peer) return
+        if (current.remoteDeviceId != peer || !current.localConfirmed || !current.remoteConfirmed ||
+            trust.identityKey(peer) == null) return
+        if (current.bluetooth) {
+            if (port != this.port) return
+            val reachable = withContext(Dispatchers.IO) { lanListenerReachable(host, port) }
+            if (session !== current || trust.identityKey(peer) == null ||
+                (mutableState.value as? PairingState.Connected)?.deviceId != peer) return
+            if (!reachable) {
+                diagnostics.record("bluetooth", "lan_return", "unreachable")
+                android.util.Log.i("Bridgey", "BLUETOOTH LAN unreachable")
+                return
+            }
+            diagnostics.record("bluetooth", "lan_return", "started")
+            android.util.Log.i("Bridgey", "BLUETOOTH LAN return started")
+        }
+        // Release the Mac's single session before starting a fresh, identity-pinned
+        // handshake. The explicit cancellation lets the Mac stop waiting on L2CAP.
         automaticRetryAfter = SystemClock.elapsedRealtime() + 30_000
-        dismiss()
+        if (current.bluetooth) cancel() else dismiss()
         pair(host, port, name, returningPeer = peer)
     }
 
