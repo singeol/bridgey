@@ -179,4 +179,6 @@
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Choose Bluetooth in Bridgey on your Mac and keep both devices nearby.</string>
     <string name="bt_failed">Check Bluetooth access on both devices, then try again.</string>
+    <string name="bt_not_found">Mac not found. Choose Bluetooth in Bridgey on your Mac, keep the phone screen on and try again.</string>
+    <string name="bt_connect_failed">Mac found, but the Bluetooth connection failed. Check both devices for a pairing prompt and try again.</string>
 </resources>

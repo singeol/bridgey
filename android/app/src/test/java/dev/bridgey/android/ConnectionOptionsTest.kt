@@ -28,6 +28,17 @@ class ConnectionOptionsTest {
         assertFalse("files.offer" in BluetoothService.kinds)
     }
 
+    @Test fun bluetoothDiscoveryRequiresAConnectableBridgeyService() {
+        fun uuid(value: String) = java.util.UUID.fromString(value)
+        val other = uuid("5a742910-3afe-4831-a8af-9a9dc4020080")
+        val invalid = uuid("5a742910-3afe-4831-a8af-9a9dc4010100")
+        val match = uuid("5a742910-3afe-4831-a8af-9a9dc40100a3")
+        assertNull(BluetoothService.advertisedPort(true, emptySequence()))
+        assertNull(BluetoothService.advertisedPort(false, sequenceOf(match)))
+        assertNull(BluetoothService.advertisedPort(true, sequenceOf(other, invalid)))
+        assertEquals(0xa3, BluetoothService.advertisedPort(true, sequenceOf(other, invalid, match)))
+    }
+
     @Test fun scanUsesOnlyPrivateLiteralAddresses() {
         val invite = LocalInvitation.parse(qr + "192.168.10.1,172.31.0.2,10.0.1.1")!!
         assertEquals("qr:$id", invite.id)

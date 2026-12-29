@@ -179,4 +179,6 @@
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Mac पर Bridgey में Bluetooth चुनें और दोनों डिवाइस पास रखें।</string>
     <string name="bt_failed">दोनों डिवाइस पर Bluetooth की अनुमति जाँचें और फिर कोशिश करें।</string>
+    <string name="bt_not_found">Mac नहीं मिला। Mac पर Bridgey में Bluetooth चुनें, फ़ोन की स्क्रीन चालू रखें और दोबारा खोजें।</string>
+    <string name="bt_connect_failed">Mac मिल गया, लेकिन Bluetooth कनेक्शन नहीं बन पाया। दोनों डिवाइस पर पेयर करने का अनुरोध देखें और दोबारा कोशिश करें।</string>
 </resources>

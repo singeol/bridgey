@@ -61,14 +61,15 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (build 39)**
+**Connectivity preview (Android 40, Mac 39)**
 
 Use nearby discovery as usual. If the device is missing, choose **Show QR
 code** on the Mac and **Scan QR code** on Android. Compare and confirm the
 codes on both screens. Neither device asks for an IP address.
 
 With no shared network, select **Bluetooth** in Bridgey on the Mac, then
-on Android 12 or later. Approve access and compare the pairing codes.
+on Android 12 or later. Keep the phone screen on during discovery.
+Approve access and compare the pairing codes if prompted.
 This experimental mode supports Ping, battery, clipboard and media controls.
 
 For different networks, the preview includes a [self-hosted relay](relay/README.md)

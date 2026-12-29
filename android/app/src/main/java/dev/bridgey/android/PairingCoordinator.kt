@@ -169,8 +169,23 @@ class PairingCoordinator(
         mutableState.value = attempt
         runCatching { relaySocket?.close() }
         bluetoothJob = scope.launch {
+            var discovered = false
             runCatching {
-                val socket = BluetoothService.find(appContext)
+                val peer = BluetoothService.find(appContext)
+                ensureActive()
+                if (mutableState.value !== attempt || session != null) return@launch
+                if (peer == null) {
+                    diagnostics.record("bluetooth", "scan", "timeout")
+                    android.util.Log.i("Bridgey", "BLUETOOTH scan timeout")
+                    fail(appContext.getString(R.string.bt_not_found))
+                    return@launch
+                }
+                discovered = true
+                diagnostics.record("bluetooth", "scan", "matched")
+                android.util.Log.i("Bridgey", "BLUETOOTH service found")
+                check(appContext.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
+                    PackageManager.PERMISSION_GRANTED)
+                val socket = peer.device.createL2capChannel(peer.psm)
                 socket.use {
                     ensureActive()
                     pendingBluetooth = socket
@@ -189,12 +204,17 @@ class PairingCoordinator(
                     }
                     ensureActive()
                     if (mutableState.value === attempt) {
+                        diagnostics.record("bluetooth", "channel", "opened")
+                        android.util.Log.i("Bridgey", "BLUETOOTH channel opened")
                         handle(socket, initiatedLocally = true, peerHint = "Mac")
                     }
                 }
             }.onFailure {
                 if (isActive && session == null && mutableState.value === attempt) {
-                    fail(appContext.getString(R.string.bt_failed))
+                    val stage = if (discovered) "channel" else "scan"
+                    diagnostics.record("bluetooth", stage, "failed")
+                    android.util.Log.i("Bridgey", "BLUETOOTH $stage failed")
+                    fail(appContext.getString(if (discovered) R.string.bt_connect_failed else R.string.bt_failed))
                 }
             }
         }
@@ -1180,7 +1200,7 @@ class PairingCoordinator(
             }
             fail(when {
                 invitationID != null -> appContext.getString(R.string.qr_failed)
-                current.bluetooth -> appContext.getString(R.string.bt_failed)
+                current.bluetooth -> appContext.getString(R.string.bt_connect_failed)
                 else -> "Pairing connection lost"
             })
         }

@@ -23,7 +23,7 @@ The future transport design must not be advertised as an implemented guarantee.
 
 ## Connectivity preview
 
-The following additions are experimental in build 39. The direct socket
+The following additions are experimental in the 0.7 preview. The direct socket
 still uses the native transport above.
 
 - A QR contains `bridgey:pair:1:<lowercase-uuid>:<ipv4>[,<ipv4>…]`. A scanner
@@ -33,9 +33,11 @@ still uses the native transport above.
   invitation once within 90 seconds. Complete the normal pairing flow.
 - The Mac [publishes an encrypted L2CAP channel](https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/publishl2capchannel%28withencryption%3A%29)
   and advertises a 128-bit service UUID `5a742910-3afe-4831-a8af-9a9dc401xxxx`.
-  The last four hex digits encode its dynamic LE PSM. Android [scans for
-  the prefix](https://developer.android.com/reference/android/bluetooth/le/ScanFilter.Builder)
-  and [opens a secure L2CAP socket](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#createL2capChannel%28int%29).
+  The last four hex digits encode its dynamic LE PSM. Android scans for
+  20 seconds at most. It checks connectable advertisements in the
+  [scan callback](https://developer.android.com/reference/android/bluetooth/le/ScanCallback)
+  for this prefix and a PSM in 0x0080–0x00ff before it
+  [opens a secure L2CAP socket](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#createL2capChannel%28int%29).
   Treat discovery as an unauthenticated hint. Run the existing native pairing
   flow over the two streams. Restrict application features to Ping, battery,
   clipboard and media controls.

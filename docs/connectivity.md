@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · build 39.** Complete connectivity before work on remote
+**Connectivity preview · Android 40 and Mac 39.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -61,8 +61,12 @@ Choose **Bluetooth** on the Mac, then **Bluetooth** in Bridgey on Android
 Confirm the codes for a new pairing. The phone tries the first advertising
 Bridgey Mac it finds. If the names or codes differ, cancel on both devices.
 
-The Mac advertises for up to 90 seconds. Android scans for up to 20 seconds
-after permission is granted. Both sides use a secure BLE L2CAP channel
+The Mac advertises for up to 90 seconds. Keep the phone screen on while
+Android scans for up to 20 seconds after permission is granted. Bridgey
+checks service UUIDs on the phone and discards unrelated advertisements.
+If the Mac is missing, start Bluetooth again on the Mac before retrying on
+the phone. If the Mac was found but the connection failed, check both
+devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. The preview permits battery, clipboard,
 Ping and media. Restart Bluetooth pairing manually after losing range.
 No automatic Bluetooth scan runs in the background.
