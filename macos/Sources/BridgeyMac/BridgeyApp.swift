@@ -458,6 +458,10 @@ private struct SettingsView: View {
                 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
                 let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
                 LabeledContent(L10n.text("ui.mac.version", fallback: "Version"), value: version + (build.map { " (\($0))" } ?? ""))
+                let policySection = Bundle.main.preferredLocalizations.first ?? "en"
+                if let policyURL = URL(string: "https://bridgey.ai/privacy/#\(policySection)") {
+                    Link(L10n.text("ui.privacy_policy", fallback: "Privacy policy"), destination: policyURL)
+                }
                 Toggle(L10n.text("ui.mac.autostart", fallback: "Launch at login"), isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.setLaunchAtLogin($0) }

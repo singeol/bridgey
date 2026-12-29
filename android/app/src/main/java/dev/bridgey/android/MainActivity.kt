@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -580,6 +583,7 @@ private fun SettingsScreen(
             }
         }
 
+        item { PrivacyPolicyLink() }
         item { SectionTitle(stringResource(R.string.phone_features)) }
         item {
             Text(
@@ -700,6 +704,36 @@ private fun SettingsScreen(
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun PrivacyPolicyLink() {
+    val section = when (val language = LocalConfiguration.current.locales[0].language) {
+        "pt" -> "pt-BR"
+        "ru", "de", "es", "fr", "hi" -> language
+        else -> "en"
+    }
+    val url = "https://bridgey.ai/privacy/#$section"
+    val handler = LocalUriHandler.current
+    var showAddress by remember(url) { mutableStateOf(false) }
+    Column {
+        TextButton(onClick = {
+            showAddress = try {
+                handler.openUri(url)
+                false
+            } catch (_: IllegalArgumentException) {
+                true
+            } catch (_: SecurityException) {
+                true
+            }
+        }) {
+            Text(stringResource(R.string.privacy_policy))
+        }
+        if (showAddress) {
+            Text(stringResource(R.string.no_browser), style = MaterialTheme.typography.bodySmall)
+            SelectionContainer { Text(url) }
+        }
     }
 }
 

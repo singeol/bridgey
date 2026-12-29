@@ -1768,9 +1768,9 @@ final class PairingCoordinator: ObservableObject {
         )
         UNUserNotificationCenter.current().add(request) { error in
             if let error {
-                NSLog("PLUGIN notification delivery failed package=%@ error=%@", payload.packageName, String(describing: error))
+                NSLog("PLUGIN notification delivery failed code=%ld", (error as NSError).code)
             } else {
-                NSLog("PLUGIN notification received package=%@", payload.packageName)
+                NSLog("PLUGIN notification received")
             }
         }
     }
@@ -1861,7 +1861,7 @@ final class PairingCoordinator: ObservableObject {
                 options: [UNNotificationAttachmentOptionsTypeHintKey: UTType.png.identifier]
             )
         } catch {
-            NSLog("PLUGIN notification icon attachment failed package=%@ error=%@", payload.packageName, String(describing: error))
+            NSLog("PLUGIN notification icon attachment failed code=%ld", (error as NSError).code)
             return nil
         }
     }

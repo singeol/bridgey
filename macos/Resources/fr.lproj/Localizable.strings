@@ -62,6 +62,7 @@
 "ui.diagnostics" = "Diagnostic";
 "ui.export_hint" = "Exportez un journal limité sans contenu du presse-papiers ni des notifications, noms de fichiers, adresses ou identifiants d’appareils.";
 "ui.mac.diag" = "Exporter le diagnostic…";
+"ui.privacy_policy" = "Politique de confidentialité";
 "ui.mac.privacy" = "Bridgey utilise votre réseau local. Le presse-papiers, les fichiers et les notifications sont chiffrés en transit.";
 "ui.mac.telDone" = "Bridgey ouvrira les liens téléphoniques.";
 "ui.connecting_peer" = "Connexion à %@…";

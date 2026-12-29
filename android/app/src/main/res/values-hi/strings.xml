@@ -48,6 +48,7 @@
     <string name="no_paired">कोई डिवाइस नहीं जोड़ा गया</string>
     <string name="off_peer">%1$s पर बंद</string>
     <string name="forget">डिवाइस भूलें</string>
+    <string name="privacy_policy">निजता नीति</string>
     <string name="diagnostics">समस्या की जाँच</string>
     <string name="share_diagnostics">जाँच की फ़ाइल शेयर करें</string>
     <string name="recent">हाल के ट्रांसफ़र</string>

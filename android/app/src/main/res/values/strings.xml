@@ -48,6 +48,7 @@
     <string name="no_paired">No paired devices</string>
     <string name="off_peer">Off on %1$s</string>
     <string name="forget">Forget device</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="diagnostics">Diagnostics</string>
     <string name="share_diagnostics">Share diagnostics file</string>
     <string name="recent">Recent transfers</string>

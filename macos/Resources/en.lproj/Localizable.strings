@@ -62,6 +62,7 @@
 "ui.diagnostics" = "Diagnostics";
 "ui.export_hint" = "Export a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers.";
 "ui.mac.diag" = "Export Diagnostics…";
+"ui.privacy_policy" = "Privacy policy";
 "ui.mac.privacy" = "Bridgey communicates directly over your local network. Clipboard, files, and notification content are encrypted in transit.";
 "ui.mac.telDone" = "Bridgey will now open phone links.";
 "ui.connecting_peer" = "Connecting to %@…";

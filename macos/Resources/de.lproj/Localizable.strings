@@ -62,6 +62,7 @@
 "ui.diagnostics" = "Diagnose";
 "ui.export_hint" = "Begrenztes Protokoll ohne Zwischenablage, Benachrichtigungsinhalte, Dateinamen, Adressen oder Gerätekennungen exportieren.";
 "ui.mac.diag" = "Diagnose exportieren…";
+"ui.privacy_policy" = "Datenschutzerklärung";
 "ui.mac.privacy" = "Bridgey nutzt dein lokales Netzwerk. Zwischenablage, Dateien und Mitteilungsinhalte werden bei der Übertragung verschlüsselt.";
 "ui.mac.telDone" = "Bridgey öffnet jetzt Telefonlinks.";
 "ui.connecting_peer" = "Verbindung mit %@…";

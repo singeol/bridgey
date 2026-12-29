@@ -492,7 +492,7 @@ class PairingCoordinator(
                     ),
                 )
             ) {
-                android.util.Log.i("Bridgey", "PLUGIN notification sent package=$packageName")
+                android.util.Log.i("Bridgey", "PLUGIN notification sent")
             }
         }
     }

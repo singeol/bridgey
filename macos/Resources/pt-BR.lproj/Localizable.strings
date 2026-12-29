@@ -62,6 +62,7 @@
 "ui.diagnostics" = "Diagnóstico";
 "ui.export_hint" = "Exporte um registro limitado sem o texto da área de transferência, conteúdo de notificações, nomes de arquivos, endereços ou identificadores de dispositivos.";
 "ui.mac.diag" = "Exportar diagnóstico…";
+"ui.privacy_policy" = "Política de privacidade";
 "ui.mac.privacy" = "O Bridgey usa sua rede local. A área de transferência, os arquivos e as notificações são criptografados em trânsito.";
 "ui.mac.telDone" = "O Bridgey abrirá links de telefone.";
 "ui.connecting_peer" = "Conectando a %@…";

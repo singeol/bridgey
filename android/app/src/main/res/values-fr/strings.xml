@@ -48,6 +48,7 @@
     <string name="no_paired">Aucun appareil jumelé</string>
     <string name="off_peer">Désactivé sur %1$s</string>
     <string name="forget">Oublier l’appareil</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
     <string name="diagnostics">Diagnostic</string>
     <string name="share_diagnostics">Partager le diagnostic</string>
     <string name="recent">Transferts récents</string>

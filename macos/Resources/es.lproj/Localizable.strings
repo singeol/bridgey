@@ -62,6 +62,7 @@
 "ui.diagnostics" = "Diagnóstico";
 "ui.export_hint" = "Exporta un registro limitado sin texto del portapapeles, contenido de notificaciones, nombres de archivo, direcciones ni identificadores de dispositivos.";
 "ui.mac.diag" = "Exportar diagnóstico…";
+"ui.privacy_policy" = "Política de privacidad";
 "ui.mac.privacy" = "Bridgey usa tu red local. El portapapeles, los archivos y las notificaciones se cifran en tránsito.";
 "ui.mac.telDone" = "Bridgey abrirá los enlaces telefónicos.";
 "ui.connecting_peer" = "Conectando con %@…";

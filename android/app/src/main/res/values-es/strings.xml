@@ -48,6 +48,7 @@
     <string name="no_paired">No hay dispositivos vinculados</string>
     <string name="off_peer">Desactivado en %1$s</string>
     <string name="forget">Olvidar dispositivo</string>
+    <string name="privacy_policy">Política de privacidad</string>
     <string name="diagnostics">Diagnóstico</string>
     <string name="share_diagnostics">Compartir diagnóstico</string>
     <string name="recent">Transferencias recientes</string>

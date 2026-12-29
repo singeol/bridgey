@@ -74,7 +74,6 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
-        android.util.Log.d("Bridgey", "PLUGIN notification observed package=${sbn.packageName}")
         val bridgey = application as BridgeyApplication
         if (activeService?.get() !== this || !bridgey.isPrimaryUser || !bridgey.isBridgeyEnabled || sbn.packageName == packageName) return
 

@@ -48,6 +48,7 @@
     <string name="no_paired">Нет связанных устройств</string>
     <string name="off_peer">Выключено на %1$s</string>
     <string name="forget">Забыть устройство</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
     <string name="diagnostics">Диагностика</string>
     <string name="share_diagnostics">Поделиться отчётом</string>
     <string name="recent">Недавние передачи</string>

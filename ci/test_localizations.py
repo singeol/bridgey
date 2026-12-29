@@ -28,6 +28,13 @@ def mac_strings(path):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_privacy_labels(self):
+        for code, suffix in LANGUAGES.items():
+            with self.subTest(language=code):
+                phone = dict(android_strings(ANDROID / f"values{suffix}/strings.xml"))
+                mac = dict(mac_strings(MAC / f"{code}.lproj/Localizable.strings"))
+                self.assertEqual(phone["privacy_policy"], mac["ui.privacy_policy"])
+
     def compare(self, entries, base):
         self.assertEqual(len(entries), len(dict(entries)), "duplicate key")
         self.assertEqual(set(dict(entries)), set(base))

@@ -48,6 +48,7 @@
     <string name="no_paired">Keine gekoppelten Geräte</string>
     <string name="off_peer">Auf %1$s ausgeschaltet</string>
     <string name="forget">Gerät entfernen</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="diagnostics">Diagnose</string>
     <string name="share_diagnostics">Diagnosedatei teilen</string>
     <string name="recent">Letzte Übertragungen</string>
