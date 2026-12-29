@@ -54,6 +54,7 @@ private struct BridgeyPanel: View {
         MenuBarPanelSurface {
             panelContent
         }
+        .background(MenuBarWindowAnchor())
         .onAppear { pairing.refreshNotificationAuthorization() }
     }
 

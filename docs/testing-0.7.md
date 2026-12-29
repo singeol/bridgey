@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.4 (41)** on Android and **0.7.0-alpha.5 (42)** on macOS.
+Use **0.7.0-alpha.4 (41)** on Android and **0.7.0-alpha.6 (43)** on macOS.
 Both apps can initiate the return to LAN from Bluetooth. Remote input and
 slides are on a separate development branch.
 Record the commit, OS versions, device models, route shown by each app and
@@ -10,7 +10,7 @@ by a successful CI build.
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   41 and the **Build** artifact for Mac 42. Check that the Android source
+   41 and the **Build** artifact for Mac 43. Check that the Android source
    tree is unchanged between the two commits.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
@@ -28,6 +28,7 @@ by a successful CI build.
 
 | Check | Expected result |
 | --- | --- |
+| Mac panel on first open | Close the tall connected panel. Disconnect the phone while the panel is hidden. Reopen during connection or discovery. The short panel should sit directly below the menu bar and remain there as its height changes. Repeat on another display if available. |
 | Same Wi-Fi, internet unavailable | The devices reconnect automatically, show a local connection and exchange Ping and short clipboard text in both directions. No camera or Bluetooth prompt appears. |
 | Disable local discovery while leaving direct TCP available, or use a hotspot without multicast | With both apps idle, use **Show QR code** on Mac and **Scan QR code** on Android. No address entry is needed. A new pair must still compare codes. |
 | Close the QR panel, wait 90 seconds or consume the code | Old codes cannot start a second connection. Declining camera access keeps nearby discovery available. |
