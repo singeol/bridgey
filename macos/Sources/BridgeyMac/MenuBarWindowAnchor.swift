@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-// MenuBarExtra positions the panel horizontally under its status item. After
-// a tall panel closes, the next, shorter panel can inherit its bottom edge.
-// Only correct the vertical position of this specific menu-bar window.
+// The background view follows the actual SwiftUI card. MenuBarExtra can
+// keep the previous window height and center a shorter card inside it.
 struct MenuBarWindowAnchor: NSViewRepresentable {
     let onShow: () -> Void
 
@@ -23,6 +22,13 @@ struct MenuBarWindowAnchor: NSViewRepresentable {
         private var visibility: NSKeyValueObservation?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            let oldHeight = frame.height
+            super.setFrameSize(newSize)
+            // A card can shrink without generating any window notification.
+            if frame.height != oldHeight { schedulePlacement() }
+        }
 
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             visibility = nil
@@ -68,17 +74,39 @@ struct MenuBarWindowAnchor: NSViewRepresentable {
             pendingPlacement = true
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                // Applying a frame can itself lay out a newer SwiftUI card.
+                // Let that size change request another measurement.
                 self.pendingPlacement = false
                 guard let window = self.window, window.isVisible, let screen = window.screen else { return }
+                window.contentView?.layoutSubtreeIfNeeded()
                 let top = min(screen.visibleFrame.maxY,
                               screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness))
-                if let point = MenuBarWindowAnchor.correctedTopLeft(
-                    frame: window.frame, menuBottom: top, visibleBottom: screen.visibleFrame.minY
+                if let frame = MenuBarWindowAnchor.correctedFrame(
+                    frame: window.frame, layoutHeight: window.contentLayoutRect.height,
+                    cardHeight: self.bounds.height, menuBottom: top, visibleBottom: screen.visibleFrame.minY
                 ) {
-                    window.setFrameTopLeftPoint(point)
+                    window.setFrame(frame, display: true, animate: false)
                 }
             }
         }
+    }
+
+    static func correctedFrame(frame: CGRect, layoutHeight: CGFloat, cardHeight: CGFloat,
+                               menuBottom: CGFloat, visibleBottom: CGFloat) -> CGRect? {
+        guard !frame.isEmpty, menuBottom > visibleBottom else { return nil }
+        var target = frame
+        if cardHeight.isFinite, cardHeight > 0, layoutHeight > 0 {
+            let chrome = max(0, frame.height - layoutHeight)
+            let height = min(ceil(cardHeight + chrome), menuBottom - visibleBottom)
+            if abs(height - frame.height) >= 1 {
+                target.size.height = height
+                target.origin.y = frame.maxY - height
+            }
+        }
+        if let top = correctedTopLeft(frame: target, menuBottom: menuBottom, visibleBottom: visibleBottom) {
+            target.origin.y = top.y - target.height
+        }
+        return target == frame ? nil : target
     }
 
     static func correctedTopLeft(frame: CGRect, menuBottom: CGFloat, visibleBottom: CGFloat) -> CGPoint? {
