@@ -167,4 +167,16 @@
     <string name="refresh_player">Refresh the selected player on your Mac</string>
     <string name="allow_automation">Allow Bridgey in System Settings → Privacy &amp; Security → Automation</string>
     <string name="choose_yandex_track">Open the Yandex Music desktop player on your Mac and select a track</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="qr_prompt">Scan the code shown in Bridgey on your Mac</string>
+    <string name="qr_failed">Show a new code in Bridgey on your Mac. Make sure both devices are on the same Wi-Fi or hotspot and can reach each other.</string>
+    <string name="relay_ask">Allow this relay?</string>
+    <string name="relay_explain">When a direct connection fails, use %1$s for clipboard, battery and Ping. The server sees IP addresses and traffic volume. Mobile data charges may apply.</string>
+    <string name="relay_allow">Allow relay</string>
+    <string name="relay_route">Via %1$s · Clipboard, battery and Ping</string>
+    <string name="local_route">Local network</string>
+    <string name="relay_remove">Remove relay %1$s</string>
+    <string name="bt_name">Bluetooth</string>
+    <string name="bt_wait">Choose Bluetooth in Bridgey on your Mac and keep both devices nearby.</string>
+    <string name="bt_failed">Check Bluetooth access on both devices, then try again.</string>
 </resources>

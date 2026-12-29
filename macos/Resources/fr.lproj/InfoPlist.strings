@@ -1,2 +1,3 @@
 "NSLocalNetworkUsageDescription" = "Bridgey détecte les appareils Android jumelés sur le réseau local et s’y connecte.";
 "NSAppleEventsUsageDescription" = "Si les commandes multimédias sont activées, Bridgey contrôle Musique ou Spotify et transmet les informations de lecture au téléphone jumelé.";
+"NSBluetoothAlwaysUsageDescription" = "Bridgey se connecte à votre téléphone Android via Bluetooth à votre demande.";

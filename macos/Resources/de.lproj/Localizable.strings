@@ -134,3 +134,16 @@
 "status.pingAndroid" = "Ping an Android…";
 "status.linkSending" = "Link wird gesendet…";
 "status.linkReady" = "Link empfangen. Unten öffnen";
+"ui.scan_help" = "Scanne den Code innerhalb von 90 Sekunden in Bridgey auf Android. Vergleiche dann beide Codes.";
+"ui.qr_close" = "Code schließen";
+"ui.show_qr" = "QR-Code anzeigen";
+"ui.qr_unavailable" = "Verbinde dich mit dem WLAN oder dem Hotspot des Telefons und versuche es erneut.";
+"ui.relay_remove" = "Relay entfernen";
+"ui.relay_custom" = "Eigenes Relay verwenden";
+"ui.relay_explain" = "Ohne direkte Verbindung wird dieser Server für Zwischenablage, Akku und Ping verwendet. Bestätige auf dem Telefon.";
+"ui.relay_code" = "Einrichtungscode vom Server";
+"ui.relay_send" = "An Telefon senden";
+"ui.relay_invalid" = "Prüfe Einrichtungscode und lokale Verbindung.";
+"ui.relay_failed" = "Einrichtung fehlgeschlagen. Prüfe beide Geräte und versuche es erneut.";
+"ui.bt_wait" = "Wähle innerhalb von 90 Sekunden Bluetooth in Bridgey auf Android. Vergleiche dann die Codes.";
+"ui.bt_failed" = "Prüfe den Bluetooth-Zugriff auf beiden Geräten und versuche es erneut.";

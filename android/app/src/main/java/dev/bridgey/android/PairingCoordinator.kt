@@ -1,6 +1,11 @@
 package dev.bridgey.android
 
+import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.annotation.RequiresApi
+import java.io.Closeable
+import java.io.InputStream
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -55,6 +60,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
@@ -139,8 +145,155 @@ class PairingCoordinator(
     private val outgoingFileSources = ConcurrentHashMap<String, Uri>()
     val deviceId: String get() = localDeviceId
     private var server: ServerSocket? = null
-    private var session: Session? = null
-    private var acceptJob: Job? = null
+    @Volatile private var session: Session? = null
+        set(value) {
+            field = value
+            pendingRelay.value = null
+        }
+    @Volatile private var acceptJob: Job? = null
+    private val relayStorage = RelayStorage(appContext)
+    private val configuredRelay = MutableStateFlow(relayStorage.load()?.takeIf { trust.identityKey(it.peer) != null })
+    internal val relay = configuredRelay.asStateFlow()
+    internal class RelayOffer(val profile: RelayProfile, val request: String, val sessionId: String)
+    private val pendingRelay = MutableStateFlow<RelayOffer?>(null)
+    internal val relayOffer = pendingRelay.asStateFlow()
+    internal val usingRelay: Boolean get() = session?.relay != null
+    internal val usingBluetooth: Boolean get() = session?.bluetooth == true
+    @Volatile private var bluetoothJob: Job? = null
+    @Volatile private var pendingBluetooth: BluetoothSocket? = null
+
+    @RequiresApi(31)
+    internal fun connectBluetooth() {
+        if (session != null || acceptJob == null || mutableState.value != PairingState.Idle) return
+        val attempt = PairingState.Connecting("Bluetooth")
+        mutableState.value = attempt
+        runCatching { relaySocket?.close() }
+        bluetoothJob = scope.launch {
+            runCatching {
+                val socket = BluetoothService.find(appContext)
+                socket.use {
+                    ensureActive()
+                    pendingBluetooth = socket
+                    val deadline = scope.launch {
+                        delay(30_000)
+                        if (pendingBluetooth === socket) runCatching { socket.close() }
+                    }
+                    try {
+                        check(appContext.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
+                            PackageManager.PERMISSION_GRANTED)
+                        ensureActive()
+                        socket.connect()
+                    } finally {
+                        deadline.cancel()
+                        if (pendingBluetooth === socket) pendingBluetooth = null
+                    }
+                    ensureActive()
+                    if (mutableState.value === attempt) {
+                        handle(socket, initiatedLocally = true, peerHint = "Mac")
+                    }
+                }
+            }.onFailure {
+                if (isActive && session == null && mutableState.value === attempt) {
+                    fail(appContext.getString(R.string.bt_failed))
+                }
+            }
+        }
+    }
+
+    internal fun cancelBluetooth() {
+        bluetoothJob?.cancel()
+        bluetoothJob = null
+        runCatching { pendingBluetooth?.close() }
+        pendingBluetooth = null
+        if (usingBluetooth || mutableState.value == PairingState.Connecting("Bluetooth")) dismiss()
+    }
+
+    @Volatile private var relayJob: Job? = null
+    @Volatile private var relaySocket: Socket? = null
+
+    private fun receiveRelayOffer(current: Session, message: Message) {
+        if (current.relay != null || current.bluetooth || mutableState.value !is PairingState.Connected ||
+            current.id != message.sessionId || current.remoteIdentityKey == null ||
+            trust.identityKey(current.remoteDeviceId) != current.remoteIdentityKey
+        ) return
+        val request = message.messageId ?: return
+        if (!current.acceptMessageId(request) || request.length != 36) return
+        val data = Crypto.decrypt(current.pairingKey ?: return, message.nonce ?: return, message.ciphertext ?: return) ?: return
+        val profile = RelayProfile.parse(current.remoteDeviceId, data.decodeToString()) ?: return
+        val offer = RelayOffer(profile, request, current.id)
+        if (configuredRelay.value != null || !pendingRelay.compareAndSet(null, offer)) {
+            sendRelayResult(current, request, false)
+            return
+        }
+        scope.launch {
+            delay(85_000)
+            if (pendingRelay.compareAndSet(offer, null)) sendRelayResult(current, request, false)
+        }
+    }
+
+    private fun sendRelayResult(current: Session, request: String, accepted: Boolean): Boolean {
+        val choice = if (accepted) "yes" else "no"
+        val payload = Crypto.encrypt(current.pairingKey ?: return false, "relay1:$request:$choice".toByteArray())
+        return current.send(Message(kind = "relay.result", sessionId = current.id, messageId = request,
+            nonce = payload.nonce, ciphertext = payload.ciphertext))
+    }
+
+    internal fun answerRelay(offer: RelayOffer, accept: Boolean) {
+        if (!pendingRelay.compareAndSet(offer, null)) return
+        scope.launch {
+            val current = session ?: return@launch
+            if (current.id != offer.sessionId || current.relay != null ||
+                current.remoteDeviceId != offer.profile.peer || mutableState.value !is PairingState.Connected
+            ) return@launch
+            val saved = accept && configuredRelay.value == null && relayStorage.save(offer.profile)
+            if (saved && (session !== current || trust.identityKey(offer.profile.peer) == null)) {
+                relayStorage.clear()
+                return@launch
+            }
+            if (!sendRelayResult(current, offer.request, saved)) {
+                if (saved) relayStorage.clear()
+            } else if (saved) {
+                configuredRelay.value = offer.profile
+                startRelay()
+            }
+        }
+    }
+
+    private fun stopRelay() {
+        relayJob?.cancel()
+        relayJob = null
+        runCatching { relaySocket?.close() }
+    }
+
+    fun removeRelay() {
+        configuredRelay.value = null
+        relayStorage.clear()
+        if (usingRelay) dismiss()
+        stopRelay()
+    }
+
+    private fun startRelay() {
+        val config = configuredRelay.value ?: return
+        if (acceptJob == null || relayJob != null) return
+        relayJob = scope.launch {
+            while (isActive && configuredRelay.value === config && trust.identityKey(config.peer) != null) {
+                delay(10_000)
+                if (session != null || mutableState.value != PairingState.Idle) continue
+                Socket().use { raw ->
+                    relaySocket = raw
+                    if (!isActive || session != null || configuredRelay.value !== config) return@use
+                    runCatching {
+                        config.connect(raw).use { tls ->
+                            if (isActive && configuredRelay.value === config && mutableState.value == PairingState.Idle) {
+                                handle(tls, initiatedLocally = false, peerHint = null, relay = config)
+                            }
+                        }
+                    }
+                    if (relaySocket === raw) relaySocket = null
+                }
+            }
+        }
+    }
     private var findRingtone: Ringtone? = null
     private val diagnostics = BridgeyDiagnostics()
     private val remoteCallRequest = RemoteCallRequest(appContext)
@@ -168,31 +321,89 @@ class PairingCoordinator(
                 }
             }.onFailure { if (server?.isClosed == false) fail("Pairing listener failed") }
         }
+        startRelay()
     }
 
-    fun pair(host: String, port: Int, peerName: String) {
+    @Volatile private var automaticRetryAfter = 0L
+
+    internal fun canAutoConnect(): Boolean = SystemClock.elapsedRealtime() >= automaticRetryAfter
+
+    internal fun returnToLan(peer: String, host: String, port: Int, name: String) {
+        val current = session ?: return
+        if (current.relay?.peer != peer || !current.remoteConfirmed || trust.identityKey(peer) == null) return
+        // End the lightweight session before switching. Never migrate an action or a file.
+        automaticRetryAfter = SystemClock.elapsedRealtime() + 30_000
+        dismiss()
+        pair(host, port, name, returningPeer = peer)
+    }
+
+    fun pair(host: String, port: Int, peerName: String, returningPeer: String? = null) {
+        if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
         diagnostics.record("pairing", "connection_started")
         android.util.Log.i("Bridgey", "PAIRING started peer=$peerName")
-        mutableState.value = PairingState.Connecting(peerName)
+        val attempt = PairingState.Connecting(peerName)
+        mutableState.value = attempt
         scope.launch {
-            runCatching { Socket(host, port) }
-                .onSuccess { handle(it, initiatedLocally = true, peerHint = peerName) }
-                .onFailure { fail("Could not connect to $peerName") }
+            if (returningPeer != null) delay(900)
+            if (mutableState.value !== attempt) return@launch
+            runCatching {
+                val socket = Socket()
+                try {
+                    socket.connect(java.net.InetSocketAddress(host, port), 5_000)
+                    socket
+                } catch (error: Exception) {
+                    socket.close()
+                    throw error
+                }
+            }
+                .onSuccess {
+                    if (mutableState.value !== attempt) it.close()
+                    else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer)
+                }
+                .onFailure {
+                    if (session == null && mutableState.value === attempt) {
+                        if (configuredRelay.value == null) fail("Could not connect to $peerName")
+                        else {
+                            automaticRetryAfter = SystemClock.elapsedRealtime() + 30_000
+                            mutableState.value = PairingState.Idle
+                        }
+                    }
+                }
+        }
+    }
+
+    fun scanInvitation(value: String) {
+        if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
+        val error = appContext.getString(R.string.qr_failed)
+        val invitation = LocalInvitation.parse(value) ?: return fail(error)
+        val attempt = PairingState.Connecting("Mac")
+        mutableState.value = attempt
+        scope.launch {
+            val socket = runCatching { invitation.connect() }.getOrNull()
+            if (mutableState.value !== attempt || acceptJob == null || session != null) {
+                socket?.close()
+            } else if (socket == null) {
+                fail(error)
+            } else {
+                handle(socket, initiatedLocally = true, peerHint = "Mac", invitationID = invitation.id)
+            }
         }
     }
 
     fun confirm() {
         scope.launch {
             val current = session ?: return@launch
-            confirm(current)
+            if (mutableState.value is PairingState.Verification && current.pairingKey != null) confirm(current)
         }
     }
 
     fun cancel() {
         val current = session
         session = null
-        current?.send(Message(kind = "pairing.cancel", sessionId = current.id))
-        current?.close()
+        if (current != null) scope.launch {
+            current.send(Message(kind = "pairing.cancel", sessionId = current.id))
+            current.close()
+        }
         stopPhoneRinging()
         mutableMacRinging.value = false
         mutableRemoteBattery.value = null
@@ -216,9 +427,10 @@ class PairingCoordinator(
     }
 
     fun forget(deviceId: String) {
+        if (configuredRelay.value?.peer == deviceId) removeRelay()
+        if (session?.returningPeer == deviceId || session?.remoteDeviceId == deviceId) dismiss()
         trust.remove(deviceId)
         settings.removeDevice(deviceId)
-        if ((mutableState.value as? PairingState.Connected)?.deviceId == deviceId) dismiss()
         android.util.Log.i("Bridgey", "PAIRING revoked peerId=${deviceId.take(8)}")
     }
 
@@ -227,7 +439,9 @@ class PairingCoordinator(
     }
 
     private fun featureEnabled(feature: BridgeyFeature, current: Session? = session): Boolean =
-        settings.isEnabled(feature, current?.remoteDeviceId?.takeIf(String::isNotEmpty))
+        (current?.bluetooth != true || feature in BluetoothService.features) &&
+            (current?.relay == null || feature in RelayProfile.features) &&
+            settings.isEnabled(feature, current?.remoteDeviceId?.takeIf(String::isNotEmpty))
 
     fun isFeatureAvailable(feature: BridgeyFeature): Boolean =
         effectiveFeatureAvailable(featureEnabled(feature), mutableRemoteFeatures.value[feature] != false)
@@ -810,6 +1024,7 @@ class PairingCoordinator(
     }
 
     fun pause() {
+        cancelBluetooth()
         val current = session
         session = null
         current?.close()
@@ -823,6 +1038,7 @@ class PairingCoordinator(
         server = null
         acceptJob?.cancel()
         acceptJob = null
+        stopRelay()
         pendingClipboardSends.values.forEach { it(ClipboardSendResult.NOT_CONNECTED) }
         pendingClipboardSends.clear()
         pendingFileAccepts.values.forEach { it.complete(false) }
@@ -838,14 +1054,45 @@ class PairingCoordinator(
         mutableState.value = PairingState.Idle
     }
 
-    private fun handle(socket: Socket, initiatedLocally: Boolean, peerHint: String?) {
-        session?.close()
-        socket.keepAlive = true
-        socket.tcpNoDelay = true
-        socket.soTimeout = HEARTBEAT_INTERVAL_MILLIS.toInt()
-        val current = Session(socket)
-        current.initiatedLocally = initiatedLocally
-        session = current
+    private fun handle(
+        socket: Closeable,
+        initiatedLocally: Boolean,
+        peerHint: String?,
+        invitationID: String? = null,
+        relay: RelayProfile? = null,
+        returningPeer: String? = null,
+    ) {
+        val current = synchronized(this) {
+            if (session != null || acceptJob == null || (relay != null && configuredRelay.value !== relay) ||
+                (initiatedLocally && mutableState.value !is PairingState.Connecting) ||
+                (!initiatedLocally && mutableState.value != PairingState.Idle)
+            ) {
+                socket.close()
+                return
+            }
+            if (relay == null) runCatching { relaySocket?.close() }
+            runCatching {
+                when (socket) {
+                    is Socket -> {
+                        socket.keepAlive = true
+                        socket.tcpNoDelay = true
+                        socket.soTimeout = HEARTBEAT_INTERVAL_MILLIS.toInt()
+                        Session(socket, socket.getInputStream(), socket.getOutputStream(), invitationID, relay)
+                    }
+                    is BluetoothSocket -> Session(socket, socket.inputStream, socket.outputStream, null, null)
+                    else -> error("Unknown transport")
+                }
+            }.getOrElse {
+                socket.close()
+                if (initiatedLocally) mutableState.value = PairingState.Idle
+                return
+            }.also {
+                it.initiatedLocally = initiatedLocally
+                it.returningPeer = returningPeer
+                session = it
+                if (relay != null) mutableState.value = PairingState.Connecting(relay.host)
+            }
+        }
         mutableRemoteBattery.value = null
         clearPingStatus()
         quickActions.reset()
@@ -859,20 +1106,39 @@ class PairingCoordinator(
                 Message(
                     kind = "pairing.offer",
                     sessionId = current.id,
+                    messageId = invitationID,
                     deviceId = localDeviceId,
                     deviceName = localDeviceName,
                     publicKey = current.localEphemeralKey,
                 ),
             )
         }
+        // L2CAP streams have no SO_TIMEOUT. Close a stalled read from an independent job.
+        val watchdog = if (current.bluetooth) scope.launch {
+            while (session === current) {
+                delay(HEARTBEAT_INTERVAL_MILLIS)
+                if (session !== current) break
+                val elapsed = SystemClock.elapsedRealtime() - current.lastReceivedAtMillis
+                if (elapsed >= 30_000 && mutableState.value !is PairingState.Verification) {
+                    current.close()
+                    break
+                }
+                if (mutableState.value is PairingState.Connected && !current.send(
+                    Message(kind = "heartbeat.ping", sessionId = current.id, messageId = UUID.randomUUID().toString()),
+                )) current.close()
+            }
+        } else null
         val result = runCatching {
             while (true) {
                 try {
-                    val line = current.input.readProtocolLine() ?: break
-                    current.lastReceivedAtMillis = SystemClock.elapsedRealtime()
-                    receive(current, Message.decode(line))
-                } catch (_: SocketTimeoutException) {
+                    val line = current.input.readProtocolLine(
+                        if (relay == null) MAX_PROTOCOL_FRAME_BYTES else RelayProfile.WIRE_LIMIT,
+                    ) ?: break
                     if (session !== current) break
+                    current.lastReceivedAtMillis = SystemClock.elapsedRealtime()
+                    receive(current, Message.decode(relay?.open(line) ?: line))
+                } catch (_: SocketTimeoutException) {
+                    if (session !== current || current.pairingKey == null) break
                     if (mutableState.value is PairingState.Connected) {
                         if (heartbeatExpired(
                                 supported = current.heartbeatSupported,
@@ -893,7 +1159,10 @@ class PairingCoordinator(
                 }
             }
         }
-        if (session === current && mutableState.value is PairingState.Connected) {
+        watchdog?.cancel()
+        current.close()
+        if (session === current && (mutableState.value is PairingState.Connected || relay != null || returningPeer != null ||
+                (!initiatedLocally && current.id.isEmpty()))) {
             session = null
             cancelIncomingFiles()
             stopPhoneRinging()
@@ -909,12 +1178,33 @@ class PairingCoordinator(
             result.exceptionOrNull()?.let {
                 android.util.Log.w("Bridgey", "PAIRING disconnected before confirmation")
             }
-            fail("Pairing connection lost")
+            fail(when {
+                invitationID != null -> appContext.getString(R.string.qr_failed)
+                current.bluetooth -> appContext.getString(R.string.bt_failed)
+                else -> "Pairing connection lost"
+            })
         }
     }
 
     private fun receive(current: Session, message: Message) {
+        if (current.bluetooth) {
+            require(message.kind in BluetoothService.kinds && message.sessionId == current.id)
+            require(message.kind.startsWith("pairing.") || current.remoteConfirmed && current.localConfirmed)
+        }
+        current.relay?.let { profile ->
+            require(configuredRelay.value === profile && trust.identityKey(profile.peer) != null)
+            require(message.kind in RelayProfile.kinds)
+            if (message.kind != "pairing.offer") require(message.sessionId == current.id)
+            when (message.kind) {
+                "pairing.offer" -> require(current.pairingKey == null && message.deviceId == profile.peer)
+                "pairing.confirm" -> require(current.pairingKey != null && !current.remoteConfirmed)
+                "pairing.answer" -> throw IllegalArgumentException()
+                "pairing.cancel" -> return dismiss()
+                else -> require(current.localConfirmed && current.remoteConfirmed)
+            }
+        }
         when (message.kind) {
+            "relay.offer" -> receiveRelayOffer(current, message)
             "quick.request", "quick.result", "media.state" -> receiveQuickPayload(current, message)
             "heartbeat.ping" -> {
                 if (message.sessionId != current.id || mutableState.value !is PairingState.Connected) return
@@ -927,6 +1217,7 @@ class PairingCoordinator(
                 }
             }
             "pairing.offer" -> {
+                require(!current.initiatedLocally && current.pairingKey == null)
                 current.id = message.sessionId
                 current.peerName = message.deviceName ?: "Android device"
                 current.remoteDeviceId = message.deviceId ?: return
@@ -948,6 +1239,11 @@ class PairingCoordinator(
                 authenticateOrPrompt(current)
             }
             "pairing.answer" -> {
+                require(current.initiatedLocally && current.pairingKey == null)
+                current.returningPeer?.let { require(message.deviceId == it && trust.identityKey(it) != null) }
+                if (current.invitationID != null && message.messageId != current.invitationID) {
+                    return fail(appContext.getString(R.string.qr_failed))
+                }
                 if (message.sessionId != current.id) return
                 current.peerName = message.deviceName ?: current.peerName
                 current.remoteDeviceId = message.deviceId ?: return
@@ -958,6 +1254,7 @@ class PairingCoordinator(
                 authenticateOrPrompt(current)
             }
             "pairing.confirm" -> {
+                require(current.pairingKey != null && !current.remoteConfirmed)
                 if (message.sessionId != current.id) return
                 val remoteId = message.deviceId ?: return fail("Invalid pairing confirmation")
                 val identityKey = message.identityKey ?: return fail("Invalid pairing confirmation")
@@ -1317,8 +1614,11 @@ class PairingCoordinator(
     }
 
     private fun authenticateOrPrompt(current: Session) {
+        if (session !== current) return
         if (trust.identityKey(current.remoteDeviceId) != null) {
             confirm(current)
+        } else if (current.relay != null || current.returningPeer != null) {
+            current.close()
         } else {
             mutableState.value = PairingState.Verification(current.peerName, current.code!!)
         }
@@ -1351,6 +1651,8 @@ class PairingCoordinator(
 
     private fun completeIfConfirmed(current: Session) {
         if (current.localConfirmed && current.remoteConfirmed) {
+            if (session !== current) return
+            if (current.relay == null && !current.bluetooth) automaticRetryAfter = 0
             trust.save(current.remoteDeviceId, current.peerName, current.remoteIdentityKey!!)
             mutableState.value = PairingState.Connected(current.remoteDeviceId, current.peerName)
             diagnostics.record("pairing", "connected")
@@ -1365,7 +1667,7 @@ class PairingCoordinator(
         if (mutableState.value !is PairingState.Connected || current.pairingKey == null) return
         val featureValues = JSONObject()
         BridgeyFeature.entries.forEach { feature ->
-            featureValues.put(feature.key, settings.isEnabled(feature, current.remoteDeviceId))
+            featureValues.put(feature.key, featureEnabled(feature, current))
         }
         val payload = JSONObject()
             .put("version", 1)
@@ -1474,10 +1776,18 @@ class PairingCoordinator(
         const val HEARTBEAT_INTERVAL_MILLIS = 10_000L
     }
 
-    private class Session(private val socket: Socket) {
-        val input = BufferedInputStream(socket.getInputStream())
-        private val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+    private class Session(
+        private val socket: Closeable,
+        source: InputStream,
+        sink: OutputStream,
+        val invitationID: String?,
+        val relay: RelayProfile?,
+    ) {
+        val bluetooth = socket is BluetoothSocket
+        val input = BufferedInputStream(source)
+        private val writer = BufferedWriter(OutputStreamWriter(sink, Charsets.UTF_8))
         var id = ""
+        var returningPeer: String? = null
         var peerName = "Device"
         var remoteDeviceId = ""
         var remoteIdentityKey: String? = null
@@ -1495,7 +1805,10 @@ class PairingCoordinator(
 
         @Synchronized fun send(message: Message): Boolean {
             val result = runCatching {
-                writer.write(message.encode())
+                if (bluetooth && message.kind !in BluetoothService.kinds) return false
+                if (relay != null && message.kind !in RelayProfile.kinds) return false
+                val frame = message.encode()
+                writer.write(relay?.seal(frame) ?: frame)
                 writer.newLine()
                 writer.flush()
             }

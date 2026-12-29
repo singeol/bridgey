@@ -134,3 +134,16 @@
 "status.pingAndroid" = "Pinging Android…";
 "status.linkSending" = "Sending link…";
 "status.linkReady" = "Link received — open it below";
+"ui.scan_help" = "Scan in Bridgey on Android within 90 seconds. Then compare both codes.";
+"ui.qr_close" = "Close code";
+"ui.show_qr" = "Show QR code";
+"ui.qr_unavailable" = "Connect to Wi-Fi or the phone’s hotspot and try again.";
+"ui.relay_remove" = "Remove relay";
+"ui.relay_custom" = "Use my own relay";
+"ui.relay_explain" = "When direct access fails, use this server for clipboard, battery and Ping. Confirm on your phone.";
+"ui.relay_code" = "Setup code from your server";
+"ui.relay_send" = "Send to phone";
+"ui.relay_invalid" = "Check the setup code and local connection.";
+"ui.relay_failed" = "Relay setup failed. Check both devices and try again.";
+"ui.bt_wait" = "Choose Bluetooth in Bridgey on Android within 90 seconds. Then compare the codes.";
+"ui.bt_failed" = "Check Bluetooth access on both devices, then try again.";

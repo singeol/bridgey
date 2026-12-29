@@ -79,9 +79,17 @@ all pairings.
 
 ## Privacy defaults
 
-There is no telemetry, advertising identifier, account, cloud relay, or remote
-analytics. LAN features communicate directly between paired devices. Sensitive
-OS access requires explicit permission. Global and per-device switches gate
+There is no telemetry, advertising identifier, required account or remote
+analytics. LAN features communicate directly between paired devices. The
+connectivity preview adds an optional [self-hosted relay](relay/README.md).
+The default configuration never contacts a relay. Users must pair locally
+first, provision a host on Mac and approve it on Android. A configured
+server can observe connection metadata and cause denial of service. The
+server access token is independent of the pair’s frame encryption key.
+Removal is local to each device. Clear settings on both and rotate the code
+after a suspected exposure. See the [preview protocol](docs/protocol.md#connectivity-preview).
+
+Sensitive OS access requires explicit permission. Global and per-device switches gate
 feature execution; permission-light features default on. Mac media control
 defaults off and requires a locally selected player. Music and Spotify use
 Automation. On macOS 27.3 and later the permission request and checks target

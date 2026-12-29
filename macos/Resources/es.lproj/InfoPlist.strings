@@ -1,2 +1,3 @@
 "NSLocalNetworkUsageDescription" = "Bridgey busca y conecta tus dispositivos Android vinculados en la red local.";
 "NSAppleEventsUsageDescription" = "Si activas el control multimedia, Bridgey controla Música o Spotify y envía al teléfono vinculado los datos de reproducción.";
+"NSBluetoothAlwaysUsageDescription" = "Bridgey se conecta a tu teléfono Android por Bluetooth cuando lo eliges.";

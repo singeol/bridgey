@@ -16,8 +16,8 @@ android {
         applicationId = "dev.bridgey.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "0.6.1-rc.3"
+        versionCode = 39
+        versionName = "0.7.0-alpha.2"
     }
 
     signingConfigs {
@@ -53,6 +53,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(project(":core:discovery"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3:1.3.1")

@@ -167,4 +167,16 @@
     <string name="refresh_player">Обновите выбранный плеер на Mac</string>
     <string name="allow_automation">Разрешите Bridgey доступ в Системных настройках → Конфиденциальность и безопасность → Автоматизация</string>
     <string name="choose_yandex_track">Откройте Яндекс Музыку на Mac и выберите трек</string>
+    <string name="scan_qr">Сканировать QR-код</string>
+    <string name="qr_prompt">Наведи камеру на код в Bridgey на Mac</string>
+    <string name="qr_failed">Открой новый код в Bridgey на Mac. Проверь, что оба устройства в одной сети Wi-Fi или на одной точке доступа и видят друг друга.</string>
+    <string name="relay_ask">Разрешить подключение через реле?</string>
+    <string name="relay_explain">Если прямой связи нет, через %1$s будут доступны буфер обмена, заряд и пинг. Сервер видит IP-адреса и объём трафика. Возможен расход мобильного интернета.</string>
+    <string name="relay_allow">Разрешить</string>
+    <string name="relay_route">Через %1$s · Буфер обмена, заряд и пинг</string>
+    <string name="local_route">Локальная сеть</string>
+    <string name="relay_remove">Отключить реле %1$s</string>
+    <string name="bt_name">Bluetooth</string>
+    <string name="bt_wait">Нажми Bluetooth в Bridgey на Mac и держи устройства рядом.</string>
+    <string name="bt_failed">Проверь, что Bluetooth включён и разрешён для Bridgey на обоих устройствах. Попробуй снова.</string>
 </resources>

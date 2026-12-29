@@ -167,4 +167,16 @@
     <string name="refresh_player">Actualisez le lecteur sur le Mac</string>
     <string name="allow_automation">Autorisez Bridgey dans Réglages Système → Confidentialité et sécurité → Automatisation</string>
     <string name="choose_yandex_track">Ouvrez Yandex Music sur le Mac et choisissez un morceau</string>
+    <string name="scan_qr">Scanner le code QR</string>
+    <string name="qr_prompt">Scannez le code affiché dans Bridgey sur le Mac</string>
+    <string name="qr_failed">Affichez un nouveau code dans Bridgey sur le Mac. Vérifiez que les appareils sont sur le même réseau Wi-Fi ou point d’accès et peuvent communiquer.</string>
+    <string name="relay_ask">Autoriser ce relais ?</string>
+    <string name="relay_explain">Sans connexion directe, utilisez %1$s pour le presse-papiers, la batterie et le ping. Le serveur voit les adresses IP et le volume de données. Des frais de données mobiles sont possibles.</string>
+    <string name="relay_allow">Autoriser</string>
+    <string name="relay_route">Via %1$s · Presse-papiers, batterie et ping</string>
+    <string name="local_route">Réseau local</string>
+    <string name="relay_remove">Supprimer le relais %1$s</string>
+    <string name="bt_name">Bluetooth</string>
+    <string name="bt_wait">Choisissez Bluetooth dans Bridgey sur le Mac et rapprochez les appareils.</string>
+    <string name="bt_failed">Vérifiez l’accès au Bluetooth sur les deux appareils et réessayez.</string>
 </resources>

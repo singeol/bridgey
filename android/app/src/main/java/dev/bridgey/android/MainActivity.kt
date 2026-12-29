@@ -1,6 +1,8 @@
 package dev.bridgey.android
 
 import android.Manifest
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import android.app.NotificationManager
 import android.content.ClipData
 import android.content.Intent
@@ -322,6 +324,7 @@ private fun BridgeyApp(
     val remoteBattery by pairing.remoteBattery.collectAsStateWithLifecycle()
     val pingStatus by pairing.pingStatus.collectAsStateWithLifecycle()
     val trustedDevices by pairing.trustedDevices.collectAsStateWithLifecycle()
+    val relay by pairing.relay.collectAsStateWithLifecycle()
     val remoteFeatures by pairing.remoteFeatures.collectAsStateWithLifecycle()
     val settingsState by settings.state.collectAsStateWithLifecycle()
     var permissionPrompt by remember { mutableStateOf<PermissionPrompt?>(null) }
@@ -380,6 +383,8 @@ private fun BridgeyApp(
                     }
                 },
                 onForget = pairing::forget,
+                relay = relay,
+                onRemoveRelay = pairing::removeRelay,
                 onExportDiagnostics = onExportDiagnostics,
                 modifier = Modifier.padding(padding),
             )
@@ -395,7 +400,9 @@ private fun BridgeyApp(
                 remoteBattery = remoteBattery,
                 pingStatus = pingStatus,
                 enabledFeatures = BridgeyFeature.entries.associateWith { feature ->
-                    settings.isEnabled(feature, (pairingState as? PairingState.Connected)?.deviceId) &&
+                    (!pairing.usingBluetooth || feature in BluetoothService.features) &&
+                        (!pairing.usingRelay || feature in RelayProfile.features) &&
+                        settings.isEnabled(feature, (pairingState as? PairingState.Connected)?.deviceId) &&
                         remoteFeatures[feature] != false
                 },
                 pairing = pairing,
@@ -424,6 +431,21 @@ private fun BridgeyApp(
                 Button(onClick = onOnboardingComplete) {
                     Text(stringResource(R.string.welcome_continue))
                 }
+            },
+        )
+    }
+
+    val relayOffer by pairing.relayOffer.collectAsStateWithLifecycle()
+    relayOffer?.let { offer ->
+        AlertDialog(
+            onDismissRequest = { pairing.answerRelay(offer, false) },
+            title = { Text(stringResource(R.string.relay_ask)) },
+            text = { Text(stringResource(R.string.relay_explain, offer.profile.host)) },
+            confirmButton = {
+                Button(onClick = { pairing.answerRelay(offer, true) }) { Text(stringResource(R.string.relay_allow)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pairing.answerRelay(offer, false) }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -555,6 +577,8 @@ private fun SettingsScreen(
     onNotificationApplicationChanged: (String, Boolean) -> Unit,
     onDirectCallsChanged: (Boolean) -> Unit,
     onForget: (String) -> Unit,
+    relay: RelayProfile?,
+    onRemoveRelay: () -> Unit,
     onExportDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -690,6 +714,9 @@ private fun SettingsScreen(
                             )
                         }
                     }
+                    if (relay != null && relay.peer == device.id) {
+                        TextButton(onClick = onRemoveRelay) { Text(stringResource(R.string.relay_remove, relay.host)) }
+                    }
                     TextButton(onClick = { onForget(device.id) }) { Text(stringResource(R.string.forget), color = MaterialTheme.colorScheme.error) }
                 }
             }
@@ -773,6 +800,14 @@ private fun DeviceScreen(
     onTurnOff: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (Build.VERSION.SDK_INT >= 31) pairing.connectBluetooth()
+    }
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { scan ->
+        scan.contents?.let(pairing::scanInvitation)
+    }
+    val prompt = stringResource(R.string.qr_prompt)
+    val relay by pairing.relay.collectAsStateWithLifecycle()
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(pairing::sendFile) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -808,6 +843,39 @@ private fun DeviceScreen(
             }
         } else {
             item { DiscoveryHeader(pairingState, peers.isEmpty()) }
+            if (pairingState == PairingState.Idle) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(onClick = {
+                            scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                .setOrientationLocked(false).setBeepEnabled(false).setPrompt(prompt))
+                        }) { Text(stringResource(R.string.scan_qr)) }
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            TextButton(onClick = {
+                                bluetoothPermission.launch(arrayOf(
+                                    Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT,
+                                ))
+                            }) { Text(stringResource(R.string.bt_name)) }
+                        }
+                    }
+                }
+            } else if (pairingState == PairingState.Connecting("Bluetooth")) {
+                item {
+                    TextButton(onClick = pairing::cancelBluetooth) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+        }
+
+        if (connected != null) {
+            item {
+                val host = relay?.host
+                Text(
+                    if (pairing.usingBluetooth) stringResource(R.string.bt_name)
+                    else if (pairing.usingRelay && host != null) stringResource(R.string.relay_route, host)
+                    else stringResource(R.string.local_route),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
 
         if (fileTransfers.isNotEmpty()) {
@@ -829,7 +897,7 @@ private fun DeviceScreen(
             }
         }
 
-        val visiblePeers = peers.filter { it.deviceIdHint != connected?.deviceId }
+        val visiblePeers = if (pairingState == PairingState.Idle) peers else emptyList()
         if (visiblePeers.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.nearby)) }
             items(visiblePeers, key = { it.key }) { peer ->
@@ -966,7 +1034,12 @@ private fun DiscoveryHeader(state: PairingState, empty: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (state is PairingState.Connecting) stringResource(R.string.connecting) else stringResource(R.string.looking), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(if (empty) stringResource(R.string.same_network) else stringResource(R.string.choose_peer), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val help = when {
+                state == PairingState.Connecting("Bluetooth") -> R.string.bt_wait
+                empty -> R.string.same_network
+                else -> R.string.choose_peer
+            }
+            Text(stringResource(help), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -47,6 +47,39 @@ Bridgey 1.0 is defined as a stable, secure local Android–macOS companion, not
 as complete feature parity with KDE Connect. Experimental plugins do not block
 the stable release.
 
+### v0.7.0 — more ways to connect
+
+The [connectivity plan](docs/connectivity.md) comes first. Work on remote
+input, presentations, file sharing and screen sharing resumes afterwards.
+The 0.6 apps still connect directly over the local network.
+Google Play testing can start with the latest verified build when the account
+is ready. Keep the same Android application ID and signing identity across
+channels, and increase the build number for each new candidate.
+
+- [ ] Validate nearby Bluetooth connections without Wi-Fi or internet access.
+- [ ] Validate QR pairing on a phone hotspot and on networks where discovery fails.
+- [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
+- [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
+
+**Connectivity preview (build 39)**
+
+Use nearby discovery as usual. If the device is missing, choose **Show QR
+code** on the Mac and **Scan QR code** on Android. Compare and confirm the
+codes on both screens. Neither device asks for an IP address.
+
+With no shared network, select **Bluetooth** in Bridgey on the Mac, then
+on Android 12 or later. Approve access and compare the pairing codes.
+This experimental mode supports Ping, battery, clipboard and media controls.
+
+For different networks, the preview includes a [self-hosted relay](relay/README.md)
+for one pair. On a Linux host with Docker Compose, a public DNS name pointing
+to it and free TCP port 443, run `cd relay` and `./setup.sh relay.example.org`.
+Replace the example domain. Paste the private setup code on your locally
+connected Mac under **Settings → Paired devices → Use my own relay** and
+approve the server on Android. The preview limits relay traffic to Ping,
+battery and clipboard. The [deployment guide in Russian](relay/README.md)
+covers setup, verification, key rotation and removal.
+
 ### v0.2.1 — settings and quality
 
 - [x] Synchronize feature availability between connected devices
@@ -113,7 +146,7 @@ when media is disabled. Browser tabs are unsupported. Artwork is
 optional, local-only, and currently limited to Music. Additional Android
 devices still need physical testing.
 
-### v0.7.0 — remote input and presentations
+### v0.8.0 — remote input and presentations
 
 - [ ] Use Android as an opt-in macOS touchpad and keyboard
 - [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
@@ -123,7 +156,10 @@ devices still need physical testing.
 - [ ] Rate-limit remote input and keep a private audit log of remote-control sessions
 - [ ] Grant remote-control capabilities independently for every trusted device
 
-### v0.8.0 — Files 2.0 and multiple devices
+### v0.9.0 — screen sharing and file transfers
+
+- [ ] Prototype explicitly confirmed, view-only screen sharing in both directions
+- [ ] Show a persistent indicator and a local stop control while sharing the screen
 
 - [ ] Send multiple files and folders with a visible queue and deterministic conflict handling
 - [ ] Resume verified transfers after network interruption or application restart
@@ -133,13 +169,12 @@ devices still need physical testing.
 - [ ] Support multiple simultaneous trusted-device sessions with per-device settings
 - [ ] Stress-test cancellation, reconnection, and multi-gigabyte transfers in both directions
 
-### v0.9.0 — automation and experimental communication
+### Further experiments — automation and communication
 
 - [ ] Add locally configured actions for lock, sleep, screensaver, volume, and launching an app
 - [ ] Permit custom automation only through a local allowlist; never expose a remote shell
 - [ ] Add Android Device Controls/widgets and browser integrations for link handoff
 - [ ] Add a privacy-preserving connection health and diagnostics view
-- [ ] Prototype explicitly confirmed, view-only screen sharing in both directions
 - [ ] Evaluate full SMS conversations, new-message sending, and optional contact names as a
       separately consented plugin and distribution flavor
 - [ ] Keep notification-based message replies as the permission-light fallback
@@ -156,7 +191,7 @@ separate permission review. Neither experimental capability blocks v1.0.
 - [ ] Recover reliably after sleep, Wi-Fi changes, process restarts, and interrupted transfers
 - [ ] Run long-lived, malformed-input, fuzz, and cross-platform integration tests
 - [ ] Publish a tested Android/OEM and macOS compatibility matrix
-- [ ] Complete security, privacy, accessibility, and English/Russian localization reviews
+- [ ] Complete security, privacy, accessibility and localization reviews in all seven languages
 - [ ] Explain every optional permission in onboarding and provide local-data reset controls
 - [ ] Publish checksums, SBOM/provenance, diagnostics guidance, and user/developer documentation
 - [ ] Provide a clear update path and repeatable Android and macOS release packaging
@@ -173,18 +208,15 @@ are more explicit and auditable than a simple feature-for-feature clone:
 - [ ] A private per-device audit log for remote input, automation, files, and sensitive actions
 - [ ] Resumable content-addressed transfers with end-to-end integrity verification
 - [ ] Image and file clipboard handoff with explicit user interaction on Android
-- [ ] QR-assisted pairing and temporary guest pairing without a permanent trust record
+- [ ] Temporary guest pairing without a permanent trust record
 - [ ] Home, Work, and Public Network profiles with conservative defaults on unfamiliar networks
 - [ ] A documented plugin SDK so future clients can extend the public protocol safely
-- [ ] Optional end-to-end encrypted relay without making accounts or cloud service mandatory
 
 ### After v1.0 / exploratory
 
 - [ ] Linux client using the public Bridgey protocol
 - [ ] Windows and iOS clients where platform restrictions permit useful background behavior
-- [ ] Bluetooth transport fallback when local-network discovery is unavailable
 - [ ] Optional accounts for recovery without making accounts mandatory
-- [ ] End-to-end encrypted off-LAN relay with direct connections preferred
 - [ ] Full Android screen control only after a separate accessibility and abuse review
 - [ ] Contacts and call-history synchronization only as separately consented plugins
 - [ ] Developer ID signing, notarization, and a polished macOS updater
@@ -245,7 +277,7 @@ configured.
 
 ## Automated releases
 
-Pull requests and pushes to `main` or `release/0.6` build both clients. Tags matching `v*`
+Pull requests and pushes to `main`, `release/0.6` or `release/0.7` build both clients. Tags matching `v*`
 attach a signed Android APK, a macOS DMG/ZIP, and SHA-256 checksums to a GitHub
 Release.
 
@@ -266,6 +298,10 @@ The macOS executable may require local-network permission when prompted.
 
 Bridgey asks for access only when the related feature needs it:
 
+- In the connectivity preview, camera access is optional and used only when
+  you choose to scan a pairing QR code. The scanner runs on the phone.
+- Bluetooth access is optional. Only choosing Bluetooth starts advertising
+  on Mac or requests Nearby devices access on Android 12 and newer.
 - Android notifications let the foreground connection, transfer progress,
   received files, and Find Device controls remain visible.
 - Android notification access is optional and is used only to forward a

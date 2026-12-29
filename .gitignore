@@ -21,3 +21,6 @@ android/**/build/
 .env
 *.jks
 *.keystore
+
+# Local self-hosting bundle
+/relay/dist/

@@ -1,0 +1,55 @@
+# Bridgey 0.7 device checks
+
+Use **0.7.0-alpha.2 (39)** on both platforms. This build focuses on
+connections. Remote input and slides are on a separate development branch.
+Record the commit, OS versions, device models, route shown by each app and
+observed result for each check. None of the physical checks below is implied
+by a successful CI build.
+
+## Install without losing an existing pairing
+
+1. On `release/0.7`, match the **Build** and **Verify Android Release** run
+   commits. Extract the Mac candidate and signed Android candidate.
+   Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
+   `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
+2. Check the APK package `dev.bridgey.android`, build 39, and signing
+   certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
+   Install the signed APK as an update. If Android rejects it, stop and check
+   the signature and installed build number. Keep the existing installation
+   and its data.
+3. Before updating the Mac, check direct reconnection and Ping with the
+   previous Mac app. Quit Bridgey on Mac and replace it with the candidate.
+   Mac test packages use ad hoc signing. Check that the existing pairing,
+   device names and feature switches survive on both sides.
+
+## First pass on a Samsung and Mac
+
+| Check | Expected result |
+| --- | --- |
+| Same Wi-Fi, internet unavailable | The devices reconnect automatically, show a local connection and exchange Ping and short clipboard text in both directions. No camera or Bluetooth prompt appears. |
+| Disable local discovery while leaving direct TCP available, or use a hotspot without multicast | With both apps idle, use **Show QR code** on Mac and **Scan QR code** on Android. No address entry is needed. A new pair must still compare codes. |
+| Close the QR panel, wait 90 seconds or consume the code | Old codes cannot start a second connection. Declining camera access keeps nearby discovery available. |
+| Android 12+ with both devices offline and Bluetooth on | Choose Bluetooth on Mac, then in Bridgey on Android. Both show Bluetooth. Try Ping, clipboard, battery and media. Files, notifications and calls remain unavailable on this route. |
+| Deny Nearby devices, lose Bluetooth range or put the Mac to sleep | No stuck connection, duplicated actions or replay after reconnection. Retry Bluetooth manually. Restore Wi-Fi and check local networking. |
+| Full local link restored | Check file transfer, notification forwarding, media controls, playback position and volume. Recheck [media panel expiry](testing-0.6.md#android-061-rc1-panel-regression-checks). |
+
+Use an additional test profile for fresh-pairing tests if the original pair
+is still needed. Protect pairing codes, relay codes, device addresses and
+personal content in logs and screenshots.
+
+## Relay pass
+
+Follow [the setup guide](../relay/README.md) on an authorized host. Verify
+first certificate issuance and a successful connection from a different
+network. A local Docker check alone cannot establish internet reachability.
+
+- Leave relay unconfigured, then decline one setup request. Both cases
+  must allow LAN use without dialing the relay.
+- Approve the correct server while on the LAN. Switch the phone to mobile
+  data. Verify the hostname and exchange Ping, clipboard and battery data.
+  Confirm that no file, call, media or notification traffic crosses the relay.
+- Interrupt a LAN transfer during the network change. It must not resume
+  over mobile data. When Wi-Fi returns, confirm a fresh direct connection.
+- Stop the server, rotate the access code and revoke the route on each
+  endpoint. Confirm that local pairing still works and that **Turn off
+  Bridgey** on Android stops all connection attempts.

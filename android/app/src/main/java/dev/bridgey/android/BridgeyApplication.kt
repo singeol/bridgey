@@ -53,18 +53,29 @@ class BridgeyApplication : Application() {
         pairing = PairingCoordinator(this, deviceId, deviceName, settings = settings)
         discovery = NsdDiscoveryService(this, LocalDiscoveryIdentity(deviceId, deviceName))
         applicationScope.launch {
+            var previousHosts = emptySet<Pair<String?, String?>>()
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trustedIds, state ->
                 Triple(peers, trustedIds, state)
             }.collect { (peers, trustedIds, state) ->
-                if (isBridgeyEnabled && state is PairingState.Idle) {
+                val fresh = peers.firstOrNull {
+                    it.host != null && it.deviceIdHint == (state as? PairingState.Connected)?.deviceId &&
+                        (it.deviceIdHint to it.host) !in previousHosts
+                }
+                previousHosts = peers.map { it.deviceIdHint to it.host }.toSet()
+                if (isBridgeyEnabled && state is PairingState.Idle && pairing.canAutoConnect()) {
                     peers.firstOrNull {
                         val peerId = it.deviceIdHint
                         peerId != null && peerId in trustedIds && deviceId < peerId
                     }?.let { peer ->
                         peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint) }
                     }
-                } else if (state is PairingState.Connected) {
+                } else if (isBridgeyEnabled && state is PairingState.Connected) {
                     lastBatteryIntent?.let(::publishBattery)
+                    // Only a newly resolved LAN address can trigger the return from a relay.
+                    // A stale discovery record must never cause a reconnect loop.
+                    if (pairing.usingRelay && fresh != null && state.deviceId in trustedIds) {
+                        fresh.host?.let { pairing.returnToLan(state.deviceId, it, fresh.port ?: 42_458, state.peerName) }
+                    }
                 }
             }
         }

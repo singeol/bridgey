@@ -82,7 +82,20 @@ private struct BridgeyPanel: View {
                 case let .connecting(name): statusCard(title: L10n.format("ui.connecting_peer", fallback: "Connecting to %@…", name), detail: L10n.text("ui.mac.secure", fallback: "Establishing a secure session…"), progress: true)
                 case let .verification(name, code): verificationCard(name: name, code: code)
                 case let .failed(message): failureCard(message)
-                case .idle: nearbyDevices
+                case .idle:
+                    if pairing.waitingBluetooth {
+                        Text(L10n.text("ui.bt_wait", fallback: "Choose Bluetooth in Bridgey on Android within 90 seconds. Then compare the codes."))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(L10n.text("ui.cancel", fallback: "Cancel")) { pairing.cancelBluetooth() }
+                    } else {
+                        nearbyDevices
+                        HStack {
+                            InvitationPanel(pairing: pairing)
+                            if pairing.invitation == nil {
+                                Button("Bluetooth") { pairing.waitForBluetooth() }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -116,7 +129,11 @@ private struct BridgeyPanel: View {
     }
 
     private var headerSubtitle: String {
-        if case .connected = pairing.state { return L10n.text("ui.connected", fallback: "Connected securely") }
+        if case .connected = pairing.state {
+            if pairing.usingBluetooth { return "Bluetooth" }
+            if let host = pairing.relayHost { return "Relay · " + host }
+            return L10n.text("ui.connected", fallback: "Connected securely") + " · LAN"
+        }
         return L10n.text("ui.mac.ready", fallback: "Ready on your local network")
     }
 
@@ -560,6 +577,7 @@ private struct SettingsView: View {
                             }
                             .disabled(settings.globalFeatures[feature] == false)
                         }
+                        RelaySetup(pairing: pairing, peer: device.id)
                         Button(L10n.text("ui.forget", fallback: "Forget device"), role: .destructive) { pairing.forget(deviceID: device.id) }
                     }
                 }

@@ -1,0 +1,69 @@
+package dev.bridgey.android
+
+import java.io.File
+import java.util.Base64
+import java.util.Properties
+import org.junit.Assert.*
+import org.junit.Test
+
+class ConnectionOptionsTest {
+    private val id = "550e8400-e29b-41d4-a716-446655440000"
+    private val qr = "bridgey:pair:1:$id:"
+    private val vector = Properties().apply {
+        File(System.getProperty("bridgey.repoRoot"), "protocol/test-vectors/crypto-v1.properties")
+            .reader(Charsets.UTF_8).use { load(it) }
+    }
+    private val token = "a".repeat(64)
+    private val key = vector.getProperty("expectedKey")
+    private fun invitation(host: String) = "bridgey1:$host:$token:$key"
+
+    @Test fun bluetoothAcceptsOnlyBridgeyDynamicLePorts() {
+        fun port(suffix: String) = BluetoothService.port(java.util.UUID.fromString("5a742910-3afe-4831-a8af-9a9dc401" + suffix))
+        assertEquals(128, port("0080"))
+        assertEquals(255, port("00ff"))
+        assertNull(port("007f"))
+        assertNull(port("0100"))
+        assertNull(BluetoothService.port(java.util.UUID.fromString("5a742910-3afe-4831-a8af-9a9dc4020080")))
+        assertTrue(BridgeyFeature.MEDIA in BluetoothService.features)
+        assertFalse("files.offer" in BluetoothService.kinds)
+    }
+
+    @Test fun scanUsesOnlyPrivateLiteralAddresses() {
+        val invite = LocalInvitation.parse(qr + "192.168.10.1,172.31.0.2,10.0.1.1")!!
+        assertEquals("qr:$id", invite.id)
+        assertEquals(listOf("192.168.10.1", "172.31.0.2", "10.0.1.1"), invite.hosts.map { it.hostAddress })
+        for (host in listOf("", "127.0.0.1", "0.0.0.0", "169.254.169.254", "172.32.0.1", "::1",
+            "host.example", "10.0.0.1:80", "10.0.0.1,10.0.0.1", "10.0.0.256", "010.0.0.1",
+            "10.0.0.1,10.0.0.2,10.0.0.3,10.0.0.4,10.0.0.5", "10.0.0.1,8.8.8.8"
+        )) assertNull(host, LocalInvitation.parse(qr + host))
+        assertNull(LocalInvitation.parse("https://example.org"))
+        assertNull(LocalInvitation.parse("bridgey:pair:1:bad:10.1.2.3"))
+    }
+
+    @Test fun relayRequiresAnInvitationAndRestrictsActions() {
+        for (host in listOf("x.local", "host.localhost", "localhost", "-bad.org", "https://relay.example.org",
+            "127.0.0.1", "relay.example.org/path", "example.org:443", "bad..org", "relay.example.org\n"
+        )) assertNull(host, RelayProfile.parse(id, invitation(host)))
+        assertNull(RelayProfile.parse(id, "bridgey1:example.org:$token"))
+        assertNull(RelayProfile.parse(id, "bridgey1:example.org:$token:AQID"))
+        val config = RelayProfile.parse(id, invitation("relay.example.org"))!!
+        assertEquals(id + "\n" + invitation("relay.example.org"), config.storedValue())
+        assertEquals(setOf(BridgeyFeature.CLIPBOARD, BridgeyFeature.BATTERY, BridgeyFeature.PING), RelayProfile.features)
+        assertFalse(RelayProfile.kinds.any { it.startsWith("files.") || it.startsWith("quick.") || it.startsWith("relay.") })
+    }
+
+    @Test fun relayOpensSharedVectorAndRejectsDamage() {
+        val profile = RelayProfile.parse(id, invitation("relay.example.org"))!!
+        val line = vector.getProperty("aesNonce") + vector.getProperty("aesCiphertext")
+        assertEquals(vector.getProperty("aesPlaintext"), profile.open(line))
+        val bad = Base64.getDecoder().decode(line)
+        bad[15] = (bad[15].toInt() xor 1).toByte()
+        assertTrue(runCatching { profile.open(Base64.getEncoder().encodeToString(bad)) }.isFailure)
+        val frame = "a".repeat(MAX_PROTOCOL_FRAME_BYTES)
+        val sealed = profile.seal(frame)
+        assertTrue(sealed.length < RelayProfile.WIRE_LIMIT)
+        assertEquals(frame, profile.open(sealed))
+        assertNotEquals(sealed, profile.seal(frame))
+        assertTrue(runCatching { profile.seal(frame + "!") }.isFailure)
+    }
+}

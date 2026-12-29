@@ -1,0 +1,19 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      RELAY_DOMAIN: ${RELAY_DOMAIN:?Run ./setup.sh first}
+    ports:
+      - "443:8443/tcp"
+    volumes:
+      - state:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 96m
+    pids_limit: 64
+
+volumes:
+  state:

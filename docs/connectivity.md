@@ -1,0 +1,98 @@
+# More ways to connect Android and Mac
+
+**Connectivity preview · build 39.** Complete connectivity before work on remote
+input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
+screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
+QR, Bluetooth and a self-hosted relay are experimental in this branch.
+Test on real devices before promoting any of these paths to a release.
+
+## What users should see
+
+| Situation | First action | How data travels |
+| --- | --- | --- |
+| Both devices are on the same local network | Pick the nearby device as in 0.6 | Direct local connection |
+| Devices are nearby with no shared network or internet | Choose **Bluetooth** on Mac, then in Bridgey on Android 12+ | Direct Bluetooth connection |
+| Local discovery fails on Wi-Fi or a hotspot | Scan the Mac’s QR code in Bridgey on Android | Direct local connection |
+| A previously paired phone is on mobile data and the Mac is on another network | Allow **Relay** for this pair on both devices | Encrypted connection through a relay |
+
+Show the active route on both devices. A QR code starts pairing. It does
+not carry subsequent traffic or let devices bypass Wi-Fi client isolation.
+If a network blocks direct connections, explain the problem and offer only
+the alternatives available to that pair.
+
+## Direct connection without typing an address
+
+Use the nearby device list first. Keep automatic reconnection for trusted
+devices. If discovery fails, offer **Show QR code** on Mac and **Scan QR code**
+on Android. Keep the camera optional. If camera access is unavailable,
+try discovery again on the same Wi-Fi or phone hotspot.
+
+The Mac shows a single-use invitation for 90 seconds. Android scans it
+locally, tries the advertised private addresses and checks the invitation
+ID in the response. Compare the six-digit codes and confirm on both
+screens for a new pair. QR never grants trust. See the [wire format](protocol.md#connectivity-preview).
+
+Check a phone hotspot, multicast disabled, client isolation, permission
+denial, a network change and a saved screenshot of an expired or consumed
+code. Keep the QR panel open until the phone connects.
+
+## Optional self-hosted relay
+
+An administrator runs [the relay](../relay/README.md) on a dedicated DNS
+name with Docker Compose and TCP 443. No public Bridgey relay is configured.
+A Mac and phone must first pair directly. Paste the setup code once on Mac
+under **Settings → Paired devices → Use my own relay**. Approve the host on
+Android. Each endpoint can remove its configuration independently.
+
+- Try local discovery first and wait for a direct connection before dialing
+  the configured server. Each installation is for one pair. Both endpoints
+  must be online. Only Ping, battery status and clipboard are enabled.
+- Test different networks, a relay outage, denied consent on one device
+  and revocation during a session. Verify that local use still works with
+  the relay unreachable and that a forgotten device cannot reconnect.
+- Update public privacy disclosures and store permission declarations before
+  shipping this preview. Validate the first certificate issuance and renewal
+  on a real public host before recommending it for everyday use.
+
+## Bluetooth without Wi-Fi
+
+Choose **Bluetooth** on the Mac, then **Bluetooth** in Bridgey on Android
+12 or newer. Keep the two devices close and accept the platform prompts.
+Confirm the codes for a new pairing. The phone tries the first advertising
+Bridgey Mac it finds. If the names or codes differ, cancel on both devices.
+
+The Mac advertises for up to 90 seconds. Android scans for up to 20 seconds
+after permission is granted. Both sides use a secure BLE L2CAP channel
+and the native pairing handshake. The preview permits battery, clipboard,
+Ping and media. Restart Bluetooth pairing manually after losing range.
+No automatic Bluetooth scan runs in the background.
+
+### Device checks still needed
+
+Disconnect the Mac from Wi-Fi and Ethernet. On the Samsung, turn on
+airplane mode, keep Wi-Fi off and enable Bluetooth. Test whether a
+[Bluetooth Low Energy](https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview)
+connection to the Mac can sustain small messages while the phone is locked.
+Measure reconnection time, battery use and delivery latency before choosing
+a transport for larger payloads.
+
+- Deny nearby-device permissions. Verify that local networking still works.
+- Prove first pairing and authenticated reconnection without an IP route.
+- Start with Ping, battery status, short clipboard text and media commands.
+  Show which actions need a faster connection before starting a transfer.
+- Test Bluetooth off and on, range loss, locked Android, Mac sleep and
+  wake. Confirm that one button press still produces one action.
+
+## Checks before resuming the feature roadmap
+
+1. Keep one authenticated session per pair. Prefer direct local networking
+   for full functionality. Show a route change and any loss of features.
+2. Switch from Wi-Fi to Bluetooth, then back. Repeat with an opted-in
+   relay across networks. Do not replay actions or silently move a file
+   transfer to mobile data. Explain interruptions and offer a retry.
+3. Keep device permissions across reconnects and revoke session-only
+   grants on disconnect. **Turn off Bridgey** stops all routes.
+4. Pair a new build with a 0.6 peer on the LAN. Verify that existing
+   pairings still work and unsupported options are hidden or explained.
+5. Check the connection status and recovery actions in all seven app
+   languages. Record device models, OS versions and observed results.

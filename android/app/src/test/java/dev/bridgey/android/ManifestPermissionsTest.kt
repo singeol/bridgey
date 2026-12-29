@@ -8,6 +8,10 @@ class ManifestPermissionsTest {
     @Test
     fun manifestDeclaresOnlyRequiredPermissions() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
+        for (feature in listOf("camera", "camera.autofocus")) {
+            check("""android:name="android.hardware.$feature" android:required="false"""" in manifest)
+        }
+        check("android.hardware.bluetooth_le" in manifest && "neverForLocation" in manifest)
         val declared = Regex("""<uses-permission android:name="([^"]+)"""")
             .findAll(manifest)
             .map { it.groupValues[1] }
@@ -16,6 +20,9 @@ class ManifestPermissionsTest {
         assertEquals(
             setOf(
                 "android.permission.INTERNET",
+                "android.permission.CAMERA",
+                "android.permission.BLUETOOTH_SCAN",
+                "android.permission.BLUETOOTH_CONNECT",
                 "android.permission.CHANGE_WIFI_MULTICAST_STATE",
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.FOREGROUND_SERVICE",

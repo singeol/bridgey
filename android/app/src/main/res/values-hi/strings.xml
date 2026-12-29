@@ -167,4 +167,16 @@
     <string name="refresh_player">Mac पर प्लेयर रीफ़्रेश करें</string>
     <string name="allow_automation">सिस्टम सेटिंग्स → निजता और सुरक्षा → ऑटोमेशन में Bridgey को अनुमति दें</string>
     <string name="choose_yandex_track">Mac पर Yandex Music खोलें और गाना चुनें</string>
+    <string name="scan_qr">QR कोड स्कैन करें</string>
+    <string name="qr_prompt">Mac पर Bridgey में दिख रहा कोड स्कैन करें</string>
+    <string name="qr_failed">Mac पर Bridgey में नया कोड दिखाएँ। दोनों डिवाइस एक ही वाई-फ़ाई या हॉटस्पॉट पर हों और आपस में जुड़ सकें।</string>
+    <string name="relay_ask">इस रिले की अनुमति दें?</string>
+    <string name="relay_explain">सीधा कनेक्शन न होने पर क्लिपबोर्ड, बैटरी और पिंग के लिए %1$s का उपयोग करें। सर्वर को आईपी पते और डेटा की मात्रा दिखती है। मोबाइल डेटा का शुल्क लग सकता है।</string>
+    <string name="relay_allow">अनुमति दें</string>
+    <string name="relay_route">%1$s के ज़रिए · क्लिपबोर्ड, बैटरी और पिंग</string>
+    <string name="local_route">स्थानीय नेटवर्क</string>
+    <string name="relay_remove">रिले %1$s हटाएँ</string>
+    <string name="bt_name">Bluetooth</string>
+    <string name="bt_wait">Mac पर Bridgey में Bluetooth चुनें और दोनों डिवाइस पास रखें।</string>
+    <string name="bt_failed">दोनों डिवाइस पर Bluetooth की अनुमति जाँचें और फिर कोशिश करें।</string>
 </resources>

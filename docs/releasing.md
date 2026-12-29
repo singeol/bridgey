@@ -47,6 +47,16 @@ are configured, run `gh workflow run release.yml --ref release/0.6` for a
 Developer ID rehearsal. Manual runs require notarization and skip the
 Android and GitHub publishing jobs. Never push a tag for a rehearsal.
 
+## Test the 0.7 connectivity preview
+
+Push `release/0.7` without a tag for Build and Security. Run
+`gh workflow run verify-android-release.yml --ref release/0.7` for the
+signed APK and AAB. Download the Android, Mac and relay artifacts for the
+same commit. Check the checksums, application IDs, versions, signatures and
+the [0.7 device checklist](testing-0.7.md) before considering a public release.
+Keep this preview out of the stores until privacy disclosures cover the new
+transports and the new Android permissions have been reviewed.
+
 ## Test the 0.6 release branch
 
 Push `release/0.6` without a tag to run Build and Security. Run
