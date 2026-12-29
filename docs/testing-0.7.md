@@ -1,16 +1,17 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.4 (41)** on Android and **0.7.0-alpha.2 (39)** on macOS.
-The Android update adds automatic return to LAN from Bluetooth and retains the Mac build 39
-protocol. Remote input and slides are on a separate development branch.
+Use **0.7.0-alpha.4 (41)** on Android and **0.7.0-alpha.5 (42)** on macOS.
+Both apps can initiate the return to LAN from Bluetooth. Remote input and
+slides are on a separate development branch.
 Record the commit, OS versions, device models, route shown by each app and
 observed result for each check. None of the physical checks below is implied
 by a successful CI build.
 
 ## Install without losing an existing pairing
 
-1. On `release/0.7`, match the **Build** and **Verify Android Release** run
-   commits. Extract the Mac candidate and signed Android candidate.
+1. On `release/0.7`, use the **Verify Android Release** artifact for Android
+   41 and the **Build** artifact for Mac 42. Check that the Android source
+   tree is unchanged between the two commits.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
 2. Check the APK package `dev.bridgey.android`, build 41, and signing
@@ -33,7 +34,8 @@ by a successful CI build.
 | Android 12+ with both devices offline and Bluetooth on | Choose Bluetooth on Mac, then in Bridgey on Android. Keep the phone awake. Both show Bluetooth. Try Ping, clipboard, battery and media. Files, notifications and calls remain unavailable on this route. |
 | Bluetooth discovery timeout | Leave the Mac out of Bluetooth mode. After 20 seconds, Android reports no Mac found. Start Bluetooth on the Mac and retry on the phone. A failure after discovery must give a different message. |
 | Return from Bluetooth | During a Bluetooth session, restore the phone’s Wi-Fi. Leave both sessions alone. After discovery both devices should show the direct LAN route. Ping again and check for duplicate actions. |
-| Unreachable local service | If discovery works but the router blocks TCP to the Mac, the phone should keep the existing Bluetooth session. |
+| One-way local network | With only Mac-to-phone TCP allowed, check the Mac can reconnect after rediscovering the same phone. |
+| Unreachable local service | If discovery works but the router blocks TCP in both directions, the phone should keep the existing Bluetooth session. |
 | Deny Nearby devices, lose Bluetooth range or put the Mac to sleep | No stuck connection, duplicated actions or replay after reconnection. Retry Bluetooth manually. Restore Wi-Fi and check local networking. |
 | Full local link restored | Check file transfer, notification forwarding, media controls, playback position and volume. Recheck [media panel expiry](testing-0.6.md#android-061-rc1-panel-regression-checks). |
 

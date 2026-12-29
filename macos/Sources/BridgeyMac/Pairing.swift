@@ -197,6 +197,9 @@ final class PairingCoordinator: ObservableObject {
     private let trustRegistry: MacTrustRegistry
     private var listener: NWListener?
     private let bluetoothListener = BluetoothListener()
+    private let incomingLANCheck = LANAvailabilityCheck()
+    private let outgoingLANCheck = LANAvailabilityCheck()
+    private var lanReturn = LANReturnTracker()
     @Published private(set) var waitingBluetooth = false
     var usingBluetooth: Bool { session?.bluetooth != nil }
 
@@ -313,6 +316,8 @@ final class PairingCoordinator: ObservableObject {
 
     private var session: Session? {
         didSet {
+            incomingLANCheck.stop()
+            outgoingLANCheck.stop()
             if waitingRelayApproval { finishOffer(failed: true) }
             if session != nil {
                 if waitingBluetooth {
@@ -498,8 +503,46 @@ final class PairingCoordinator: ObservableObject {
 
     func observe(_ discovery: BonjourDiscovery) {
         discoveryCancellable = discovery.$peers.sink { [weak self] peers in
+            self?.observeLANReturn(peers)
             self?.connectTrustedPeerIfNeeded(peers)
         }
+    }
+
+    // Let Android try first. If only Mac -> Android works, check the reverse
+    // route once for the newly discovered, currently authenticated phone.
+    private func observeLANReturn(_ peers: [DiscoveredPeer]) {
+        let current = session
+        let id = current?.bluetooth != nil && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
+        guard let peer = lanReturn.update(peers, bluetoothPeer: id),
+              let id, let host = peer.host, let current, case .connected = state else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak current] in
+            guard let self, let current, self.session === current, self.lanReturn.contains(peer),
+                  case .connected = self.state, self.trustedIdentityKey(id) != nil else { return }
+            let check = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
+            self.outgoingLANCheck.start(check) { [weak self, weak current] in
+                guard let current else { return }
+                self?.returnToLAN(peer, from: current)
+            }
+        }
+    }
+
+    private func returnToLAN(_ peer: DiscoveredPeer, from current: Session) {
+        guard session === current, case let .connected(id, name) = state,
+              id == peer.deviceIDHint, let host = peer.host,
+              lanReturn.contains(peer), trustedIdentityKey(id) != nil else { return }
+        diagnostics.record(category: "bluetooth", event: "lan_return", outcome: "reachable")
+        cancel()
+        lastTrustedEndpoint = nil
+        reconnectWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.state == .idle, self.session == nil, !self.waitingBluetooth,
+                  self.invitation == nil, self.trustedIdentityKey(id) != nil,
+                  self.lanReturn.contains(peer) else { return }
+            let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
+            self.beginOutgoing(connection, peerName: name, returningPeer: id)
+        }
+        reconnectWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work)
     }
 
     func pair(host: String, port: Int, peerName: String) {
@@ -515,9 +558,11 @@ final class PairingCoordinator: ObservableObject {
         beginOutgoing(connection, peerName: peerName)
     }
 
-    private func beginOutgoing(_ connection: NWConnection, peerName: String, relay: RelayConfiguration? = nil) {
+    private func beginOutgoing(_ connection: NWConnection, peerName: String, relay: RelayConfiguration? = nil,
+                               returningPeer: String? = nil) {
         state = .connecting(peerName)
         let current = Session(connection: connection, peerName: peerName, relay: relay)
+        current.returningPeer = returningPeer
         current.initiatedLocally = true
         current.id = UUID().uuidString.lowercased()
         current.privateKey = P256.KeyAgreement.PrivateKey()
@@ -619,6 +664,7 @@ final class PairingCoordinator: ObservableObject {
         trustRegistry.remove(deviceID: deviceID)
         trustedDeviceIDs.remove(deviceID)
         settings.removeDevice(deviceID)
+        if session?.returningPeer == deviceID { dismiss() }
         if case let .connected(connectedID, _) = state, connectedID == deviceID { dismiss() }
         NSLog("PAIRING revoked peerId=%@", String(deviceID.prefix(8)))
     }
@@ -1225,6 +1271,10 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func accept(_ connection: NWConnection) {
+        if case .connected = state, usingBluetooth {
+            incomingLANCheck.start(connection)
+            return
+        }
         guard !waitingBluetooth, state == .idle, session == nil else { connection.cancel(); return }
         beginIncoming(Session(connection: connection, peerName: "Android device"))
     }
@@ -1404,6 +1454,11 @@ final class PairingCoordinator: ObservableObject {
                       let key = current.privateKey,
                       let publicKey = message.publicKey,
                       let remoteDeviceID = message.deviceId else { throw PairingError.invalidMessage }
+                if let expected = current.returningPeer {
+                    guard expected == remoteDeviceID, trustedIdentityKey(expected) != nil else {
+                        throw PairingError.invalidMessage
+                    }
+                }
                 current.peerName = message.deviceName ?? current.peerName
                 current.remoteDeviceID = remoteDeviceID
                 current.remoteEphemeralKey = publicKey
@@ -1862,7 +1917,7 @@ final class PairingCoordinator: ObservableObject {
     private func authenticateOrPrompt(_ current: Session) {
         if trustedIdentityKey(current.remoteDeviceID) != nil {
             confirm(current)
-        } else if current.relay != nil {
+        } else if current.relay != nil || current.returningPeer != nil {
             current.close()
         } else {
             state = .verification(peerName: current.peerName, code: current.code!)
@@ -2226,6 +2281,7 @@ private final class Session {
     let relay: RelayConfiguration?
     var peerName: String
     var invitationID: String?
+    var returningPeer: String?
     var remoteDeviceID = ""
     var remoteIdentityKey: String?
     var initiatedLocally = false
