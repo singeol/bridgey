@@ -3,55 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bridgey Privacy Policy · Конфиденциальность</title>
-  <meta name="description" content="What Bridgey shares between your Android phone and Mac, which permissions are optional and how to remove data.">
+  <title>Bridgey · Privacy</title>
+  <meta name="description" content="How Bridgey connects your Android phone and Mac, what your devices share and how to remove data.">
   <link rel="canonical" href="https://bridgey.ai/privacy/">
   <link rel="icon" href="../assets/bridgey-icon.png">
   <link rel="stylesheet" href="../home.css?v=2">
+  <link rel="stylesheet" href="../guide.css?v=38">
 </head>
-<body>
+<body class="privacy-page">
   <header class="wrap top">
-    <a class="brand" href="../index.html"><img src="../assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
-    <a href="#en" lang="en">English</a><a href="#ru" lang="ru">Русский</a>
+    <a class="brand" data-home href="../index.html"><img src="../assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
+    <select id="lang" aria-label="Language" hidden>
+        <option value="en" lang="en">English</option>
+        <option value="ru" lang="ru">Русский</option>
+        <option value="es" lang="es">Español</option>
+        <option value="de" lang="de">Deutsch</option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="pt-BR" lang="pt-BR">Português (BR)</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+    </select>
+    <noscript><a href="#en" lang="en">English</a> <a href="#ru" lang="ru">Русский</a> <a href="#es" lang="es">Español</a> <a href="#de" lang="de">Deutsch</a> <a href="#fr" lang="fr">Français</a> <a href="#pt-BR" lang="pt-BR">Português (BR)</a> <a href="#hi" lang="hi">हिन्दी</a></noscript>
   </header>
-  <main class="wrap policy">
-    <section id="en">
+  <main class="wrap policy-text">
+    <section id="en" lang="en" data-language="Language">
       <h1>Bridgey privacy policy</h1>
-      <p>28 December 2026 · Android and macOS · 0.6.0</p>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
       <p>Bridgey connects your devices on your local network. The apps have no account, ads, analytics or cloud relay. The Bridgey project does not receive or sell your transfers.</p>
       <h2>What other devices see</h2>
       <p>Nearby devices can see discovery information such as your device name and network address. Pair only when the codes match. Feature content is encrypted in transit. Some connection metadata is visible on the network. See the <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">security model</a>.</p>
       <p>Your paired device can receive selected files and clipboard content, battery information and ring requests. Android uses a foreground service to maintain the connection. Change permissions and feature settings on both devices.</p>
       <h2>Optional access</h2>
-      <p>Notification access lets Bridgey read notifications, including potentially sensitive messages. Forwarding shares permitted app names, titles, text and actions with your Mac. Replies go through the originating Android app. Filter apps before enabling forwarding.</p>
+      <p>Notification access lets Bridgey read notifications, including potentially sensitive messages. Forwarding shares permitted app names, titles, text and actions with your Mac. Replies go through the originating Android app. You can filter apps in Settings.</p>
       <p>Call controls can share phone numbers and call state between devices and let your Mac start, answer or end calls through Android. Bridgey does not access your address book, call log, SMS database or call audio.</p>
       <p>You can share a web address with your paired device. Opening it in a browser requires confirmation and connects you to the destination site.</p>
       <p>Enabling media control in 0.6 can share track details, artwork, playback status and player commands. On Mac, Music and Spotify use Automation. Yandex Music uses Accessibility for button control. This permission can grant broad access on older macOS versions.</p>
       <h2>Retention and removal</h2>
       <p>Mac notification history is off by default. If enabled, it saves app names and identifiers, message titles, text and receipt times on this Mac. Bridgey keeps up to 200 entries and removes entries older than seven days when it loads or updates the history. Turn history off to clear it.</p>
       <p>Pairing records and settings stay on your devices. Forget the pairing on both devices to revoke trust. Revoke permissions in system settings. Clear app data and delete saved files, diagnostic exports, clipboard entries and notification history separately on each device. Unpairing cannot recall items already delivered.</p>
-      <p>Diagnostics include recent connection events and counts. Export is manual. Check the file before sharing. GitHub hosts this site, downloads and support under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
+      <p>Diagnostics include recent connection events and counts. Export is manual. Check the file before sharing. GitHub hosts this site, downloads and public issue reports under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
       <p>Contact the Bridgey maintainers through <a href="https://github.com/singeol/bridgey/issues">project support</a>. Issues are public. Keep personal information out of reports and use <a href="https://github.com/singeol/bridgey/security/advisories/new">private reporting</a> for security problems.</p>
+      <p>For help, email <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. If you request a test invitation, we receive your email address and message to coordinate the test. You can withdraw your request by email.</p>
+      <a class="return" href="../index.html?lang=en">← Back to Bridgey</a>
     </section>
-    <section id="ru" lang="ru">
-      <h2>Политика конфиденциальности Bridgey</h2>
-      <p>28 декабря 2026 · Android и macOS · 0.6.0</p>
+    <section id="ru" lang="ru" data-language="Язык">
+      <h1>Политика конфиденциальности Bridgey</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
       <p>Bridgey соединяет устройства по локальной сети. В приложениях нет регистрации, рекламы, аналитики и облачного посредника. Проект Bridgey не получает и не продаёт содержимое передач.</p>
-      <h3>Что видно другим устройствам</h3>
+      <h2>Что видно другим устройствам</h2>
       <p>В локальной сети видны данные для обнаружения, включая имя устройства и сетевой адрес. Подтверждайте подключение только при совпадении кодов. Содержимое передач шифруется. Часть служебных данных видна в сети. Подробнее о <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">модели безопасности</a>.</p>
       <p>На второе устройство можно отправить выбранные файлы и содержимое буфера обмена, уровень заряда и команду поиска по звуку. Для связи Android использует службу с уведомлением. Доступные функции можно настроить на обоих устройствах.</p>
-      <h3>Дополнительные разрешения</h3>
-      <p>Доступ к уведомлениям позволяет читать их содержимое, в том числе личные сообщения. При пересылке на Mac могут попасть название приложения, заголовок, текст и доступные действия. Ответ передаётся через исходное приложение Android. Перед включением пересылки настройте фильтр приложений.</p>
+      <h2>Дополнительные разрешения</h2>
+      <p>Доступ к уведомлениям позволяет читать их содержимое, в том числе личные сообщения. При пересылке на Mac могут попасть название приложения, заголовок, текст и доступные действия. Ответ передаётся через исходное приложение Android. В настройках можно отключить пересылку для отдельных приложений.</p>
       <p>Управление звонками позволяет передавать номера и статус вызова, начинать, принимать и завершать звонки на Android с Mac. Bridgey не читает контакты, журнал звонков и базу SMS и не передаёт звук разговора.</p>
       <p>Можно передать ссылку на другое устройство. Браузер подключится к сайту, только если вы решите открыть ссылку.</p>
       <p>В версии 0.6 пульт может передавать команды, сведения о треке, обложку и состояние воспроизведения. На Mac для Music и Spotify нужна автоматизация. Для кнопок Яндекс Музыки нужно разрешение «Универсальный доступ». В старых версиях macOS это разрешение действует на всю систему.</p>
-      <h3>Хранение и удаление</h3>
+      <h2>Хранение и удаление</h2>
       <p>На Mac история уведомлений по умолчанию выключена. Если включить её, на Mac сохраняются названия и идентификаторы приложений, заголовки, текст сообщений и время получения. Bridgey хранит до 200 записей и при загрузке или обновлении истории удаляет записи старше семи дней. Чтобы очистить историю, выключите эту функцию.</p>
       <p>Настройки и сведения о сопряжении хранятся на ваших устройствах. Чтобы отозвать доверие, удалите сопряжение с обеих сторон. Разрешения можно отозвать в системе. Очистите данные приложений и отдельно удалите полученные файлы, экспорт диагностики, содержимое буфера обмена и историю уведомлений на каждом устройстве. Разрыв связи не удаляет уже доставленные данные.</p>
-      <p>В диагностике есть недавние события подключения и счётчики. Экспорт запускается вручную. Проверьте файл перед отправкой. Сайт, загрузки и обращения в поддержку размещены на GitHub, где действует <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">политика GitHub</a>.</p>
+      <p>В диагностике есть недавние события подключения и счётчики. Экспорт запускается вручную. Проверьте файл перед отправкой. Сайт, загрузки и публичные обращения размещены на GitHub, где действует <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">политика GitHub</a>.</p>
       <p>Связаться с разработчиками можно через <a href="https://github.com/singeol/bridgey/issues">поддержку проекта</a>. Обращения публичны. Не указывайте личные данные. Для уязвимостей используйте <a href="https://github.com/singeol/bridgey/security/advisories/new">закрытые сообщения</a>.</p>
+      <p>Напишите в поддержку на <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. Если вы запрашиваете приглашение, мы получаем ваш адрес и текст письма для организации теста. Чтобы отозвать заявку, напишите нам ещё раз.</p>
+      <a class="return" href="../index.html?lang=ru">← Вернуться на сайт Bridgey</a>
+    </section>
+    <section id="es" lang="es" data-language="Idioma">
+      <h1>Política de privacidad de Bridgey</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
+      <p>Bridgey conecta tus dispositivos a través de la red local. Las aplicaciones no tienen cuentas, publicidad, analíticas ni retransmisión por la nube. El equipo de Bridgey no recibe ni vende el contenido de tus transferencias.</p>
+      <h2>Qué ven los demás dispositivos</h2>
+      <p>Los dispositivos cercanos pueden ver datos de detección como el nombre y la dirección de red de tu dispositivo. Vincúlalos solo si coinciden los códigos. El contenido se cifra durante la transmisión. Algunos metadatos de conexión son visibles en la red. Consulta el <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modelo de seguridad</a>.</p>
+      <p>El dispositivo vinculado puede recibir los archivos y el contenido del portapapeles que elijas, información sobre la batería y solicitudes para que suene. Android mantiene la conexión con un servicio en primer plano. Puedes cambiar los permisos y las funciones en ambos dispositivos.</p>
+      <h2>Accesos opcionales</h2>
+      <p>El acceso a las notificaciones permite a Bridgey leerlas, incluidos mensajes privados. El reenvío puede compartir con el Mac el nombre de la aplicación, el título, el texto y las acciones disponibles. Las respuestas se envían a través de la aplicación Android de origen. Puedes filtrar las aplicaciones en los ajustes.</p>
+      <p>Los controles de llamadas pueden compartir números y el estado de las llamadas. Puedes iniciar, responder, rechazar y finalizar llamadas en Android desde el Mac. Bridgey no accede a tus contactos, registro de llamadas, base de datos de SMS ni audio de las llamadas.</p>
+      <p>Puedes enviar una dirección web al otro dispositivo. Si confirmas que quieres abrirla, el navegador se conecta al sitio de destino.</p>
+      <p>El control multimedia puede transmitir información sobre la pista, la portada, el estado de reproducción y comandos. En el Mac, Música y Spotify usan Automatización. Los botones de Yandex Music usan Accesibilidad, que en versiones anteriores de macOS puede dar acceso a todo el sistema.</p>
+      <h2>Conservación y eliminación</h2>
+      <p>El historial de notificaciones del Mac está desactivado de forma predeterminada. Si lo activas, guarda localmente nombres e identificadores de aplicaciones, títulos, textos y horas de recepción. Mantiene hasta 200 entradas y elimina las de más de siete días al cargar o actualizar el historial. Desactívalo para borrarlo.</p>
+      <p>Los ajustes y los registros de vinculación se guardan en tus dispositivos. Elimina la vinculación en ambos para revocar la confianza. Revoca los permisos en el sistema. Borra por separado los datos de las aplicaciones, archivos guardados, diagnósticos exportados, portapapeles e historial de notificaciones en cada dispositivo. Desvincularlos no retira lo ya entregado.</p>
+      <p>Los diagnósticos incluyen eventos de conexión recientes y contadores. La exportación es manual. Revisa el archivo antes de compartirlo. GitHub aloja el sitio, las descargas y los informes públicos de acuerdo con su <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">política de privacidad</a>.</p>
+      <p>Para contactar con el equipo, escribe a <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. Si solicitas una invitación a la prueba, recibiremos tu correo y mensaje para organizarla. Puedes retirar tu solicitud por correo. Las <a href="https://github.com/singeol/bridgey/issues">incidencias</a> son públicas. No incluyas datos personales. Para vulnerabilidades utiliza el <a href="https://github.com/singeol/bridgey/security/advisories/new">canal privado</a>.</p>
+      <a class="return" href="../index.html?lang=es">← Volver a Bridgey</a>
+    </section>
+    <section id="de" lang="de" data-language="Sprache">
+      <h1>Datenschutzerklärung für Bridgey</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
+      <p>Bridgey verbindet deine Geräte im lokalen Netzwerk. Die Apps verwenden keine Konten, Werbung, Nutzungsanalysen oder Cloud-Vermittlung. Das Bridgey-Team erhält und verkauft keine Inhalte deiner Übertragungen.</p>
+      <h2>Was andere Geräte sehen</h2>
+      <p>Geräte in der Nähe können den Gerätenamen und die Netzwerkadresse bei der Suche sehen. Kopple Geräte nur bei übereinstimmenden Codes. Inhalte werden bei der Übertragung verschlüsselt. Einige Verbindungsdaten sind im Netzwerk sichtbar. Mehr dazu im <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">Sicherheitsmodell</a>.</p>
+      <p>Dein gekoppeltes Gerät kann ausgewählte Dateien, Inhalte der Zwischenablage, Akkuinformationen und Anfragen zum Klingeln empfangen. Android hält die Verbindung über einen Vordergrunddienst aufrecht. Funktionen und Berechtigungen lassen sich auf beiden Geräten ändern.</p>
+      <h2>Optionale Zugriffe</h2>
+      <p>Mit deiner Erlaubnis kann Bridgey Benachrichtigungen lesen, auch private Nachrichten. Bei der Weiterleitung können App-Name, Titel, Text und verfügbare Aktionen auf dem Mac erscheinen. Antworten werden über die ursprüngliche Android-App gesendet. In den Einstellungen kannst du Apps filtern.</p>
+      <p>Die Anrufsteuerung kann Rufnummern und Anrufstatus übertragen. Auf dem Mac kannst du Anrufe über Android starten, annehmen, ablehnen und beenden. Bridgey greift weder auf Kontakte, Anruflisten oder die SMS-Datenbank noch auf Gesprächsaudio zu.</p>
+      <p>Du kannst eine Webadresse an das gekoppelte Gerät schicken. Erst wenn du das Öffnen bestätigst, verbindet sich dein Browser mit der Zielseite.</p>
+      <p>Die Mediensteuerung kann Titelinformationen, Cover, Wiedergabestatus und Befehle übertragen. Musik und Spotify nutzen auf dem Mac die Automation. Die Tasten für Yandex Music benötigen Zugriff auf die Bedienungshilfen. In älteren macOS-Versionen kann dieser Zugriff systemweit gelten.</p>
+      <h2>Speicherung und Löschung</h2>
+      <p>Der Benachrichtigungsverlauf auf dem Mac ist standardmäßig aus. Wenn du ihn aktivierst, speichert er App-Namen und Kennungen sowie Titel, Texte und Empfangszeiten lokal. Er umfasst bis zu 200 Einträge. Beim Laden oder Aktualisieren werden Einträge gelöscht, die älter als sieben Tage sind. Ausschalten löscht den Verlauf.</p>
+      <p>Kopplungen und Einstellungen bleiben auf deinen Geräten. Entferne die Kopplung auf beiden Seiten, um das Vertrauen aufzuheben. Entziehe Berechtigungen in den Systemeinstellungen. Lösche App-Daten, gespeicherte Dateien, Diagnoseexporte, Zwischenablage und Benachrichtigungsverlauf auf jedem Gerät separat. Bereits übertragene Inhalte bleiben nach dem Entkoppeln erhalten.</p>
+      <p>Diagnosedaten umfassen aktuelle Verbindungsereignisse und Zähler. Der Export erfolgt manuell. Prüfe die Datei vor der Weitergabe. GitHub hostet Website, Downloads und öffentliche Meldungen gemäß seiner <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung</a>.</p>
+      <p>Du erreichst uns unter <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. Wenn du eine Testeinladung anforderst, erhalten wir deine E-Mail-Adresse und Nachricht zur Organisation des Tests. Du kannst deine Anfrage per E-Mail zurückziehen. <a href="https://github.com/singeol/bridgey/issues">Fehlerberichte</a> sind öffentlich. Lass persönliche Angaben weg. Nutze für Sicherheitslücken den <a href="https://github.com/singeol/bridgey/security/advisories/new">vertraulichen Meldeweg</a>.</p>
+      <a class="return" href="../index.html?lang=de">← Zurück zu Bridgey</a>
+    </section>
+    <section id="fr" lang="fr" data-language="Langue">
+      <h1>Politique de confidentialité de Bridgey</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
+      <p>Bridgey relie vos appareils sur votre réseau local. Les applications fonctionnent sans compte, publicité, analyse d’utilisation ni relais dans le cloud. L’équipe de Bridgey ne reçoit ni ne vend le contenu de vos transferts.</p>
+      <h2>Ce que voient les autres appareils</h2>
+      <p>Les appareils à proximité peuvent voir le nom et l’adresse réseau de votre appareil lors de la détection. Jumelez les appareils uniquement si les codes correspondent. Les contenus sont chiffrés en transit. Certaines métadonnées de connexion restent visibles sur le réseau. Consultez le <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modèle de sécurité</a>.</p>
+      <p>L’appareil jumelé peut recevoir les fichiers et le contenu du presse-papiers que vous choisissez, l’état de la batterie et les demandes de sonnerie. Android maintient la connexion au moyen d’un service de premier plan. Vous pouvez modifier les autorisations et les fonctions sur chaque appareil.</p>
+      <h2>Accès facultatifs</h2>
+      <p>L’accès aux notifications permet à Bridgey de les lire, y compris les messages privés. Le transfert peut communiquer au Mac le nom de l’application, le titre, le texte et les actions disponibles. Les réponses passent par l’application Android d’origine. Vous pouvez filtrer les applications dans les réglages.</p>
+      <p>Les commandes d’appel peuvent transmettre les numéros et l’état des appels. Depuis le Mac, vous pouvez passer, accepter, refuser ou terminer des appels sur Android. Bridgey n’accède ni aux contacts, ni au journal d’appels, ni à la base de SMS, ni au son des appels.</p>
+      <p>Vous pouvez envoyer une adresse web à l’autre appareil. Si vous confirmez son ouverture, le navigateur se connecte au site de destination.</p>
+      <p>Les commandes multimédias peuvent transmettre les détails du morceau, la pochette, l’état de lecture et les commandes. Sur Mac, Musique et Spotify utilisent Automatisation. Les boutons de Yandex Music nécessitent l’accès à Accessibilité, qui peut s’étendre à tout le système sur les anciennes versions de macOS.</p>
+      <h2>Conservation et suppression</h2>
+      <p>L’historique des notifications est désactivé par défaut sur Mac. Si vous l’activez, il conserve localement les noms et identifiants des applications, les titres, le texte et l’heure de réception. Il garde au maximum 200 entrées et supprime celles de plus de sept jours au chargement ou à la mise à jour. Désactivez-le pour l’effacer.</p>
+      <p>Les réglages et les jumelages restent sur vos appareils. Supprimez le jumelage des deux côtés pour révoquer la confiance. Retirez les autorisations dans le système. Effacez séparément les données des applications, les fichiers enregistrés, les exports de diagnostic, le presse-papiers et l’historique des notifications sur chaque appareil. Déjumeler les appareils ne supprime pas les éléments déjà transmis.</p>
+      <p>Le diagnostic contient des événements de connexion récents et des compteurs. L’export est manuel. Vérifiez le fichier avant de le partager. GitHub héberge le site, les téléchargements et les signalements publics selon sa <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">déclaration de confidentialité</a>.</p>
+      <p>Contactez-nous à <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. Si vous demandez une invitation, nous recevons votre adresse et votre message pour organiser le test. Vous pouvez retirer votre demande par e-mail. Les <a href="https://github.com/singeol/bridgey/issues">signalements</a> sont publics. Évitez les informations personnelles. Pour les failles de sécurité, utilisez le <a href="https://github.com/singeol/bridgey/security/advisories/new">canal privé</a>.</p>
+      <a class="return" href="../index.html?lang=fr">← Retour à Bridgey</a>
+    </section>
+    <section id="pt-BR" lang="pt-BR" data-language="Idioma">
+      <h1>Política de privacidade do Bridgey</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
+      <p>O Bridgey conecta seus dispositivos pela rede local. Os apps funcionam sem conta, anúncios, análise de uso ou retransmissão pela nuvem. A equipe do Bridgey não recebe nem vende o conteúdo das transferências.</p>
+      <h2>O que outros dispositivos veem</h2>
+      <p>Dispositivos próximos podem ver dados de descoberta, como o nome e o endereço de rede do seu dispositivo. Só confirme o pareamento se os códigos forem iguais. Os conteúdos são criptografados em trânsito. Alguns metadados da conexão ficam visíveis na rede. Consulte o <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modelo de segurança</a>.</p>
+      <p>O dispositivo pareado pode receber arquivos e conteúdo da área de transferência selecionados, informações de bateria e solicitações para tocar. O Android usa um serviço em primeiro plano para manter a conexão. Você pode ajustar permissões e funções nos dois dispositivos.</p>
+      <h2>Acessos opcionais</h2>
+      <p>Com acesso às notificações, o Bridgey pode lê-las, inclusive mensagens privadas. O encaminhamento pode enviar ao Mac o nome do app, o título, o texto e as ações disponíveis. As respostas passam pelo app Android de origem. Escolha os apps nos ajustes.</p>
+      <p>Os controles de chamadas podem compartilhar números de telefone e o estado das chamadas. Pelo Mac você pode iniciar, atender, recusar e encerrar ligações no Android. O Bridgey não acessa contatos, histórico de chamadas, banco de dados de SMS ou áudio das ligações.</p>
+      <p>Você pode enviar um endereço da web para o dispositivo pareado. Se confirmar a abertura do link, o navegador se conectará ao site de destino.</p>
+      <p>O controle de mídia pode enviar dados da faixa, capa, estado da reprodução e comandos. No Mac, Música e Spotify usam Automação. Os botões do Yandex Music usam Acessibilidade. Nas versões mais antigas do macOS, essa permissão pode dar acesso ao sistema inteiro.</p>
+      <h2>Armazenamento e exclusão</h2>
+      <p>O histórico de notificações do Mac vem desativado. Se ativado, salva no Mac os nomes e identificadores dos apps, os títulos, os textos e os horários de recebimento. Armazena até 200 registros e remove os que têm mais de sete dias ao carregar ou atualizar o histórico. Desative o recurso para apagar o histórico.</p>
+      <p>Os pareamentos e ajustes ficam nos seus dispositivos. Desfaça o pareamento nos dois para revogar a confiança. Revogue permissões no sistema. Apague separadamente os dados dos apps, arquivos salvos, diagnósticos exportados, área de transferência e histórico de notificações em cada dispositivo. Desfazer o pareamento não apaga o que já foi entregue.</p>
+      <p>Os diagnósticos incluem eventos recentes da conexão e contadores. A exportação é manual. Confira o arquivo antes de compartilhá-lo. O GitHub hospeda o site, os downloads e os relatos públicos conforme sua <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">declaração de privacidade</a>.</p>
+      <p>Entre em contato pelo e-mail <a href="mailto:support@bridgey.ai">support@bridgey.ai</a>. Se pedir um convite, receberemos seu endereço e a mensagem para organizar o teste. Você pode cancelar o pedido por e-mail. Os <a href="https://github.com/singeol/bridgey/issues">relatos de problemas</a> são públicos. Evite dados pessoais. Para falhas de segurança, use o <a href="https://github.com/singeol/bridgey/security/advisories/new">canal privado</a>.</p>
+      <a class="return" href="../index.html?lang=pt-BR">← Voltar ao Bridgey</a>
+    </section>
+    <section id="hi" lang="hi" data-language="भाषा">
+      <h1>Bridgey की निजता नीति</h1>
+      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
+      <p>Bridgey आपके डिवाइस को लोकल नेटवर्क से जोड़ता है। ऐप में खाते, विज्ञापन, उपयोग का विश्लेषण या क्लाउड रिले नहीं हैं। आपके ट्रांसफ़र की सामग्री Bridgey की टीम को नहीं मिलती और टीम उसे बेचती भी नहीं है।</p>
+      <h2>दूसरे डिवाइस क्या देख सकते हैं</h2>
+      <p>आस-पास के डिवाइस खोज के दौरान आपके डिवाइस का नाम और नेटवर्क पता देख सकते हैं। दोनों कोड एक जैसे हों तभी पेयर करें। भेजी गई सामग्री एन्क्रिप्ट होती है। कनेक्शन से जुड़ी कुछ जानकारी नेटवर्क पर दिखती है। <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">सुरक्षा मॉडल</a> देखें।</p>
+      <p>पेयर किए गए डिवाइस को चुनी हुई फ़ाइलें, क्लिपबोर्ड की सामग्री, बैटरी की जानकारी और घंटी बजाने का अनुरोध मिल सकता है। Android कनेक्शन बनाए रखने के लिए फ़ोरग्राउंड सेवा का इस्तेमाल करता है। दोनों डिवाइस पर सुविधाएँ और अनुमतियाँ बदल सकते हैं।</p>
+      <h2>वैकल्पिक अनुमतियाँ</h2>
+      <p>अनुमति मिलने पर Bridgey सूचनाएँ पढ़ सकता है। इनमें निजी संदेश भी हो सकते हैं। फ़ॉरवर्ड करने पर ऐप का नाम, शीर्षक, संदेश और उपलब्ध कार्रवाइयाँ Mac को भेजी जा सकती हैं। जवाब उसी Android ऐप से भेजे जाते हैं जहाँ से सूचना आई थी। सेटिंग में ऐप चुन सकते हैं।</p>
+      <p>कॉल कंट्रोल से फ़ोन नंबर और कॉल की स्थिति दोनों डिवाइस के बीच साझा हो सकते हैं। आप Mac से Android पर कॉल लगा सकते हैं, उठा सकते हैं, अस्वीकार कर सकते हैं या काट सकते हैं। Bridgey आपके संपर्कों, कॉल इतिहास, एसएमएस डेटाबेस या कॉल की आवाज़ तक पहुँच नहीं लेता।</p>
+      <p>आप पेयर किए गए डिवाइस को वेब पता भेज सकते हैं। खोलने की पुष्टि करने पर ब्राउज़र उस वेबसाइट से जुड़ता है।</p>
+      <p>मीडिया कंट्रोल चालू करने पर ट्रैक का विवरण, कवर, प्लेबैक की स्थिति और कमांड साझा हो सकते हैं। Mac पर Music और Spotify के लिए ऑटोमेशन की अनुमति चाहिए। Yandex Music के बटन के लिए ऐक्सेसिबिलिटी की अनुमति चाहिए। macOS के पुराने वर्ज़न में इससे पूरे सिस्टम का ऐक्सेस मिल सकता है।</p>
+      <h2>डेटा सहेजना और हटाना</h2>
+      <p>Mac पर सूचनाओं का इतिहास डिफ़ॉल्ट रूप से बंद रहता है। इसे चालू करने पर ऐप के नाम और आईडी, शीर्षक, संदेश और मिलने का समय इसी Mac पर सेव होता है। ज़्यादा से ज़्यादा 200 सूचनाएँ रखी जाती हैं। इतिहास लोड या अपडेट होते समय सात दिन से पुरानी सूचनाएँ हट जाती हैं। इतिहास मिटाने के लिए इसे बंद करें।</p>
+      <p>पेयरिंग की जानकारी और सेटिंग आपके डिवाइस पर रहती हैं। भरोसा वापस लेने के लिए दोनों डिवाइस से पेयरिंग हटाएँ। सिस्टम सेटिंग में अनुमतियाँ वापस लें। हर डिवाइस पर ऐप डेटा, सहेजी हुई फ़ाइलें, एक्सपोर्ट की गई जाँच रिपोर्ट, क्लिपबोर्ड और सूचनाओं का इतिहास अलग से मिटाएँ। पेयरिंग हटाने से पहले भेजी हुई सामग्री वापस नहीं आती।</p>
+      <p>जाँच रिपोर्ट में हाल के कनेक्शन इवेंट और उनकी गिनती होती है। रिपोर्ट आप खुद एक्सपोर्ट करते हैं। साझा करने से पहले फ़ाइल जाँच लें। इस साइट, डाउनलोड और सार्वजनिक रिपोर्ट को GitHub अपनी <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">निजता नीति</a> के तहत होस्ट करता है।</p>
+      <p>हमसे <a href="mailto:support@bridgey.ai">support@bridgey.ai</a> पर संपर्क करें। टेस्ट का निमंत्रण माँगने पर हमें आपका ईमेल पता और संदेश मिलता है ताकि हम टेस्ट का आयोजन कर सकें। आप ईमेल से अपना अनुरोध वापस ले सकते हैं। <a href="https://github.com/singeol/bridgey/issues">समस्या की रिपोर्ट</a> सार्वजनिक होती है। उसमें निजी जानकारी न डालें। सुरक्षा संबंधी खामियों के लिए <a href="https://github.com/singeol/bridgey/security/advisories/new">निजी रिपोर्ट</a> भेजें।</p>
+      <a class="return" href="../index.html?lang=hi">← Bridgey पर वापस जाएँ</a>
     </section>
   </main>
-  <footer class="wrap"><a href="../index.html">← Bridgey</a><a href="../docs/index.html">Documentation</a></footer>
+  <script src="../guide.js?v=38"></script>
 </body>
 </html>

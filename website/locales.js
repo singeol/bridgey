@@ -19,7 +19,6 @@ const bridgeyLocales = {
     "Dark": "Тёмная",
     "Light": "Светлая",
     "File transfers": "Передача файлов",
-    "Send a video to your Mac and see how many seconds are left.": "Отправьте видео на Mac и следите, сколько секунд осталось до конца передачи.",
     "Web links": "Ссылки",
     "Copy a travel guide on your phone. Open it on the big screen.": "Скопируйте ссылку на путеводитель в телефоне и откройте её на большом экране.",
     "Apple Music": "Apple Music",
@@ -117,7 +116,11 @@ const bridgeyLocales = {
     "Demo · Sending…": "Пример · Отправка…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Android и Mac по Wi-Fi",
     "Examples": "Примеры",
-    "Language": "Язык"
+    "Language": "Язык",
+    "Track a video transfer from your phone to your Mac.": "Следите за передачей видео с телефона на Mac.",
+    "Help test Bridgey": "Протестировать Bridgey",
+    "Request a Google Play test invitation →": "Запросить приглашение в тест Google Play →",
+    "Daybreak": "Рассвет"
   },
   "es": {
     "Skip to demo": "Ir a la demo",
@@ -138,7 +141,6 @@ const bridgeyLocales = {
     "Dark": "Oscuro",
     "Light": "Claro",
     "File transfers": "Transferencias",
-    "Send a video to your Mac and see how many seconds are left.": "Envía un vídeo al Mac y consulta cuánto falta para que termine.",
     "Web links": "Enlaces web",
     "Copy a travel guide on your phone. Open it on the big screen.": "Copia el enlace a una guía de viaje en el móvil y ábrelo en la pantalla grande.",
     "Apple Music": "Apple Music",
@@ -236,7 +238,11 @@ const bridgeyLocales = {
     "Demo · Sending…": "Demo · Enviando…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Conecta Android y Mac por Wi-Fi",
     "Examples": "Ejemplos",
-    "Language": "Idioma"
+    "Language": "Idioma",
+    "Track a video transfer from your phone to your Mac.": "Sigue el envío de un vídeo del teléfono al Mac.",
+    "Help test Bridgey": "Prueba Bridgey",
+    "Request a Google Play test invitation →": "Solicita una invitación a la prueba en Google Play →",
+    "Daybreak": "Amanecer"
   },
   "de": {
     "Skip to demo": "Zur Demo",
@@ -257,7 +263,6 @@ const bridgeyLocales = {
     "Dark": "Dunkel",
     "Light": "Hell",
     "File transfers": "Dateitransfers",
-    "Send a video to your Mac and see how many seconds are left.": "Schick ein Video an den Mac und sieh, wie lange es noch dauert.",
     "Web links": "Weblinks",
     "Copy a travel guide on your phone. Open it on the big screen.": "Kopiere den Link zu einem Reiseführer auf dem Handy und öffne ihn am großen Bildschirm.",
     "Apple Music": "Apple Music",
@@ -355,7 +360,11 @@ const bridgeyLocales = {
     "Demo · Sending…": "Demo · Wird gesendet…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Android und Mac per WLAN verbinden",
     "Examples": "Beispiele",
-    "Language": "Sprache"
+    "Language": "Sprache",
+    "Track a video transfer from your phone to your Mac.": "Verfolge die Übertragung eines Videos vom Smartphone auf den Mac.",
+    "Help test Bridgey": "Bridgey testen",
+    "Request a Google Play test invitation →": "Einladung zum Test bei Google Play anfragen →",
+    "Daybreak": "Morgenlicht"
   },
   "fr": {
     "Skip to demo": "Aller à la démo",
@@ -376,7 +385,6 @@ const bridgeyLocales = {
     "Dark": "Sombre",
     "Light": "Clair",
     "File transfers": "Transferts de fichiers",
-    "Send a video to your Mac and see how many seconds are left.": "Envoyez une vidéo au Mac et suivez le temps restant.",
     "Web links": "Liens web",
     "Copy a travel guide on your phone. Open it on the big screen.": "Copiez le lien d’un guide de voyage sur le téléphone et ouvrez-le sur grand écran.",
     "Apple Music": "Apple Music",
@@ -474,7 +482,11 @@ const bridgeyLocales = {
     "Demo · Sending…": "Démo · Envoi…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Connectez Android et Mac en Wi-Fi",
     "Examples": "Exemples",
-    "Language": "Langue"
+    "Language": "Langue",
+    "Track a video transfer from your phone to your Mac.": "Suivez l’envoi d’une vidéo du téléphone vers votre Mac.",
+    "Help test Bridgey": "Tester Bridgey",
+    "Request a Google Play test invitation →": "Demander une invitation au test sur Google Play →",
+    "Daybreak": "Aurore"
   },
   "pt-BR": {
     "Skip to demo": "Ir para a demo",
@@ -495,7 +507,6 @@ const bridgeyLocales = {
     "Dark": "Escuro",
     "Light": "Claro",
     "File transfers": "Transferências",
-    "Send a video to your Mac and see how many seconds are left.": "Envie um vídeo para o Mac e veja quanto tempo falta.",
     "Web links": "Links da web",
     "Copy a travel guide on your phone. Open it on the big screen.": "Copie o link de um guia de viagem no celular e abra na tela grande.",
     "Apple Music": "Apple Music",
@@ -593,7 +604,11 @@ const bridgeyLocales = {
     "Demo · Sending…": "Demo · Enviando…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Conecte Android e Mac pelo Wi-Fi",
     "Examples": "Exemplos",
-    "Language": "Idioma"
+    "Language": "Idioma",
+    "Track a video transfer from your phone to your Mac.": "Acompanhe o envio de um vídeo do celular para o Mac.",
+    "Help test Bridgey": "Teste o Bridgey",
+    "Request a Google Play test invitation →": "Pedir convite para o teste no Google Play →",
+    "Daybreak": "Amanhecer"
   },
   "hi": {
     "Skip to demo": "डेमो पर जाएँ",
@@ -614,7 +629,6 @@ const bridgeyLocales = {
     "Dark": "डार्क",
     "Light": "लाइट",
     "File transfers": "फ़ाइल ट्रांसफ़र",
-    "Send a video to your Mac and see how many seconds are left.": "Mac पर वीडियो भेजें और देखें कि कितना समय बाकी है।",
     "Web links": "वेब लिंक",
     "Copy a travel guide on your phone. Open it on the big screen.": "फ़ोन पर ट्रैवल गाइड का लिंक कॉपी करें और बड़ी स्क्रीन पर खोलें।",
     "Apple Music": "Apple Music",
@@ -712,6 +726,10 @@ const bridgeyLocales = {
     "Demo · Sending…": "डेमो · भेजा जा रहा है…",
     "Bridgey — Connect Android and Mac over Wi-Fi": "Bridgey — Android और Mac को वाई-फ़ाई से जोड़ें",
     "Examples": "उदाहरण",
-    "Language": "भाषा"
+    "Language": "भाषा",
+    "Track a video transfer from your phone to your Mac.": "फ़ोन से Mac पर वीडियो भेजने की प्रगति देखें।",
+    "Help test Bridgey": "Bridgey को आज़माएँ",
+    "Request a Google Play test invitation →": "Google Play पर टेस्ट के लिए न्योता माँगें →",
+    "Daybreak": "सवेरा"
   }
 };

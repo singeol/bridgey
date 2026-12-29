@@ -5,9 +5,13 @@
   const strip = byId("shots");
   const viewer = byId("viewer");
   let selected = 0;
+  let theme = "dark";
 
   function setTheme(mode) {
-    const path = name => "assets/screens/" + name + "-" + mode + ".png";
+    theme = mode;
+    const language = document.documentElement.lang;
+    const folder = "assets/screens/" + (language === "en" ? "" : language + "/");
+    const path = name => folder + name + "-" + mode + ".png";
     for (const button of modes) {
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     }
@@ -42,6 +46,11 @@
     });
   }
 
+  document.addEventListener("bridgey:language", () => {
+    setTheme(theme);
+    if (viewer.open) show(selected);
+  });
+  setTheme(theme);
   for (const button of modes) button.addEventListener("click", () => setTheme(button.dataset.mode));
   byId("previousShot").addEventListener("click", () => slide(-1));
   byId("nextShot").addEventListener("click", () => slide(1));

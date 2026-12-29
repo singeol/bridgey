@@ -130,3 +130,6 @@ html:has(dialog[open]) {overflow:hidden}
   .top .cta {display:none}
   #lang {max-width:145px}
 }
+
+.test-link {display:table;margin-bottom:0}
+.checks a[href^="testing/"] {color:var(--aqua)}

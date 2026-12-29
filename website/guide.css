@@ -1,0 +1,46 @@
+:root {--bg:#0b0c16;--muted:#bbbcd3;--aqua:#cbbaff;--line:#c6c7ff30;--ink:#faf9ff}
+body {background:radial-gradient(ellipse 52% 540px at 74% 310px,#36245877,transparent),var(--bg);min-height:100vh}
+.top {justify-content:flex-start;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top .brand {margin-right:auto}
+.top noscript a {display:inline-block;margin:5px}
+#lang {appearance:auto;max-width:45%;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:#1d1d2b;color:var(--ink);font-family:inherit;font-weight:500;font-size:15px;min-height:42px}
+main > section {scroll-margin-top:94px;padding:58px 0;overflow-wrap:anywhere}
+main a:not(.cta) {color:var(--aqua);text-decoration:underline;text-underline-offset:.18em}
+main a:hover {color:white}
+main h1,main h2 {max-width:none;line-height:1.12;letter-spacing:-.03em;text-align:left}
+main p {text-wrap:pretty;line-height:1.62;font-size:18px;color:var(--muted);max-width:66ch;margin-top:18px}
+main .return {display:inline-block;margin-top:42px}
+.policy-text {max-width:750px}
+.policy-text h1 {font-size:clamp(34px,5vw,52px)}
+.policy-text h1+p {color:var(--aqua);font-size:15px;margin-bottom:32px}
+main h2 {margin-top:42px;font-size:clamp(24px,3vw,30px)}
+.invitation {display:grid;grid-template-columns:1.3fr 1fr;gap:6%;align-items:center}
+.eyebrow {color:var(--aqua);font-weight:550;display:flex;align-items:center;gap:10px}
+.eyebrow span {flex-shrink:0;width:8px;height:8px;border-radius:50%;background:#79edcc;box-shadow:0 0 0 5px #79edcc12}
+.invitation h1 {margin-top:22px;font-size:clamp(38px,4.55vw,62px)}
+.invitation p {font-size:clamp(17px,1.58vw,20px);max-width:38ch}
+.invitation-link {display:inline-flex;background:var(--aqua);color:#191131;border-radius:28px;max-width:100%;min-height:54px;padding:13px 23px;margin-top:28px;font-size:17px}
+.invitation-link:hover {background:#e8dfff;color:#191131}
+.address {display:block;color:var(--muted);font-size:15px;user-select:all;margin:12px 0 2px}
+.example {isolation:isolate;position:relative;text-align:center;padding:22px 0;overflow:hidden;border-radius:42px;border:1px solid var(--line);background:radial-gradient(100% 80% at 45% 88%,#d1a2e8,#775fc6 52%,#28214b)}
+.example:before,.example:after {content:"";position:absolute;z-index:-1;width:135%;aspect-ratio:1;border:1px solid #fff3;border-radius:50%;top:20%;left:-20%}
+.example:after {width:160%;top:8%;left:-33%}
+.example img {display:block;width:min(64%,224px);height:auto;margin:auto;box-shadow:0 18px 36px #160e3966,0 0 0 2px #a294cf;border:6px solid #191726;border-radius:28px}
+.instructions {margin-top:60px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8%}
+.instructions strong {display:block;color:var(--aqua);margin-top:14px;font-weight:580}
+.instructions .note {font-size:15px}
+:lang(hi) :is(h1,h2,.cta) {line-height:1.38;letter-spacing:normal}
+@media (max-width:740px) {
+  .top {gap:8px}
+  .top .brand {padding:0;font-size:20px;gap:6px}
+  .brand img {width:30px;height:30px}
+  #lang {padding:0 6px;font-size:14px}
+  .invitation {display:block}
+  .example {margin-top:32px;border-radius:28px;padding:20px 0}
+  .example img {width:min(60%,196px)}
+  .instructions {display:block;margin-top:36px}
+  main > section {padding:36px 0}
+  main p {font-size:17px}
+  .invitation h1 {font-size:clamp(30px,8.5vw,44px)}
+  .invitation-link {font-size:16px}
+}

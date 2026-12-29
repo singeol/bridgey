@@ -127,9 +127,10 @@
     document.querySelector(".scenarios").setAttribute("aria-label", t("Examples"));
     for (const [el, en] of labels) el.textContent = t(en);
     for (const [el, en] of controls) el.setAttribute("aria-label", t(en));
-    for (const link of document.querySelectorAll('a[href^="privacy/"]')) {
-      link.href = "privacy/index.html" + (language === "ru" ? "#ru" : "");
+    for (const link of document.querySelectorAll('a[href^="privacy/"], a[href^="testing/"]')) {
+      link.hash = language;
     }
+    document.dispatchEvent(new Event("bridgey:language"));
   }
 
   for (const button of buttons) button.addEventListener("click", () => {

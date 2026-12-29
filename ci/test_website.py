@@ -15,6 +15,7 @@ class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
         self.ids = []
+        self.options = set()
         self.links = []
         self.path = path
         self.source = path.read_text(encoding="utf-8")
@@ -23,6 +24,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag == "option" and "value" in values:
+            self.options.add(values["value"])
         if "id" in values:
             self.ids.append(values["id"])
         for attr in ("href", "src"):
@@ -76,7 +79,7 @@ class WebsiteTest(unittest.TestCase):
         home_js = (ROOT / "home.js").read_text(encoding="utf-8")
         translations = (ROOT / "locales.js").read_text(encoding="utf-8")
         catalogs = json.loads(translations.split("const bridgeyLocales = ", 1)[1].strip().removesuffix(";"))
-        options = set(re.findall(r'<option [^>]+value="([^"]+)"', home.source))
+        options = home.options
         self.assertEqual(options, {"en", "ru", "es", "de", "fr", "pt-BR", "hi"})
         self.assertEqual(set(catalogs), options - {"en"})
         required = {html.unescape(label) for label in re.findall(r' data-i18n(?!-)[^>]*>([^<]+)<', home.source)}
@@ -88,6 +91,48 @@ class WebsiteTest(unittest.TestCase):
                 self.assertEqual(required, set(dictionary))
                 self.assertTrue(all(value.strip() for value in dictionary.values()))
                 self.assertTrue(dictionary["Demo · "].endswith(" "))
+
+    def test_localized_screens_and_guides(self):
+        from urllib.parse import parse_qs
+
+        home = Page(ROOT / "index.html")
+        locales = home.options
+        names = re.findall(r'data-shot="([a-z0-9-]+)"', home.source)
+        self.assertIn("testing/index.html", home.links)
+        seen = set()
+        for code in locales:
+            folder = ROOT / "assets/screens"
+            if code != "en":
+                folder /= code
+            for name in names:
+                for mode in ("light", "dark"):
+                    data = (folder / f"{name}-{mode}.png").read_bytes()
+                    self.assertEqual(data[16:26], bytes.fromhex("00000438000009240802"))
+                    self.assertTrue(data not in seen, f'duplicate screenshot {code} {name} {mode}')
+                    seen.add(data)
+
+        for section in ("privacy", "testing"):
+            page = Page(ROOT / section / "index.html")
+            self.assertEqual(page.options, locales)
+            blocks = re.findall(r'<section id="([^"]+)" lang="\1".*?>(.*?)</section>', page.source, re.S)
+            self.assertEqual({code for code, _ in blocks}, locales)
+            for code, block in blocks:
+                with self.subTest(section=section, lang=code):
+                    self.assertIn("<h1>", block)
+                    self.assertIn("mailto:support@bridgey.ai", block)
+                    if section == "privacy":
+                        self.assertIn("SECURITY.md", block)
+                        self.assertIn("security/advisories/new", block)
+                    else:
+                        self.assertIn(f"privacy/index.html#{code}", block)
+                        self.assertIn("14", block)
+                        invitation = re.search(r'href="(mailto:[^"]+)"', block)[1]
+                        url = urlsplit(invitation.replace("&amp;", "&"))
+                        self.assertEqual(url.path, "support@bridgey.ai")
+                        fields = parse_qs(url.query)
+                        self.assertIn(code, fields["subject"][0])
+                        self.assertIn("Bridgey", fields["body"][0])
+                        self.assertNotIn("play.google.com/apps/testing", block)
 
     def test_stable_downloads_match_metadata(self):
         home = Page(ROOT / "index.html")
