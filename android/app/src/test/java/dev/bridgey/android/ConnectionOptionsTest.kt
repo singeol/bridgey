@@ -1,5 +1,6 @@
 package dev.bridgey.android
 
+import dev.bridgey.core.discovery.DiscoveryTxtRecord
 import java.io.File
 import java.util.Base64
 import java.util.Properties
@@ -16,6 +17,30 @@ class ConnectionOptionsTest {
     private val token = "a".repeat(64)
     private val key = vector.getProperty("expectedKey")
     private fun invitation(host: String) = "bridgey1:$host:$token:$key"
+
+    @Test fun nearbyTapOnlyMatchesSelectedNewMacAndItsVerifiedKey() {
+        val fp = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
+        assertEquals(fp, NearbySelection.fingerprintOf("test-signing-key"))
+        fun peer(platform: String, fingerprint: String?) = DiscoveryTxtRecord.parse("demo",
+            buildMap {
+                put("id", id.toByteArray())
+                put("platform", platform.toByteArray())
+                fingerprint?.let { put("pairfp", it.toByteArray()) }
+            },
+        ).copy(port = 42458)
+        val mac = peer("macos", fp)
+        val selected = requireNotNull(NearbySelection.fromTap(mac, emptySet()))
+        assertTrue(selected.matches(id, "test-signing-key"))
+        assertFalse(selected.matches(id, "different-key"))
+        assertFalse(selected.matches("550e8400-e29b-41d4-a716-446655440001", "test-signing-key"))
+        assertNull(NearbySelection.fromTap(mac, setOf(id)))
+        assertNull(NearbySelection.fromTap(mac.copy(port = 80), emptySet()))
+        assertNull(NearbySelection.fromTap(mac.copy(deviceIdHint = null), emptySet()))
+        assertNull(NearbySelection.fromTap(peer("android", fp), emptySet()))
+        for (invalid in listOf(null, "bogus", fp + "=", "!".repeat(44))) {
+            assertNull(NearbySelection.fromTap(peer("macos", invalid), emptySet()))
+        }
+    }
 
     @Test fun bluetoothAcceptsOnlyBridgeyDynamicLePorts() {
         fun port(suffix: String) = BluetoothService.port(java.util.UUID.fromString("5a742910-3afe-4831-a8af-9a9dc401" + suffix))
@@ -49,6 +74,26 @@ class ConnectionOptionsTest {
         )) assertNull(host, LocalInvitation.parse(qr + host))
         assertNull(LocalInvitation.parse("https://example.org"))
         assertNull(LocalInvitation.parse("bridgey:pair:1:bad:10.1.2.3"))
+    }
+
+    @Test fun cameraLinksRequireExactHttpsOriginPathAndPrivatePayload() {
+        val base = "https://bridgey.ai/pair/"
+        val fragment = "#1:$id:192.168.10.1,172.31.0.2,10.0.1.1"
+        val invite = LocalInvitation.fromCameraLink(base + fragment)!!
+        assertEquals("qr:$id", invite.id)
+        assertEquals(LocalInvitation.parse(qr + "192.168.10.1,172.31.0.2,10.0.1.1")!!.hosts, invite.hosts)
+        assertEquals(invite.hosts, LocalInvitation.parse(base + fragment)!!.hosts)
+        assertNull(LocalInvitation.fromCameraLink(null))
+        assertNull(LocalInvitation.fromCameraLink(qr + "10.0.0.1"))
+        for (prefix in listOf(
+            "http://bridgey.ai/pair/", "https://bridgey.ai.evil.invalid/pair/",
+            "https://bridgey.ai@host.invalid/pair/", "https://bridgey.ai:443/pair/",
+            "https://bridgey.ai/pair", "https://bridgey.ai/pair/?x=1", "https://bridgey.ai/pair/%23",
+        )) assertNull(prefix, LocalInvitation.fromCameraLink(prefix + fragment))
+        for (value in listOf(
+            "", fragment + ":80", fragment + "#other", fragment + ",1.1.1.1",
+            "#1:$id:localhost", "#1:$id:10.0%2e0.1", "#2:$id:10.0.0.1", "#1:$id:10.0.0.1\n",
+        )) assertNull(value, LocalInvitation.fromCameraLink(base + value))
     }
 
     @Test fun relayRequiresAnInvitationAndRestrictsActions() {

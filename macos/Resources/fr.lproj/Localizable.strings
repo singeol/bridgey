@@ -1,4 +1,4 @@
-"welcome.body" = "Connectez le Mac et le téléphone au même réseau local. Choisissez un appareil, comparez les codes et confirmez sur les deux appareils. Les autorisations facultatives sont demandées lors de l’utilisation de chaque fonction.";
+"welcome.body" = "Connectez le téléphone et le Mac au même réseau Wi-Fi. Choisissez un appareil à proximité, comparez le code sur les deux écrans et confirmez sur l’autre appareil. Les autorisations facultatives sont demandées au besoin.";
 "drop.title" = "Déposez un fichier ici pour l’envoyer";
 "drop.open" = "Ouvrir la fenêtre de dépôt";
 "drop.detail" = "Cette fenêtre reste ouverte quand vous passez au Finder.";
@@ -135,7 +135,7 @@
 "status.pingAndroid" = "Ping d’Android…";
 "status.linkSending" = "Envoi du lien…";
 "status.linkReady" = "Lien reçu. Ouvrez-le ci-dessous";
-"ui.scan_help" = "Scannez dans Bridgey sur Android sous 90 secondes. Comparez ensuite les codes.";
+"ui.scan_help" = "Scannez le code avec la caméra du téléphone ou Bridgey dans les 90 secondes.";
 "ui.qr_close" = "Fermer le code";
 "ui.show_qr" = "Afficher le code QR";
 "ui.qr_unavailable" = "Connectez-vous au Wi-Fi ou au point d’accès du téléphone et réessayez.";
@@ -148,3 +148,4 @@
 "ui.relay_failed" = "Échec de la configuration du relais. Vérifiez les deux appareils et réessayez.";
 "ui.bt_wait" = "Choisissez Bluetooth dans Bridgey sur Android sous 90 secondes. Comparez ensuite les codes.";
 "ui.bt_failed" = "Vérifiez l’accès au Bluetooth sur les deux appareils et réessayez.";
+"ui.mac.wait_match" = "Comparez ce code sur votre téléphone et confirmez sur le téléphone.";

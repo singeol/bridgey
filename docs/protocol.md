@@ -26,7 +26,19 @@ The future transport design must not be advertised as an implemented guarantee.
 The following additions are experimental in the 0.7 preview. The direct socket
 still uses the native transport above.
 
-- A QR contains `bridgey:pair:1:<lowercase-uuid>:<ipv4>[,<ipv4>…]`. A scanner
+- A manual tap on a new LAN peer can select its UUID and `pairfp` for one
+  attempt on port 42458. The optional TXT value is standard padded Base64
+  of SHA-256 over the UTF-8 bytes of the Base64 signing public key string.
+  Discovery is unauthenticated. The offer sets `manualPairing: true` so
+  the receiver requires explicit approval after the user compares both
+  codes. This flag can only request a prompt. The selecting device waits
+  for a verified confirmation matching the selected UUID and fingerprint
+  before sending its own. Both peers check the normal proofs, signatures
+  and any stored identity. The selection expires after 90 seconds at the
+  code prompt. Retries and other transports never inherit this selection.
+- Mac QR codes contain `https://bridgey.ai/pair/#1:<lowercase-uuid>:<ipv4>[,<ipv4>…]`.
+  The fragment stays out of the web request. Only the built-in scanner also
+  reads the old `bridgey:pair:1:<lowercase-uuid>:<ipv4>[,<ipv4>…]` format. A scanner
   accepts one to four distinct private IPv4 literals on fixed TCP port 42458.
   Use `qr:<uuid>` as `messageId` in `pairing.offer` and `pairing.answer`.
   The Mac checks its current interface addresses and consumes a matching

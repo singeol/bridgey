@@ -407,7 +407,7 @@ final class PairingCoordinator: ObservableObject {
     private let diagnostics = BridgeyDiagnostics()
     private let notificationHistoryStore: NotificationHistoryStore
 
-    init(deviceID: String, deviceName: String, settings: BridgeySettings) {
+    init(deviceID: String, deviceName: String, settings: BridgeySettings, identity: MacIdentity) {
         self.deviceID = deviceID
         self.deviceName = deviceName
         self.settings = settings
@@ -416,7 +416,7 @@ final class PairingCoordinator: ObservableObject {
         if settings.notificationHistoryEnabled {
             notificationHistory = notificationHistoryStore.load()
         }
-        identity = MacIdentity()
+        self.identity = identity
         let trustRegistry = MacTrustRegistry()
         self.trustRegistry = trustRegistry
         trustedDeviceIDs = trustRegistry.deviceIDs
@@ -594,7 +594,13 @@ final class PairingCoordinator: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work)
     }
 
-    func pair(host: String, port: Int, peerName: String) {
+    func selectNearby(_ peer: DiscoveredPeer) {
+        guard let host = peer.host, let port = peer.port else { return }
+        pair(host: host, port: port, peerName: peer.deviceNameHint,
+             selection: NearbySelection(tap: peer, trusted: trustedDeviceIDs))
+    }
+
+    private func pair(host: String, port: Int, peerName: String, selection: NearbySelection? = nil) {
         guard invitation == nil, !waitingBluetooth, state == .idle, session == nil else { return }
         diagnostics.record(category: "pairing", event: "connection_started")
         guard let raw = UInt16(exactly: port), raw > 0, let endpointPort = NWEndpoint.Port(rawValue: raw) else {
@@ -604,14 +610,15 @@ final class PairingCoordinator: ObservableObject {
         lastTrustedEndpoint = (host, port, peerName)
         NSLog("PAIRING started peer=%@", peerName)
         let connection = NWConnection(host: NWEndpoint.Host(host), port: endpointPort, using: .tcp)
-        beginOutgoing(connection, peerName: peerName)
+        beginOutgoing(connection, peerName: peerName, selection: selection)
     }
 
     private func beginOutgoing(_ connection: NWConnection, peerName: String, relay: RelayConfiguration? = nil,
-                               returningPeer: String? = nil) {
+                               returningPeer: String? = nil, selection: NearbySelection? = nil) {
         state = .connecting(peerName)
         let current = Session(connection: connection, peerName: peerName, relay: relay)
         current.returningPeer = returningPeer
+        current.selection = selection
         current.initiatedLocally = true
         current.id = UUID().uuidString.lowercased()
         current.privateKey = P256.KeyAgreement.PrivateKey()
@@ -634,13 +641,17 @@ final class PairingCoordinator: ObservableObject {
                 sessionId: current.id,
                 deviceId: self.deviceID,
                 deviceName: self.deviceName,
-                publicKey: current.localEphemeralKey
+                publicKey: current.localEphemeralKey,
+                manualPairing: current.selection == nil ? nil : true
             ))
         }
     }
 
-    func confirm() {
-        guard let current = session, case .verification = state, current.pairingKey != nil else { return }
+    var awaitingPeerApproval: Bool { session?.selection != nil }
+
+    func confirm(code: String) {
+        guard let current = session, case .verification = state, current.code == code,
+              current.selection == nil, !current.localConfirmed, current.pairingKey != nil else { return }
         confirm(current)
     }
 
@@ -1498,7 +1509,8 @@ final class PairingCoordinator: ObservableObject {
                     publicKey: current.localEphemeralKey,
                     messageId: current.invitationID
                 ))
-                authenticateOrPrompt(current)
+                authenticateOrPrompt(current, explicitRequest: message.manualPairing == true &&
+                    current.bluetooth == nil && current.invitationID == nil)
             case "pairing.answer":
                 guard current.initiatedLocally, current.pairingKey == nil, message.sessionId == current.id,
                       let key = current.privateKey,
@@ -1508,6 +1520,9 @@ final class PairingCoordinator: ObservableObject {
                     guard expected == remoteDeviceID, trustedIdentityKey(expected) != nil else {
                         throw PairingError.invalidMessage
                     }
+                }
+                if let selection = current.selection, selection.id != remoteDeviceID {
+                    throw PairingError.invalidMessage
                 }
                 current.peerName = message.deviceName ?? current.peerName
                 current.remoteDeviceID = remoteDeviceID
@@ -1535,7 +1550,17 @@ final class PairingCoordinator: ObservableObject {
                 else { throw PairingError.invalidMessage }
                 current.remoteIdentityKey = identityKey
                 current.remoteConfirmed = true
-                completeIfConfirmed(current)
+                if let selection = current.selection {
+                    guard current.initiatedLocally, case .verification = state,
+                          selection.matches(deviceID: remoteID, verifiedKey: identityKey) else {
+                        throw PairingError.invalidMessage
+                    }
+                    // Release the initiating user's approval only after checking
+                    // the other device's proof, signature and selected identity.
+                    confirm(current)
+                } else {
+                    completeIfConfirmed(current)
+                }
             case "pairing.cancel":
                 cancel()
             case "features.update":
@@ -1965,13 +1990,19 @@ final class PairingCoordinator: ObservableObject {
         fileTransfers = Dictionary(uniqueKeysWithValues: (active + Array(history)).map { ($0.id, $0) })
     }
 
-    private func authenticateOrPrompt(_ current: Session) {
-        if trustedIdentityKey(current.remoteDeviceID) != nil {
+    private func authenticateOrPrompt(_ current: Session, explicitRequest: Bool = false) {
+        if !explicitRequest, current.selection == nil, trustedIdentityKey(current.remoteDeviceID) != nil {
             confirm(current)
         } else if current.relay != nil || current.returningPeer != nil {
             current.close()
         } else {
             state = .verification(peerName: current.peerName, code: current.code!)
+            if explicitRequest || current.selection != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 90) { [weak self, weak current] in
+                    guard let self, let current, self.session === current, case .verification = self.state else { return }
+                    self.cancel()
+                }
+            }
         }
     }
 
@@ -2362,6 +2393,7 @@ private final class Session {
     var peerName: String
     var invitationID: String?
     var returningPeer: String?
+    var selection: NearbySelection?
     var remoteDeviceID = ""
     var remoteIdentityKey: String?
     var initiatedLocally = false
@@ -2486,6 +2518,7 @@ struct PairingMessage: Codable {
     var ciphertext: String? = nil
     var transferId: String? = nil
     var sequence: Int64? = nil
+    var manualPairing: Bool? = nil
 }
 
 enum PairingError: Error { case invalidMessage, cancelled }
@@ -2754,7 +2787,7 @@ private final class IncomingFileTransfer {
     }
 }
 
-private final class MacIdentity {
+final class MacIdentity {
     private let service = "dev.bridgey.identity"
     private let account = "p256-signing-v1"
     private let key: P256.Signing.PrivateKey

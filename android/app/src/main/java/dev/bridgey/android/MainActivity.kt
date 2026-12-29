@@ -278,7 +278,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BridgeyTheme(content: @Composable () -> Unit) {
+internal fun BridgeyTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (androidx.compose.foundation.isSystemInDarkTheme()) BridgeyDarkScheme else BridgeyLightScheme,
         content = content,
@@ -456,11 +456,16 @@ private fun BridgeyApp(
             title = { Text(stringResource(R.string.verify)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.match_prompt, state.peerName))
+                    if (state.waitingForPeer) Text(stringResource(R.string.wait_match))
+                    else Text(stringResource(R.string.match_prompt, state.peerName))
                     Text(state.code, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                 }
             },
-            confirmButton = { Button(onClick = pairing::confirm) { Text(stringResource(R.string.match)) } },
+            confirmButton = {
+                if (!state.waitingForPeer) {
+                    Button(onClick = { pairing.confirm(state) }) { Text(stringResource(R.string.match)) }
+                }
+            },
             dismissButton = { TextButton(onClick = pairing::cancel) { Text(stringResource(R.string.cancel)) } },
         )
         is PairingState.Failed -> AlertDialog(
@@ -1046,7 +1051,7 @@ private fun DiscoveryHeader(state: PairingState, empty: Boolean) {
 
 @Composable
 private fun PeerCard(peer: DiscoveredPeer, trusted: Boolean, pairing: PairingCoordinator) {
-    Card(onClick = { peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint) } }, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = { pairing.selectNearby(peer) }, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(peer.deviceNameHint, fontWeight = FontWeight.SemiBold)

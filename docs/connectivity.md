@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android 41 and Mac 45.** Complete connectivity before work on remote
+**Connectivity preview · Android and Mac 46.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -22,9 +22,15 @@ the alternatives available to that pair.
 
 ## Direct connection without typing an address
 
-Use the nearby device list first. Keep automatic reconnection for trusted
-devices. If discovery fails, offer **Show QR code** on Mac and **Scan QR code**
-on Android. Keep the camera optional. If camera access is unavailable,
+Select a new nearby device on either screen. Compare the six digits on both
+screens and confirm on the other device. Cancel if the codes differ. A
+selection expires after 90 seconds of waiting for confirmation. Older peers
+can require confirmation on both screens. Trusted devices reconnect automatically.
+
+If discovery fails, use **Show QR code** on Mac. Scan with the system camera,
+tap the link, then approve the connection in Bridgey. If a browser opens,
+tap **Open Bridgey**. The built-in **Scan QR code** action also works offline
+and reads codes from older Mac builds. If camera access is unavailable,
 try discovery again on the same Wi-Fi or phone hotspot.
 
 On the Mac, **Show QR code** and **Bluetooth** stay available during a

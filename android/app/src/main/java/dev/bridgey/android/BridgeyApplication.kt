@@ -51,7 +51,7 @@ class BridgeyApplication : Application() {
         settings = BridgeySettings(this, systemDeviceName)
         val deviceName = settings.state.value.deviceName
         pairing = PairingCoordinator(this, deviceId, deviceName, settings = settings)
-        discovery = NsdDiscoveryService(this, LocalDiscoveryIdentity(deviceId, deviceName))
+        discovery = NsdDiscoveryService(this, LocalDiscoveryIdentity(deviceId, deviceName, pairing.discoveryFingerprint))
         applicationScope.launch {
             val lanReturn = LanReturnTracker()
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trustedIds, state ->

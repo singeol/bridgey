@@ -38,7 +38,10 @@ class WebsiteTest(unittest.TestCase):
         for path, page in pages.items():
             with self.subTest(page=path):
                 self.assertEqual(len(page.ids), len(set(page.ids)))
-                self.assertIn("https://bridgey.ai/" + str(path.relative_to(ROOT))[:-len("index.html")], urls)
+                if path == ROOT / "pair/index.html":
+                    self.assertIn('name="robots" content="noindex,nofollow"', page.source)
+                else:
+                    self.assertIn("https://bridgey.ai/" + str(path.relative_to(ROOT))[:-len("index.html")], urls)
                 for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page.source, re.S):
                     json.loads(data)
             for link in page.links:

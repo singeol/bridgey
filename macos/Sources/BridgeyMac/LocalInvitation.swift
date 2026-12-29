@@ -14,7 +14,9 @@ struct LocalInvitation: Equatable {
         expires = now + 90
     }
 
-    var content: String { "bridgey:pair:1:\(token):" + addresses.joined(separator: ",") }
+    // Keep the invitation in the fragment so an HTTP request for the
+    // fallback page contains neither the token nor the Mac's addresses.
+    var content: String { "https://bridgey.ai/pair/#1:\(token):" + addresses.joined(separator: ",") }
 
     func accepts(_ value: String, on current: [String], now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
         now < expires && value == "qr:" + token && addresses == Array(current.prefix(4))
@@ -68,9 +70,9 @@ struct InvitationPanel: View {
         VStack(spacing: 8) {
             if let invitation = pairing.invitation, let image = invitation.image {
                 Image(decorative: image, scale: 1)
-                    .interpolation(.none).resizable().frame(width: 174, height: 174)
+                    .interpolation(.none).resizable().frame(width: 196, height: 196)
                     .padding(20).background(.white, in: RoundedRectangle(cornerRadius: 10))
-                Text(L10n.text("ui.scan_help", fallback: "Scan in Bridgey on Android within 90 seconds. Then compare both codes."))
+                Text(L10n.text("ui.scan_help", fallback: "Scan with your phone’s camera or Bridgey within 90 seconds."))
                     .font(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Button(L10n.text("ui.qr_close", fallback: "Close code")) { pairing.closeInvitation() }
             } else {

@@ -14,9 +14,12 @@ struct BridgeyApp: App {
         LegacyPreferences.migrateIfNeeded()
         let settings = BridgeySettings()
         _settings = StateObject(wrappedValue: settings)
-        let discovery = BonjourDiscovery(deviceName: settings.deviceName)
+        let identity = MacIdentity()
+        let discovery = BonjourDiscovery(deviceName: settings.deviceName,
+                                         pairingFingerprint: NearbySelection.fingerprint(of: identity.publicKey))
         _discovery = StateObject(wrappedValue: discovery)
-        let pairing = PairingCoordinator(deviceID: discovery.localDeviceID, deviceName: discovery.localDeviceName, settings: settings)
+        let pairing = PairingCoordinator(deviceID: discovery.localDeviceID, deviceName: discovery.localDeviceName,
+                                         settings: settings, identity: identity)
         pairing.observe(discovery)
         _pairing = StateObject(wrappedValue: pairing)
         let callServiceProvider = CallServiceProvider { [weak pairing] number in pairing?.sendCallWhenConnected(number) }
@@ -316,7 +319,7 @@ private struct BridgeyPanel: View {
                 .font(.headline)
             Text(L10n.text(
                 "welcome.body",
-                fallback: "Keep your Mac and phone on the same local network. Choose a device, compare the pairing code, and confirm it on both devices. Optional permissions are requested only when you use the related feature."
+                fallback: "Connect your phone and Mac to the same Wi-Fi. Select a nearby device, compare the code on both screens and confirm on the other device. Optional permissions are requested when you use a feature."
             ))
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -363,9 +366,7 @@ private struct BridgeyPanel: View {
             } else {
                 ForEach(discovery.peers) { peer in
                     Button {
-                        if let host = peer.host, let port = peer.port {
-                            pairing.pair(host: host, port: port, peerName: peer.deviceNameHint)
-                        }
+                        pairing.selectNearby(peer)
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "smartphone").frame(width: 24)
@@ -402,8 +403,19 @@ private struct BridgeyPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L10n.format("ui.mac.verify", fallback: "Verify %@", name)).font(.headline)
             Text(code).font(.system(size: 32, weight: .semibold, design: .monospaced))
-            Text(L10n.text("ui.mac.confirm", fallback: "Confirm only if the same code appears on both devices.")).font(.caption).foregroundStyle(.secondary)
-            HStack { Button(L10n.text("ui.match", fallback: "Codes match")) { pairing.confirm() }.buttonStyle(.borderedProminent); Button(L10n.text("ui.cancel", fallback: "Cancel")) { pairing.cancel() } }
+            Text(pairing.awaitingPeerApproval
+                ? L10n.text("ui.mac.wait_match", fallback: "Compare this code on your phone and confirm there.")
+                : L10n.text("ui.mac.confirm", fallback: "Confirm only if the same code appears on both devices."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if pairing.awaitingPeerApproval {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button(L10n.text("ui.match", fallback: "Codes match")) { pairing.confirm(code: code) }
+                        .buttonStyle(.borderedProminent)
+                }
+                Button(L10n.text("ui.cancel", fallback: "Cancel")) { pairing.cancel() }
+            }
         }
         .padding(14).background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
     }

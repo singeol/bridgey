@@ -72,7 +72,7 @@ import org.json.JSONArray
 sealed interface PairingState {
     data object Idle : PairingState
     data class Connecting(val peerName: String) : PairingState
-    data class Verification(val peerName: String, val code: String) : PairingState
+    data class Verification(val peerName: String, val code: String, val waitingForPeer: Boolean = false) : PairingState
     data class Connected(val deviceId: String, val peerName: String) : PairingState
     data class Failed(val message: String) : PairingState
 }
@@ -114,6 +114,7 @@ class PairingCoordinator(
     private val mutableState = MutableStateFlow<PairingState>(PairingState.Idle)
     val state: StateFlow<PairingState> = mutableState.asStateFlow()
     private val identity = AndroidIdentity(context.applicationContext)
+    internal val discoveryFingerprint = NearbySelection.fingerprintOf(identity.publicKey())
     private val trust = AndroidTrustRegistry(context.applicationContext)
     val trustedDeviceIds: StateFlow<Set<String>> = trust.trustedDeviceIds
     val trustedDevices: StateFlow<List<TrustedDevice>> = trust.trustedDevices
@@ -374,7 +375,16 @@ class PairingCoordinator(
         pair(host, port, name, returningPeer = peer)
     }
 
-    fun pair(host: String, port: Int, peerName: String, returningPeer: String? = null) {
+    internal fun selectNearby(peer: dev.bridgey.core.discovery.DiscoveredPeer) {
+        val host = peer.host ?: return
+        pair(host, peer.port ?: 42_458, peer.deviceNameHint,
+            selection = NearbySelection.fromTap(peer, trustedDeviceIds.value))
+    }
+
+    internal fun pair(
+        host: String, port: Int, peerName: String, returningPeer: String? = null,
+        selection: NearbySelection? = null,
+    ) {
         if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
         diagnostics.record("pairing", "connection_started")
         android.util.Log.i("Bridgey", "PAIRING started peer=$peerName")
@@ -395,7 +405,8 @@ class PairingCoordinator(
             }
                 .onSuccess {
                     if (mutableState.value !== attempt) it.close()
-                    else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer)
+                    else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer,
+                        selection = selection)
                 }
                 .onFailure {
                     if (session == null && mutableState.value === attempt) {
@@ -411,10 +422,16 @@ class PairingCoordinator(
 
     fun scanInvitation(value: String) {
         if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
+        val invitation = LocalInvitation.parse(value) ?: return fail(appContext.getString(R.string.qr_failed))
+        connectInvitation(invitation)
+    }
+
+    @Synchronized
+    internal fun connectInvitation(invitation: LocalInvitation) {
+        if (session != null || acceptJob == null) return
         val error = appContext.getString(R.string.qr_failed)
-        val invitation = LocalInvitation.parse(value) ?: return fail(error)
         val attempt = PairingState.Connecting("Mac")
-        mutableState.value = attempt
+        if (!mutableState.compareAndSet(PairingState.Idle, attempt)) return
         scope.launch {
             val socket = runCatching { invitation.connect() }.getOrNull()
             if (mutableState.value !== attempt || acceptJob == null || session != null) {
@@ -427,10 +444,12 @@ class PairingCoordinator(
         }
     }
 
-    fun confirm() {
+    fun confirm(request: PairingState.Verification) {
         scope.launch {
             val current = session ?: return@launch
-            if (mutableState.value is PairingState.Verification && current.pairingKey != null) confirm(current)
+            if (mutableState.value === request && !request.waitingForPeer && current.selection == null &&
+                current.pairingKey != null && !current.localConfirmed
+            ) confirm(current)
         }
     }
 
@@ -1098,6 +1117,7 @@ class PairingCoordinator(
         invitationID: String? = null,
         relay: RelayProfile? = null,
         returningPeer: String? = null,
+        selection: NearbySelection? = null,
     ) {
         val current = synchronized(this) {
             if (session != null || acceptJob == null || (relay != null && configuredRelay.value !== relay) ||
@@ -1126,6 +1146,7 @@ class PairingCoordinator(
             }.also {
                 it.initiatedLocally = initiatedLocally
                 it.returningPeer = returningPeer
+                it.selection = selection
                 session = it
                 if (relay != null) mutableState.value = PairingState.Connecting(relay.host)
             }
@@ -1147,6 +1168,7 @@ class PairingCoordinator(
                     deviceId = localDeviceId,
                     deviceName = localDeviceName,
                     publicKey = current.localEphemeralKey,
+                    manualPairing = current.selection != null,
                 ),
             )
         }
@@ -1273,11 +1295,13 @@ class PairingCoordinator(
                         publicKey = current.localEphemeralKey,
                     ),
                 )
-                authenticateOrPrompt(current)
+                authenticateOrPrompt(current, explicitRequest = message.manualPairing && !current.bluetooth &&
+                    current.relay == null && current.invitationID == null)
             }
             "pairing.answer" -> {
                 require(current.initiatedLocally && current.pairingKey == null)
                 current.returningPeer?.let { require(message.deviceId == it && trust.identityKey(it) != null) }
+                current.selection?.let { require(message.deviceId == it.id) }
                 if (current.invitationID != null && message.messageId != current.invitationID) {
                     return fail(appContext.getString(R.string.qr_failed))
                 }
@@ -1310,7 +1334,14 @@ class PairingCoordinator(
                 ) return fail("Pairing authentication failed")
                 current.remoteIdentityKey = identityKey
                 current.remoteConfirmed = true
-                completeIfConfirmed(current)
+                val selection = current.selection
+                if (selection != null) {
+                    require(current.initiatedLocally && mutableState.value is PairingState.Verification &&
+                        selection.matches(remoteId, identityKey))
+                    confirm(current)
+                } else {
+                    completeIfConfirmed(current)
+                }
             }
             "pairing.cancel" -> cancel()
             "features.update" -> receiveFeatureState(current, message)
@@ -1650,14 +1681,19 @@ class PairingCoordinator(
         mutableFileTransferStatus.value = activeTransfers.firstOrNull()?.status ?: fallback
     }
 
-    private fun authenticateOrPrompt(current: Session) {
+    private fun authenticateOrPrompt(current: Session, explicitRequest: Boolean = false) {
         if (session !== current) return
-        if (trust.identityKey(current.remoteDeviceId) != null) {
+        if (!explicitRequest && current.selection == null && trust.identityKey(current.remoteDeviceId) != null) {
             confirm(current)
         } else if (current.relay != null || current.returningPeer != null) {
             current.close()
         } else {
-            mutableState.value = PairingState.Verification(current.peerName, current.code!!)
+            val request = PairingState.Verification(current.peerName, current.code!!, current.selection != null)
+            mutableState.value = request
+            if (explicitRequest || current.selection != null) scope.launch {
+                delay(90_000)
+                if (session === current && mutableState.value === request) current.close()
+            }
         }
     }
 
@@ -1825,6 +1861,7 @@ class PairingCoordinator(
         private val writer = BufferedWriter(OutputStreamWriter(sink, Charsets.UTF_8))
         var id = ""
         var returningPeer: String? = null
+        var selection: NearbySelection? = null
         var peerName = "Device"
         var remoteDeviceId = ""
         var remoteIdentityKey: String? = null
@@ -1992,6 +2029,7 @@ private data class Message(
     val ciphertext: String? = null,
     val transferId: String? = null,
     val sequence: Long? = null,
+    val manualPairing: Boolean = false,
 ) {
     fun encode(): String = JSONObject().apply {
         put("kind", kind)
@@ -2007,6 +2045,7 @@ private data class Message(
         ciphertext?.let { put("ciphertext", it) }
         transferId?.let { put("transferId", it) }
         sequence?.let { put("sequence", it) }
+        if (manualPairing) put("manualPairing", true)
     }.toString()
 
     companion object {
@@ -2024,6 +2063,7 @@ private data class Message(
                 nonce = it.optString("nonce").takeIf(String::isNotEmpty),
                 ciphertext = it.optString("ciphertext").takeIf(String::isNotEmpty),
                 transferId = it.optString("transferId").takeIf(String::isNotEmpty),
+                manualPairing = it.optBoolean("manualPairing", false),
                 sequence = if (it.has("sequence")) it.getLong("sequence") else null,
             )
         }

@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+  background: #030b21;
+  color: #f2f7ff;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 30%, #113d85, transparent 70%);
+}
+main { max-width: 24rem; text-align: center; padding: 2rem 1.5rem; }
+h1 { line-height: 1.15; font-size: clamp(1.7rem, 7vw, 2.4rem); text-wrap: balance; }
+p { color: #c6d6ee; text-wrap: pretty; }
+button {
+  width: 100%;
+  margin: .5rem 0;
+  font: inherit;
+  font-weight: 650;
+  background: #6ee8f5;
+  border: none;
+  padding: .95rem;
+  border-radius: 1rem;
+  color: #030b21;
+  cursor: pointer;
+}
+a { display: inline-block; padding: .8rem; color: #6ee8f5; }
+:focus-visible { outline: 3px solid #ffbc83; outline-offset: 4px; }

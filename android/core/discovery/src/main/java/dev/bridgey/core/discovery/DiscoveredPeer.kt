@@ -8,6 +8,7 @@ data class DiscoveredPeer(
     val protocolVersionHint: Int?,
     val host: String?,
     val port: Int?,
+    val pairingFingerprint: String? = null,
 ) {
     val key: String get() = serviceName
 }
@@ -29,7 +30,9 @@ object DiscoveryTxtRecord {
             ?.toIntOrNull()
             ?.takeIf { it in 1..Int.MAX_VALUE }
 
-        return DiscoveredPeer(serviceName, id, name, platform, version, null, null)
+        val fingerprint = decode(attributes["pairfp"], 44)
+            ?.takeIf { it.matches(Regex("[A-Za-z0-9+/]{43}=")) }
+        return DiscoveredPeer(serviceName, id, name, platform, version, null, null, fingerprint)
     }
 
     private fun decode(value: ByteArray?, maxBytes: Int): String? {

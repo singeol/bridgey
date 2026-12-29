@@ -26,9 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - name: Check Android association and hidden paths before publishing
+        run: |
+          python3 -m json.tool website/.well-known/assetlinks.json >/dev/null
+          test "$(find website -name '.*')" = "website/.well-known"
+          test "$(find website/.well-known -mindepth 1)" = "website/.well-known/assetlinks.json"
+          node --check website/pair/pair.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website
+          include-hidden-files: true
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

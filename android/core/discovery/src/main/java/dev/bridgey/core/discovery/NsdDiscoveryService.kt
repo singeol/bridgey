@@ -77,6 +77,7 @@ class NsdDiscoveryService(
             setAttribute("name", identity.deviceName.take(64))
             setAttribute("version", PROTOCOL_VERSION.toString())
             setAttribute("platform", "android")
+            identity.pairingFingerprint?.let { setAttribute("pairfp", it) }
         }
         nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registrationListener)
         nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
@@ -142,6 +143,6 @@ class NsdDiscoveryService(
     }
 }
 
-data class LocalDiscoveryIdentity(val deviceId: String, val deviceName: String) {
+data class LocalDiscoveryIdentity(val deviceId: String, val deviceName: String, val pairingFingerprint: String? = null) {
     init { require(runCatching { UUID.fromString(deviceId) }.isSuccess) }
 }

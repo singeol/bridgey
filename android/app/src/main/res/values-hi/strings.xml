@@ -3,7 +3,7 @@
     <string name="app_name">Bridgey</string>
     <string name="notification_forwarding_label">Bridgey से सूचनाएँ भेजना</string>
     <string name="welcome_title">Bridgey में आपका स्वागत है</string>
-    <string name="welcome_body">Mac और फ़ोन को एक ही स्थानीय नेटवर्क से जोड़ें। Mac चुनें, कोड मिलाएँ और दोनों डिवाइस पर पुष्टि करें। वैकल्पिक अनुमतियाँ संबंधित सुविधा चालू करने पर ही माँगी जाती हैं।</string>
+    <string name="welcome_body">फ़ोन और Mac को एक ही वाई-फ़ाई से जोड़ें। पास का डिवाइस चुनें, दोनों स्क्रीन पर कोड मिलाएँ और दूसरे डिवाइस पर पुष्टि करें। वैकल्पिक अनुमतियाँ सुविधाओं का इस्तेमाल करते समय माँगी जाती हैं।</string>
     <string name="welcome_continue">शुरू करें</string>
     <string name="media_previous">पिछला गाना</string>
     <string name="media_play">चलाएँ</string>
@@ -181,4 +181,8 @@
     <string name="bt_failed">दोनों डिवाइस पर Bluetooth की अनुमति जाँचें और फिर कोशिश करें।</string>
     <string name="bt_not_found">Mac नहीं मिला। Mac पर Bridgey में Bluetooth चुनें, फ़ोन की स्क्रीन चालू रखें और दोबारा खोजें।</string>
     <string name="bt_connect_failed">Mac मिल गया, लेकिन Bluetooth कनेक्शन नहीं बन पाया। दोनों डिवाइस पर पेयर करने का अनुरोध देखें और दोबारा कोशिश करें।</string>
+    <string name="qr_connect">कनेक्ट करें</string>
+    <string name="qr_link_explain">तभी आगे बढ़ें जब आपने अभी अपने Mac पर दिख रहा कोड स्कैन किया हो।</string>
+    <string name="qr_busy">Bridgey पहले से कनेक्ट है या कनेक्ट हो रहा है। कनेक्शन बंद करके कोड फिर से स्कैन करें।</string>
+    <string name="wait_match">अपने Mac पर यह कोड मिलाएँ और वहीं पुष्टि करें।</string>
 </resources>

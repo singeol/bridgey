@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum LegacyPreferences {
     static func migrateIfNeeded() {
@@ -24,6 +25,7 @@ struct DiscoveredPeer: Identifiable, Equatable {
     let protocolVersionHint: Int?
     var host: String?
     var port: Int?
+    var pairingFingerprint: String? = nil
 
     var id: String { serviceName }
 }
@@ -48,13 +50,38 @@ enum DiscoveryTXTRecord {
             platformHint: platform,
             protocolVersionHint: version,
             host: nil,
-            port: nil
+            port: nil,
+            pairingFingerprint: decode(attributes["pairfp"], limit: 44).flatMap {
+                $0.utf8.count == 44 && Data(base64Encoded: $0)?.count == 32 ? $0 : nil
+            }
         )
     }
 
     private static func decode(_ data: Data?, limit: Int) -> String? {
         guard let data, !data.isEmpty, data.count <= limit else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+}
+
+// A manual selection is valid for one connection only. A matching hint
+// never replaces the peer's signed confirmation or a previously pinned key.
+struct NearbySelection {
+    let id: String
+    private let fingerprint: String
+
+    init?(tap peer: DiscoveredPeer, trusted: Set<String>) {
+        guard let id = peer.deviceIDHint, let fingerprint = peer.pairingFingerprint,
+              !trusted.contains(id), peer.platformHint == "android", peer.port == 42_458 else { return nil }
+        self.id = id
+        self.fingerprint = fingerprint
+    }
+
+    static func fingerprint(of publicKey: String) -> String {
+        Data(SHA256.hash(data: Data(publicKey.utf8))).base64EncodedString()
+    }
+
+    func matches(deviceID: String, verifiedKey: String) -> Bool {
+        deviceID == id && fingerprint == Self.fingerprint(of: verifiedKey)
     }
 }
 
@@ -70,12 +97,14 @@ final class BonjourDiscovery: NSObject, ObservableObject {
     private var services: [String: NetService] = [:]
     private var isRunning = false
     private let deviceID: String
+    private let pairingFingerprint: String
     private var deviceName: String
     var localDeviceID: String { deviceID }
     var localDeviceName: String { deviceName }
     private lazy var ownServiceName = "Bridgey-\(deviceID.prefix(8))"
 
-    init(deviceName preferredName: String? = nil) {
+    init(deviceName preferredName: String? = nil, pairingFingerprint: String) {
+        self.pairingFingerprint = pairingFingerprint
         let defaults = UserDefaults.standard
         if let stored = defaults.string(forKey: "deviceID"), UUID(uuidString: stored) != nil {
             deviceID = stored
@@ -130,6 +159,7 @@ final class BonjourDiscovery: NSObject, ObservableObject {
             "name": Data(String(deviceName.prefix(64)).utf8),
             "version": Data("1".utf8),
             "platform": Data("macos".utf8),
+            "pairfp": Data(pairingFingerprint.utf8),
         ]))
         service.publish()
         publishedService = service

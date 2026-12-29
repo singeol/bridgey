@@ -1,4 +1,4 @@
-"welcome.body" = "Verbinde Mac und Handy mit demselben lokalen Netzwerk. Wähle ein Gerät, vergleiche die Codes und bestätige auf beiden Geräten. Optionale Berechtigungen werden erst bei Nutzung der jeweiligen Funktion angefragt.";
+"welcome.body" = "Verbinde Mac und Handy mit demselben WLAN. Wähle ein Gerät in der Nähe, vergleiche den Code auf beiden Bildschirmen und bestätige ihn auf dem anderen Gerät. Zusätzliche Berechtigungen werden erst bei Bedarf angefordert.";
 "drop.title" = "Datei zum Senden hier ablegen";
 "drop.open" = "Ablagefenster öffnen";
 "drop.detail" = "Das Fenster bleibt beim Wechsel zum Finder geöffnet.";
@@ -135,7 +135,7 @@
 "status.pingAndroid" = "Ping an Android…";
 "status.linkSending" = "Link wird gesendet…";
 "status.linkReady" = "Link empfangen. Unten öffnen";
-"ui.scan_help" = "Scanne den Code innerhalb von 90 Sekunden in Bridgey auf Android. Vergleiche dann beide Codes.";
+"ui.scan_help" = "Scanne den Code innerhalb von 90 Sekunden mit der Handykamera oder mit Bridgey.";
 "ui.qr_close" = "Code schließen";
 "ui.show_qr" = "QR-Code anzeigen";
 "ui.qr_unavailable" = "Verbinde dich mit dem WLAN oder dem Hotspot des Telefons und versuche es erneut.";
@@ -148,3 +148,4 @@
 "ui.relay_failed" = "Einrichtung fehlgeschlagen. Prüfe beide Geräte und versuche es erneut.";
 "ui.bt_wait" = "Wähle innerhalb von 90 Sekunden Bluetooth in Bridgey auf Android. Vergleiche dann die Codes.";
 "ui.bt_failed" = "Prüfe den Bluetooth-Zugriff auf beiden Geräten und versuche es erneut.";
+"ui.mac.wait_match" = "Vergleiche den Code auf deinem Handy und bestätige ihn dort.";

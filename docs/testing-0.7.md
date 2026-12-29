@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.4 (41)** on Android and **0.7.0-alpha.8 (45)** on macOS.
+Use **0.7.0-alpha.9 (46)** on Android and macOS.
 Both apps can initiate the return to LAN from Bluetooth. Remote input and
 slides are on a separate development branch.
 Record the commit, OS versions, device models, route shown by each app and
@@ -10,11 +10,10 @@ by a successful CI build.
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   41 and the **Build** artifact for Mac 45. Check that the Android source
-   tree is unchanged between the two commits.
+   and the **Build** artifact for Mac. Check that both refer to the same commit.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 41, and signing
+2. Check the APK package `dev.bridgey.android`, build 46, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
@@ -28,6 +27,10 @@ by a successful CI build.
 
 | Check | Expected result |
 | --- | --- |
+| Fresh pair using nearby discovery, once from each platform | Tap the desired device. Compare the code on both screens. Only the receiving device asks for confirmation. Check Ping and reconnect without another prompt. |
+| Cancel on either side or leave the request unanswered for 90 seconds | Neither device saves trust. A later selection requires a new comparison. |
+| Scan a fresh Mac QR with the Samsung camera | Tap the link, then approve in Bridgey. If a browser opens, tap **Open Bridgey**. No connection should start from the link alone. Try cancelling and opening a link while already connected. |
+| Built-in scanner on a phone held upright | Preview and controls appear upright. Scan a new code, then repeat with a legacy Mac code. First pairing by QR still requires confirmation on both sides. |
 | Mac panel on first open | Close the tall connected panel. Disconnect the phone while the panel is hidden. Reopen during connection or discovery. The short panel should sit directly below the menu bar and remain there as its height changes. Repeat on another display if available. |
 | Mac panel already open when the phone drops off Wi-Fi | Keep the connected card visible. Turn off Wi-Fi on the phone. The top of the card should stay just below the menu bar as the panel shrinks to the connection check and switches to discovery. Restore Wi-Fi and check that the panel expands downwards. |
 | Same Wi-Fi, internet unavailable | The devices reconnect automatically, show a local connection and exchange Ping and short clipboard text in both directions. No camera or Bluetooth prompt appears. |

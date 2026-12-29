@@ -3,7 +3,7 @@
     <string name="app_name">Bridgey</string>
     <string name="notification_forwarding_label">Bridgey notification forwarding</string>
     <string name="welcome_title">Welcome to Bridgey</string>
-    <string name="welcome_body">Keep your Mac and phone on the same local network. Choose the Mac, compare the pairing code, then confirm it on both devices. Optional permissions are requested only when you enable the related feature.</string>
+    <string name="welcome_body">Connect your phone and Mac to the same Wi-Fi. Select a nearby device, compare the code on both screens and confirm on the other device. Optional permissions are requested when you use a feature.</string>
     <string name="welcome_continue">Get started</string>
     <string name="media_previous">Previous track</string>
     <string name="media_play">Play</string>
@@ -181,4 +181,8 @@
     <string name="bt_failed">Check Bluetooth access on both devices, then try again.</string>
     <string name="bt_not_found">Mac not found. Choose Bluetooth in Bridgey on your Mac, keep the phone screen on and try again.</string>
     <string name="bt_connect_failed">Mac found, but the Bluetooth connection failed. Check both devices for a pairing prompt and try again.</string>
+    <string name="qr_connect">Connect</string>
+    <string name="qr_link_explain">Only connect if you just scanned the code on your own Mac.</string>
+    <string name="qr_busy">Bridgey is already connected or connecting. End the current connection before scanning again.</string>
+    <string name="wait_match">Compare this code on your Mac and confirm there.</string>
 </resources>

@@ -6,6 +6,31 @@ import XCTest
 final class ProtocolCryptoIntegrationTests: XCTestCase {
     private lazy var vector: [String: String] = loadVector()
 
+    func testNearbyTapOnlyMatchesSelectedNewPhoneAndItsVerifiedKey() throws {
+        let id = "550e8400-e29b-41d4-a716-446655440000"
+        let fp = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
+        XCTAssertEqual(NearbySelection.fingerprint(of: "test-signing-key"), fp)
+        func peer(_ platform: String, _ fingerprint: String?) -> DiscoveredPeer {
+            var attributes = ["id": Data(id.utf8), "platform": Data(platform.utf8)]
+            attributes["pairfp"] = fingerprint.map { Data($0.utf8) }
+            var result = DiscoveryTXTRecord.parse(serviceName: "demo", attributes: attributes)
+            result.port = 42458
+            return result
+        }
+        var phone = peer("android", fp)
+        let selected = try XCTUnwrap(NearbySelection(tap: phone, trusted: []))
+        XCTAssertTrue(selected.matches(deviceID: id, verifiedKey: "test-signing-key"))
+        XCTAssertFalse(selected.matches(deviceID: id, verifiedKey: "different-key"))
+        XCTAssertFalse(selected.matches(deviceID: "550e8400-e29b-41d4-a716-446655440001", verifiedKey: "test-signing-key"))
+        XCTAssertNil(NearbySelection(tap: phone, trusted: [id]))
+        phone.port = 80
+        XCTAssertNil(NearbySelection(tap: phone, trusted: []))
+        XCTAssertNil(NearbySelection(tap: peer("macos", fp), trusted: []))
+        for invalid in [nil, "bogus", fp + "=", String(repeating: "!", count: 44)] {
+            XCTAssertNil(NearbySelection(tap: peer("android", invalid), trusted: []))
+        }
+    }
+
     func testMacMatchesSharedPairingVectorInBothDirections() throws {
         let a = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyA"))
         let b = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyB"))
@@ -102,7 +127,11 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         XCTAssertFalse(invite.accepts(id, on: invite.addresses, now: 90))
         XCTAssertFalse(invite.accepts(id, on: ["10.0.0.2"], now: 0))
         XCTAssertFalse(invite.accepts("qr:wrong", on: invite.addresses, now: 0))
-        XCTAssertEqual(invite.content, "bridgey:pair:1:\(invite.token):10.0.0.1")
+        XCTAssertEqual(invite.content, "https://bridgey.ai/pair/#1:\(invite.token):10.0.0.1")
+        let link = try XCTUnwrap(URLComponents(string: invite.content))
+        XCTAssertNil(link.query)
+        XCTAssertEqual(link.path, "/pair/")
+        XCTAssertEqual(link.fragment, "1:\(invite.token):10.0.0.1")
         XCTAssertNotNil(invite.image)
     }
 

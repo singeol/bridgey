@@ -70,7 +70,7 @@ class BridgeyConnectionService : Service() {
                 lastStatus = when (state) {
                     is PairingState.Connected -> getString(R.string.connected_peer, state.peerName)
                     is PairingState.Connecting -> getString(R.string.connecting_peer, state.peerName)
-                    is PairingState.Verification -> getString(R.string.confirm_required)
+                    is PairingState.Verification -> getString(if (state.waitingForPeer) R.string.wait_match else R.string.confirm_required)
                     is PairingState.Failed -> getString(R.string.not_connected)
                     PairingState.Idle -> getString(R.string.waiting_paired)
                 }

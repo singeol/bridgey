@@ -19,10 +19,24 @@ internal class LocalInvitation private constructor(val id: String, val hosts: Li
     }
 
     companion object {
+        private const val LINK_PREFIX = "https://bridgey.ai/pair/#1:"
+        private const val LEGACY_PREFIX = "bridgey:pair:1:"
         private val token = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+        // Validate the entire raw string, including the fragment. No URL
+        // decoding, alternate authorities, user info, queries or redirects.
+        fun fromCameraLink(source: String?): LocalInvitation? {
+            if (source == null || !source.startsWith(LINK_PREFIX)) return null
+            return parse(source)
+        }
+
         fun parse(source: String): LocalInvitation? {
-            if (source.length > 128 || !source.startsWith("bridgey:pair:1:")) return null
-            val parts = source.removePrefix("bridgey:pair:1:").split(':')
+            if (source.length > 128) return null
+            val payload = when {
+                source.startsWith(LINK_PREFIX) -> source.removePrefix(LINK_PREFIX)
+                source.startsWith(LEGACY_PREFIX) -> source.removePrefix(LEGACY_PREFIX)
+                else -> return null
+            }
+            val parts = payload.split(':')
             if (parts.size != 2 || !token.matches(parts[0])) return null
             val entries = parts[1].split(',')
             if (entries.size !in 1..4 || entries.toSet().size != entries.size) return null
