@@ -14,6 +14,15 @@ enum PairingState: Equatable {
     case verification(peerName: String, code: String)
     case connected(deviceID: String, peerName: String)
     case failed(String)
+
+    func allowsRouteChoice(checkingLAN: Bool, bluetoothBusy: Bool, transferring: Bool) -> Bool {
+        guard !bluetoothBusy, !transferring else { return false }
+        switch self {
+        case .idle, .connecting, .failed: return true
+        case .connected: return checkingLAN
+        case .verification: return false
+        }
+    }
 }
 
 struct RemoteBatteryStatus: Equatable {
@@ -171,7 +180,9 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var notificationsAuthorized = false
     @Published private(set) var notificationPermissionDetermined = false
     @Published private(set) var fileTransferStatus: String? = nil
-    @Published private(set) var fileTransferActive = false
+    @Published private(set) var fileTransferActive = false {
+        didSet { if fileTransferActive { stopLANProbe() } }
+    }
     @Published private(set) var fileTransfers: [String: FileTransferRow] = [:]
     @Published private(set) var macRinging = false
     @Published private(set) var androidRinging = false
@@ -203,12 +214,24 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var waitingBluetooth = false
     var usingBluetooth: Bool { session?.bluetooth != nil }
 
-    func waitForBluetooth() {
-        guard state == .idle, session == nil else { return }
-        invitation = nil
+    var canChooseRoute: Bool {
+        state.allowsRouteChoice(checkingLAN: checkingLAN, bluetoothBusy: waitingBluetooth || usingBluetooth,
+                                transferring: fileTransferActive)
+    }
+
+    // Re-check at click time. A reconnect may have succeeded since the panel
+    // was drawn. Detach the old session before any late callback can run.
+    private func takeOverConnectionAttempt() -> Bool {
+        guard canChooseRoute, invitation == nil else { return false }
         reconnectWorkItem?.cancel()
         relayRetry?.cancel()
         relayDialer.stop()
+        if session != nil || state != .idle { dismiss() }
+        return true
+    }
+
+    func waitForBluetooth() {
+        guard takeOverConnectionAttempt() else { return }
         waitingBluetooth = true
         bluetoothListener.start { [weak self] link in
             guard let self, self.waitingBluetooth else { link?.close(); return }
@@ -226,22 +249,34 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func cancelBluetooth() {
+        guard waitingBluetooth else { return }
         waitingBluetooth = false
         bluetoothListener.stop()
-        scheduleRelay()
+        resumeDiscovery()
     }
 
-    @Published var invitation: LocalInvitation?
+    @Published private(set) var invitation: LocalInvitation?
 
     func showInvitation() {
-        let value = LocalInvitation(addresses: LocalInvitation.localAddresses())
+        guard let value = LocalInvitation(addresses: LocalInvitation.localAddresses()),
+              takeOverConnectionAttempt() else { return }
         invitation = value
-        guard let value else { return }
-        reconnectWorkItem?.cancel()
-        relayDialer.stop()
         DispatchQueue.main.asyncAfter(deadline: .now() + 90) { [weak self] in
-            if self?.invitation == value { self?.invitation = nil }
+            if self?.invitation == value { self?.closeInvitation() }
         }
+    }
+
+    func closeInvitation() {
+        guard invitation != nil else { return }
+        invitation = nil
+        if session?.id.isEmpty == true { dismiss() }
+        resumeDiscovery()
+    }
+
+    private func resumeDiscovery() {
+        guard state == .idle, session == nil else { return }
+        connectTrustedPeerIfNeeded(discoveredPeers)
+        if session == nil { scheduleRelay() }
     }
 
     @Published private(set) var relay: RelayConfiguration?
@@ -299,12 +334,13 @@ final class PairingCoordinator: ObservableObject {
 
     private func scheduleRelay() {
         relayRetry?.cancel()
-        guard !waitingBluetooth, let config = relay, state == .idle, session == nil, trustedIdentityKey(config.peer) != nil else { return }
+        guard !waitingBluetooth, invitation == nil, let config = relay, state == .idle, session == nil, trustedIdentityKey(config.peer) != nil else { return }
         let retry = DispatchWorkItem { [weak self] in
             guard let self, self.relay == config, self.state == .idle, self.session == nil else { return }
-            guard self.invitation == nil, !self.waitingBluetooth else { self.scheduleRelay(); return }
+            guard self.invitation == nil, !self.waitingBluetooth else { return }
             self.relayDialer.wait(for: config) { [weak self] connection in
                 guard let self, self.relay == config, self.state == .idle, self.session == nil,
+                      self.invitation == nil, !self.waitingBluetooth,
                       self.trustedIdentityKey(config.peer) != nil else { connection.cancel(); return }
                 self.beginOutgoing(connection, peerName: config.host, relay: config)
             }
@@ -316,6 +352,7 @@ final class PairingCoordinator: ObservableObject {
 
     private var session: Session? {
         didSet {
+            stopLANProbe()
             incomingLANCheck.stop()
             outgoingLANCheck.stop()
             if waitingRelayApproval { finishOffer(failed: true) }
@@ -329,11 +366,15 @@ final class PairingCoordinator: ObservableObject {
             }
         }
     }
+    private var discoveredPeers: [DiscoveredPeer] = []
     private var discoveryCancellable: AnyCancellable?
     private var settingsCancellable: AnyCancellable?
     private var reconnectWorkItem: DispatchWorkItem?
     private var connectionTimeoutWorkItem: DispatchWorkItem?
     private var heartbeatWorkItem: DispatchWorkItem?
+    private var lanProbe = LANResponseProbe()
+    private var lanProbeWorkItem: DispatchWorkItem?
+    @Published private(set) var checkingLAN = false
     private var lastTrustedEndpoint: (host: String, port: Int, name: String)?
     private var reconnectAttempt = 0
     private var callRequestID: String?
@@ -503,8 +544,16 @@ final class PairingCoordinator: ObservableObject {
 
     func observe(_ discovery: BonjourDiscovery) {
         discoveryCancellable = discovery.$peers.sink { [weak self] peers in
-            self?.observeLANReturn(peers)
-            self?.connectTrustedPeerIfNeeded(peers)
+            guard let self else { return }
+            // Bonjour loss alone is inconclusive. Ask the live session first.
+            if case let .connected(id, _) = self.state,
+               self.discoveredPeers.contains(where: { $0.deviceIDHint == id }),
+               !peers.contains(where: { $0.deviceIDHint == id }) {
+                self.checkLANConnection()
+            }
+            self.discoveredPeers = peers
+            self.observeLANReturn(peers)
+            self.connectTrustedPeerIfNeeded(peers)
         }
     }
 
@@ -546,8 +595,8 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func pair(host: String, port: Int, peerName: String) {
+        guard invitation == nil, !waitingBluetooth, state == .idle, session == nil else { return }
         diagnostics.record(category: "pairing", event: "connection_started")
-        guard !waitingBluetooth, state == .idle, session == nil else { return }
         guard let raw = UInt16(exactly: port), raw > 0, let endpointPort = NWEndpoint.Port(rawValue: raw) else {
             state = .failed("Invalid peer port")
             return
@@ -1300,6 +1349,7 @@ final class PairingCoordinator: ObservableObject {
     private func configure(_ current: Session, onReady: @escaping () -> Void) {
         current.onMessage = { [weak self, weak current] message in
             guard let self, let current, self.session === current else { return }
+            if message.sessionId == current.id { self.stopLANProbe() }
             self.receive(message, in: current)
         }
         current.onFailure = { [weak self, weak current] in
@@ -1420,13 +1470,13 @@ final class PairingCoordinator: ObservableObject {
                 current.heartbeatSupported = true
             case "pairing.offer":
                 guard !current.initiatedLocally, current.pairingKey == nil else { throw PairingError.invalidMessage }
-                if let id = message.messageId, id.hasPrefix("qr:") {
-                    guard invitation?.accepts(id, on: LocalInvitation.localAddresses()) == true else {
-                        current.close()
-                        return
-                    }
+                guard LocalInvitation.allowsOffer(message.messageId, invitation: invitation) else {
+                    current.onFailure?()
+                    return
+                }
+                if invitation != nil {
+                    current.invitationID = message.messageId
                     invitation = nil
-                    current.invitationID = id
                 }
                 guard let publicKey = message.publicKey else { throw PairingError.invalidMessage }
                 current.id = message.sessionId
@@ -1832,6 +1882,7 @@ final class PairingCoordinator: ObservableObject {
             reconnectWorkItem?.cancel()
             sendFeatureState()
             publishLocalBattery(force: true)
+            if current.bluetooth == nil && current.relay == nil { current.sendHeartbeat() }
             scheduleHeartbeat(for: current)
             NSLog("PAIRING verified peer=%@", current.peerName)
         }
@@ -1981,6 +2032,38 @@ final class PairingCoordinator: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: timeout)
     }
 
+    func checkLANConnection() {
+        guard case .connected = state, let current = session,
+              lanProbe.begin(direct: current.bluetooth == nil && current.relay == nil,
+                             supported: current.heartbeatSupported, transferring: fileTransferActive) else { return }
+        sendLANProbe(current)
+    }
+
+    private func sendLANProbe(_ current: Session) {
+        guard let phase = lanProbe.phase else { return }
+        current.sendHeartbeat()
+        let work = DispatchWorkItem { [weak self, weak current] in
+            guard let self, let current, self.session === current, self.lanProbe.phase == phase,
+                  case .connected = self.state else { return }
+            if self.lanProbe.timedOut() {
+                self.diagnostics.record(category: "transport", event: "lan_probe", outcome: "timeout")
+                current.onFailure?()
+            } else {
+                self.checkingLAN = true
+                self.sendLANProbe(current)
+            }
+        }
+        lanProbeWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + phase.timeout, execute: work)
+    }
+
+    private func stopLANProbe() {
+        lanProbeWorkItem?.cancel()
+        lanProbeWorkItem = nil
+        lanProbe.reset()
+        if checkingLAN { checkingLAN = false }
+    }
+
     private func scheduleHeartbeat(for current: Session) {
         heartbeatWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self, weak current] in
@@ -1990,11 +2073,8 @@ final class PairingCoordinator: ObservableObject {
                 current.onFailure?()
                 return
             }
-            current.send(PairingMessage(
-                kind: "heartbeat.ping",
-                sessionId: current.id,
-                messageId: UUID().uuidString.lowercased()
-            ))
+            self.checkLANConnection()
+            if self.lanProbe.phase == nil { current.sendHeartbeat() }
             self.publishLocalBattery()
             self.mediaController.refresh()
             self.scheduleHeartbeat(for: current)
@@ -2313,6 +2393,10 @@ private final class Session {
         self.connection = nil
         self.relay = nil
         self.peerName = "Android"
+    }
+
+    func sendHeartbeat() {
+        send(PairingMessage(kind: "heartbeat.ping", sessionId: id, messageId: UUID().uuidString.lowercased()))
     }
 
     func send(_ message: PairingMessage) {

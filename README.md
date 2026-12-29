@@ -61,11 +61,13 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android 41, Mac 43)**
+**Connectivity preview (Android 41, Mac 44)**
 
 Use nearby discovery as usual. If the device is missing, choose **Show QR
 code** on the Mac and **Scan QR code** on Android. Compare and confirm the
 codes on both screens. Neither device asks for an IP address.
+You can choose **Bluetooth** or **Show QR code** while the Mac reconnects.
+Choosing either pauses automatic retries and keeps the existing pairing.
 
 With no shared network, select **Bluetooth** in Bridgey on the Mac, then
 on Android 12 or later. Keep the phone screen on during discovery.

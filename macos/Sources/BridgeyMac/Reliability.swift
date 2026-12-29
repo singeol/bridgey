@@ -18,6 +18,34 @@ func heartbeatExpired(
     supported && now.timeIntervalSince(lastReceivedAt) >= timeout
 }
 
+// Only accelerate the timeout on a direct LAN session that has already
+// exchanged heartbeats. Opening the menu again must not restart the deadline.
+struct LANResponseProbe {
+    enum Phase: Equatable {
+        case waiting, retrying
+        var timeout: TimeInterval { self == .waiting ? 2 : 6 }
+    }
+
+    private(set) var phase: Phase?
+
+    mutating func begin(direct: Bool, supported: Bool, transferring: Bool) -> Bool {
+        guard phase == nil, direct, supported, !transferring else { return false }
+        phase = .waiting
+        return true
+    }
+
+    mutating func timedOut() -> Bool {
+        switch phase {
+        case .waiting: phase = .retrying
+        case .retrying: phase = nil; return true
+        case nil: break
+        }
+        return false
+    }
+
+    mutating func reset() { phase = nil }
+}
+
 func localNetworkPermissionDenied(_ error: NWError) -> Bool {
     switch error {
     case .posix(.EACCES), .dns(-65570): true

@@ -39,7 +39,7 @@ struct BridgeyApp: App {
     }
 
     private var menuBarSymbol: String {
-        if case .connected = pairing.state { return "link.circle.fill" }
+        if case .connected = pairing.state, !pairing.checkingLAN { return "link.circle.fill" }
         return "link.circle"
     }
 }
@@ -54,7 +54,7 @@ private struct BridgeyPanel: View {
         MenuBarPanelSurface {
             panelContent
         }
-        .background(MenuBarWindowAnchor())
+        .background(MenuBarWindowAnchor(onShow: pairing.checkLANConnection))
         .onAppear { pairing.refreshNotificationAuthorization() }
     }
 
@@ -78,8 +78,22 @@ private struct BridgeyPanel: View {
             if !settings.hasCompletedOnboarding {
                 welcomeCard
             } else {
+                // Keep one stable row above the changing discovery/retry content.
+                if pairing.canChooseRoute {
+                    HStack {
+                        InvitationPanel(pairing: pairing)
+                        if pairing.invitation == nil {
+                            Button("Bluetooth") { pairing.waitForBluetooth() }
+                        }
+                    }
+                }
                 switch pairing.state {
-                case let .connected(_, name): connectedCard(name: name)
+                case let .connected(_, name):
+                    if pairing.checkingLAN {
+                        statusCard(title: name, detail: checkingConnection, progress: true)
+                    } else {
+                        connectedCard(name: name)
+                    }
                 case let .connecting(name): statusCard(title: L10n.format("ui.connecting_peer", fallback: "Connecting to %@…", name), detail: L10n.text("ui.mac.secure", fallback: "Establishing a secure session…"), progress: true)
                 case let .verification(name, code): verificationCard(name: name, code: code)
                 case let .failed(message): failureCard(message)
@@ -88,14 +102,8 @@ private struct BridgeyPanel: View {
                         Text(L10n.text("ui.bt_wait", fallback: "Choose Bluetooth in Bridgey on Android within 90 seconds. Then compare the codes."))
                             .fixedSize(horizontal: false, vertical: true)
                         Button(L10n.text("ui.cancel", fallback: "Cancel")) { pairing.cancelBluetooth() }
-                    } else {
+                    } else if pairing.invitation == nil {
                         nearbyDevices
-                        HStack {
-                            InvitationPanel(pairing: pairing)
-                            if pairing.invitation == nil {
-                                Button("Bluetooth") { pairing.waitForBluetooth() }
-                            }
-                        }
                     }
                 }
             }
@@ -125,13 +133,21 @@ private struct BridgeyPanel: View {
     }
 
     private var isConnected: Bool {
-        if case .connected = pairing.state { return true }
+        if case .connected = pairing.state { return !pairing.checkingLAN }
         return false
     }
 
+    private var checkingConnection: String {
+        L10n.text("ui.mac.checking", fallback: "Checking connection…")
+    }
+
     private var headerSubtitle: String {
+        if pairing.waitingBluetooth || pairing.usingBluetooth { return "Bluetooth" }
+        if pairing.checkingLAN { return "LAN" }
+        if case .connecting = pairing.state {
+            return pairing.relayHost.map { "Relay · " + $0 } ?? "LAN"
+        }
         if case .connected = pairing.state {
-            if pairing.usingBluetooth { return "Bluetooth" }
             if let host = pairing.relayHost { return "Relay · " + host }
             return L10n.text("ui.connected", fallback: "Connected securely") + " · LAN"
         }

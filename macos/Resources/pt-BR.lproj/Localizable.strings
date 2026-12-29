@@ -7,6 +7,7 @@
 "welcome.title" = "Boas-vindas ao Bridgey";
 "welcome.continue" = "Começar";
 "ui.mac.secure" = "Estabelecendo conexão segura…";
+"ui.mac.checking" = "Verificando a conexão…";
 "ui.settings" = "Ajustes";
 "ui.mac.quit" = "Encerrar Bridgey";
 "ui.connected" = "Conexão segura";

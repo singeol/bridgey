@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android 41 and Mac 43.** Complete connectivity before work on remote
+**Connectivity preview · Android 41 and Mac 44.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -26,6 +26,18 @@ Use the nearby device list first. Keep automatic reconnection for trusted
 devices. If discovery fails, offer **Show QR code** on Mac and **Scan QR code**
 on Android. Keep the camera optional. If camera access is unavailable,
 try discovery again on the same Wi-Fi or phone hotspot.
+
+On the Mac, **Show QR code** and **Bluetooth** stay available during a
+reconnect. Choosing either stops the pending attempt and pauses automatic
+connections. Cancel Bluetooth or close the code to resume discovery.
+While a code is visible, the Mac only accepts an offer for that code.
+
+Opening the menu or losing the phone from the nearby list triggers a silent
+check on direct LAN sessions with heartbeat support. After two seconds
+without a reply, the Mac shows **Checking connection…** and offers the same
+two buttons. A reply restores the connected view. After six more seconds
+of silence the Mac ends the session. File transfers, Bluetooth, relay and
+older peers keep their usual heartbeat timing.
 
 The Mac shows a single-use invitation for 90 seconds. Android scans it
 locally, tries the advertised private addresses and checks the invitation

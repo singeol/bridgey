@@ -24,6 +24,65 @@ final class ReliabilityTests: XCTestCase {
         XCTAssertTrue(heartbeatExpired(supported: true, lastReceivedAt: Date(timeIntervalSince1970: 70), now: now))
     }
 
+    func testRouteButtonsStayAvailableBetweenRetriesAndAfterFailure() {
+        let states: [PairingState] = [.idle, .connecting("Phone"), .idle, .connecting("Phone"), .failed("Offline")]
+        for state in states {
+            XCTAssertTrue(state.allowsRouteChoice(checkingLAN: false, bluetoothBusy: false, transferring: false))
+            XCTAssertFalse(state.allowsRouteChoice(checkingLAN: false, bluetoothBusy: true, transferring: false))
+        }
+    }
+
+    func testChoiceCannotPreemptVerificationHealthySessionOrTransfer() {
+        let active = PairingState.connected(deviceID: "test", peerName: "Phone")
+        XCTAssertFalse(active.allowsRouteChoice(checkingLAN: false, bluetoothBusy: false, transferring: false))
+        XCTAssertTrue(active.allowsRouteChoice(checkingLAN: true, bluetoothBusy: false, transferring: false))
+        XCTAssertFalse(active.allowsRouteChoice(checkingLAN: true, bluetoothBusy: false, transferring: true))
+        let verification = PairingState.verification(peerName: "Phone", code: "123456")
+        XCTAssertFalse(verification.allowsRouteChoice(checkingLAN: true, bluetoothBusy: false, transferring: false))
+    }
+
+    func testVisibleQRReservesIncomingOfferForTheDisplayedCode() throws {
+        let code = try XCTUnwrap(LocalInvitation(addresses: ["10.0.0.1"]))
+        let id = "qr:" + code.token
+        XCTAssertTrue(LocalInvitation.allowsOffer(nil, invitation: nil))
+        XCTAssertFalse(LocalInvitation.allowsOffer(nil, invitation: code))
+        XCTAssertFalse(LocalInvitation.allowsOffer("regular", invitation: code) { code.addresses })
+        XCTAssertFalse(LocalInvitation.allowsOffer("qr:other", invitation: code) { code.addresses })
+        XCTAssertTrue(LocalInvitation.allowsOffer(id, invitation: code) { code.addresses })
+        XCTAssertFalse(LocalInvitation.allowsOffer(id, invitation: nil))
+    }
+
+    func testLANProbeNeedsTwoUnansweredChecksAndReopeningCannotExtendIt() {
+        var probe = LANResponseProbe()
+        XCTAssertTrue(probe.begin(direct: true, supported: true, transferring: false))
+        XCTAssertEqual(probe.phase?.timeout, 2)
+        XCTAssertFalse(probe.timedOut())
+        XCTAssertEqual(probe.phase, .retrying)
+        XCTAssertFalse(probe.begin(direct: true, supported: true, transferring: false))
+        XCTAssertEqual(probe.phase?.timeout, 6)
+        XCTAssertTrue(probe.timedOut())
+        XCTAssertNil(probe.phase)
+    }
+
+    func testLANReplyOrSessionChangeCancelsEitherDeadline() {
+        var probe = LANResponseProbe()
+        for retry in [false, true] {
+            XCTAssertTrue(probe.begin(direct: true, supported: true, transferring: false))
+            if retry { XCTAssertFalse(probe.timedOut()) }
+            probe.reset()
+            XCTAssertFalse(probe.timedOut())
+            XCTAssertNil(probe.phase)
+        }
+    }
+
+    func testLANProbeSkipsOtherTransportsLegacyPeersAndFileTransfers() {
+        var probe = LANResponseProbe()
+        XCTAssertFalse(probe.begin(direct: false, supported: true, transferring: false))
+        XCTAssertFalse(probe.begin(direct: true, supported: false, transferring: false))
+        XCTAssertFalse(probe.begin(direct: true, supported: true, transferring: true))
+        XCTAssertNil(probe.phase)
+    }
+
     func testLocalNetworkPermissionErrorsAreRecognized() {
         XCTAssertTrue(localNetworkPermissionDenied(.posix(.EACCES)))
         XCTAssertTrue(localNetworkPermissionDenied(.dns(-65570)))

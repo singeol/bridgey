@@ -7,6 +7,7 @@
 "welcome.title" = "Bridgey में आपका स्वागत है";
 "welcome.continue" = "शुरू करें";
 "ui.mac.secure" = "सुरक्षित कनेक्शन बन रहा है…";
+"ui.mac.checking" = "कनेक्शन की जाँच हो रही है…";
 "ui.settings" = "सेटिंग्स";
 "ui.mac.quit" = "Bridgey से बाहर निकलें";
 "ui.connected" = "सुरक्षित कनेक्शन";

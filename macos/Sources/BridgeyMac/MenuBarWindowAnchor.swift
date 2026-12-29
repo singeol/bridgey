@@ -5,13 +5,20 @@ import SwiftUI
 // a tall panel closes, the next, shorter panel can inherit its bottom edge.
 // Only correct the vertical position of this specific menu-bar window.
 struct MenuBarWindowAnchor: NSViewRepresentable {
-    func makeNSView(context: Context) -> AnchorView { AnchorView() }
+    let onShow: () -> Void
+
+    func makeNSView(context: Context) -> AnchorView {
+        let view = AnchorView()
+        view.onShow = onShow
+        return view
+    }
 
     func updateNSView(_ view: AnchorView, context: Context) {
         view.schedulePlacement()
     }
 
     final class AnchorView: NSView {
+        var onShow: (() -> Void)?
         private var pendingPlacement = false
         private var visibility: NSKeyValueObservation?
 
@@ -30,9 +37,13 @@ struct MenuBarWindowAnchor: NSViewRepresentable {
             guard let window else { return }
             // A reused, non-key panel can reopen without resizing or changing
             // its occlusion state. Observe the actual presentation as well.
-            visibility = window.observe(\.isVisible, options: [.new]) { [weak self] _, change in
-                guard change.newValue == true else { return }
-                DispatchQueue.main.async { self?.schedulePlacement() }
+            visibility = window.observe(\.isVisible, options: [.initial, .old, .new]) { [weak self] _, change in
+                guard change.newValue == true, change.oldValue != true else { return }
+                DispatchQueue.main.async {
+                    guard let self, self.window?.isVisible == true else { return }
+                    self.schedulePlacement()
+                    self.onShow?()
+                }
             }
             for name in [
                 NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification,

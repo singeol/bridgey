@@ -20,6 +20,13 @@ struct LocalInvitation: Equatable {
         now < expires && value == "qr:" + token && addresses == Array(current.prefix(4))
     }
 
+    // While the code is visible, a background LAN offer must not take its place.
+    static func allowsOffer(_ id: String?, invitation: LocalInvitation?, addresses: () -> [String] = localAddresses) -> Bool {
+        guard let invitation else { return id?.hasPrefix("qr:") != true }
+        guard let id else { return false }
+        return invitation.accepts(id, on: addresses())
+    }
+
     static func localAddresses() -> [String] {
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0, let head else { return [] }
@@ -65,7 +72,7 @@ struct InvitationPanel: View {
                     .padding(20).background(.white, in: RoundedRectangle(cornerRadius: 10))
                 Text(L10n.text("ui.scan_help", fallback: "Scan in Bridgey on Android within 90 seconds. Then compare both codes."))
                     .font(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button(L10n.text("ui.qr_close", fallback: "Close code")) { pairing.invitation = nil }
+                Button(L10n.text("ui.qr_close", fallback: "Close code")) { pairing.closeInvitation() }
             } else {
                 Button {
                     pairing.showInvitation()
@@ -80,6 +87,6 @@ struct InvitationPanel: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .onDisappear { pairing.invitation = nil }
+        .onDisappear { pairing.closeInvitation() }
     }
 }
