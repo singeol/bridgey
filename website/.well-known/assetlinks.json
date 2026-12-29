@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.bridgey.android",
+      "sha256_cert_fingerprints": [
+        "92:CA:94:55:3C:77:07:E1:CA:01:0B:B2:50:6A:53:25:4D:B9:CF:98:D0:B6:6B:71:BC:67:3F:B6:32:DB:01:29"
+      ]
+    }
+  }
+]
