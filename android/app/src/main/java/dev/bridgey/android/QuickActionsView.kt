@@ -5,17 +5,27 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -38,9 +48,9 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                 }) { Text(stringResource(R.string.send_link)) }
                 link?.let { url ->
                     Text(url, maxLines = 4)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = actions::openLink) { Text(stringResource(R.string.open_link)) }
-                        TextButton(onClick = actions::dismissLink) { Text(stringResource(R.string.dismiss)) }
+                        ActionIcon(Icons.Rounded.Close, stringResource(R.string.dismiss), actions::dismissLink)
                     }
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -87,12 +97,27 @@ internal fun QuickActionsCard(actions: QuickActions, linksEnabled: Boolean, medi
                     if ("volume" in media.controls) {
                         var dragged by remember { mutableStateOf<Float?>(null) }
                         val volume = dragged ?: media.volume.toFloat()
-                        Text(stringResource(R.string.media_volume, volume.roundToInt()))
-                        Slider(value = volume, onValueChange = { dragged = it }, valueRange = 0f..100f,
-                            onValueChangeFinished = {
-                                dragged?.let { actions.requestMedia(media, "volume", it.roundToInt().toString()) }
-                                dragged = null
-                            })
+                        val description = stringResource(R.string.media_volume, volume.roundToInt())
+                        val locale = LocalConfiguration.current.locales[0]
+                        val percent = remember(locale) { NumberFormat.getPercentInstance(locale) }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(painterResource(R.drawable.ic_volume), contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary)
+                            Slider(value = volume, onValueChange = { dragged = it }, valueRange = 0f..100f,
+                                modifier = Modifier.weight(1f).semantics { contentDescription = description },
+                                onValueChangeFinished = {
+                                    dragged?.let { actions.requestMedia(media, "volume", it.roundToInt().toString()) }
+                                    dragged = null
+                                })
+                            // Reserve space for 100% so the slider track stays still during a drag.
+                            Text(
+                                percent.format(volume.roundToInt() / 100.0),
+                                modifier = Modifier.widthIn(min = with(LocalDensity.current) { 46.sp.toDp() })
+                                    .clearAndSetSemantics {},
+                                textAlign = TextAlign.End,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
                     }
                 }
                 if (media.hasTransport) {

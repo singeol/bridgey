@@ -65,7 +65,7 @@
     <string name="battery_mac">Mac की बैटरी %1$d%%</string>
     <string name="charging">चार्ज हो रहा है</string>
     <string name="clipboard">क्लिपबोर्ड</string>
-    <string name="copy">कॉपी करें</string>
+    <string name="send_file_to_mac">Mac पर फ़ाइल भेजें</string>
     <string name="file">फ़ाइल</string>
     <string name="ping">पिंग</string>
     <string name="stop">रोकें</string>

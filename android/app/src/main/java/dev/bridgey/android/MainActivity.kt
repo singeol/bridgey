@@ -12,9 +12,11 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +35,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -60,9 +69,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -329,6 +339,7 @@ private fun BridgeyApp(
     val settingsState by settings.state.collectAsStateWithLifecycle()
     var permissionPrompt by remember { mutableStateOf<PermissionPrompt?>(null) }
     var showingSettings by remember { mutableStateOf(false) }
+    BackHandler(enabled = showingSettings) { showingSettings = false }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -341,8 +352,10 @@ private fun BridgeyApp(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { showingSettings = !showingSettings }) {
-                        Text(if (showingSettings) stringResource(R.string.done) else stringResource(R.string.settings))
+                    if (showingSettings) {
+                        ActionIcon(Icons.Rounded.Check, stringResource(R.string.done)) { showingSettings = false }
+                    } else {
+                        ActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings)) { showingSettings = true }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -850,17 +863,18 @@ private fun DeviceScreen(
             item { DiscoveryHeader(pairingState, peers.isEmpty()) }
             if (pairingState == PairingState.Idle) {
                 item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        TextButton(onClick = {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickAction(R.drawable.ic_qr_scan, "QR", stringResource(R.string.scan_qr), Modifier.weight(1f)) {
                             scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                                 .setOrientationLocked(false).setBeepEnabled(false).setPrompt(prompt))
-                        }) { Text(stringResource(R.string.scan_qr)) }
+                        }
                         if (Build.VERSION.SDK_INT >= 31) {
-                            TextButton(onClick = {
+                            val bluetooth = stringResource(R.string.bt_name)
+                            QuickAction(R.drawable.ic_bluetooth, bluetooth, bluetooth, Modifier.weight(1f)) {
                                 bluetoothPermission.launch(arrayOf(
                                     Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT,
                                 ))
-                            }) { Text(stringResource(R.string.bt_name)) }
+                            }
                         }
                     }
                 }
@@ -994,21 +1008,30 @@ private fun ConnectedDeviceCard(
                 }
             }
             if (clipboardEnabled || filesEnabled) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (clipboardEnabled) QuickAction(stringResource(R.string.clipboard), stringResource(R.string.copy), Modifier.weight(1f), onClipboard)
-                if (filesEnabled) QuickAction(stringResource(R.string.file), stringResource(R.string.send), Modifier.weight(1f), onFile)
-                if (clipboardEnabled.xor(filesEnabled)) Spacer(Modifier.weight(1f))
+                if (clipboardEnabled) QuickAction(
+                    R.drawable.ic_clipboard_send, stringResource(R.string.clipboard),
+                    stringResource(R.string.send_clipboard), Modifier.weight(1f), onClipboard,
+                )
+                if (filesEnabled) QuickAction(
+                    R.drawable.ic_file_send, stringResource(R.string.file),
+                    stringResource(R.string.send_file_to_mac), Modifier.weight(1f), onFile,
+                )
             }
             if (pingEnabled || findEnabled) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (pingEnabled) QuickAction(stringResource(R.string.ping), "Mac", Modifier.weight(1f), onPing)
+                if (pingEnabled) QuickAction(
+                    R.drawable.ic_ping, stringResource(R.string.ping),
+                    stringResource(R.string.ping) + " Mac", Modifier.weight(1f), onPing,
+                )
                 if (findEnabled) {
+                    val ringing = phoneRinging || macRinging
+                    val label = stringResource(if (ringing) R.string.stop else R.string.ring)
+                    val target = if (phoneRinging) stringResource(R.string.phone) else "Mac"
                     QuickAction(
-                        if (phoneRinging || macRinging) stringResource(R.string.stop) else stringResource(R.string.ring),
-                        if (phoneRinging) stringResource(R.string.phone) else "Mac",
-                        Modifier.weight(1f),
-                        if (phoneRinging || macRinging) onStopRing else onRing,
+                        if (ringing) R.drawable.ic_stop_sound else R.drawable.ic_ring,
+                        label, "$label · $target", Modifier.weight(1f),
+                        if (ringing) onStopRing else onRing,
                     )
                 }
-                if (pingEnabled.xor(findEnabled)) Spacer(Modifier.weight(1f))
             }
             if (!clipboardEnabled && !filesEnabled && !findEnabled && !pingEnabled) {
                 Text(stringResource(R.string.actions_off), style = MaterialTheme.typography.bodySmall)
@@ -1020,16 +1043,31 @@ private fun ConnectedDeviceCard(
 }
 
 @Composable
-private fun QuickAction(title: String, subtitle: String, modifier: Modifier, action: () -> Unit) {
-    Surface(
-        onClick = action,
-        modifier = modifier.semantics { contentDescription = "$title, $subtitle" },
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = .86f),
-    ) {
-        Column(Modifier.padding(vertical = 13.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun QuickAction(
+    @androidx.annotation.DrawableRes icon: Int,
+    title: String,
+    description: String,
+    modifier: Modifier,
+    action: () -> Unit,
+) {
+    ActionHint(description, modifier) {
+        Surface(
+            onClick = action,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 8.dp)
+                    .clearAndSetSemantics { contentDescription = description },
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary)
+                Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -1077,8 +1115,8 @@ private fun TransferCard(transfer: FileTransferState, cancel: () -> Unit, retry:
                     )
                 }
                 when {
-                    transfer.active -> TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
-                    transfer.retryable -> TextButton(onClick = retry) { Text(stringResource(R.string.retry)) }
+                    transfer.active -> ActionIcon(Icons.Rounded.Close, stringResource(R.string.cancel_file), cancel)
+                    transfer.retryable -> ActionIcon(Icons.Rounded.Refresh, stringResource(R.string.retry), retry)
                 }
             }
             val percent = transfer.progressPercent
@@ -1112,7 +1150,8 @@ private fun ServiceCard(enabled: Boolean, title: String, detail: String, action:
                 Text(title, fontWeight = FontWeight.Medium)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = onClick) { Text(action) }
+            if (enabled) ActionIcon(Icons.Rounded.Settings, "$action · $title", onClick)
+            else TextButton(onClick = onClick) { Text(action) }
         }
     }
 }

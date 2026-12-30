@@ -65,11 +65,11 @@
     <string name="battery_mac">Заряд Mac %1$d%%</string>
     <string name="charging">Заряжается</string>
     <string name="clipboard">Буфер обмена</string>
-    <string name="copy">Копировать</string>
+    <string name="send_file_to_mac">Отправить файл на Mac</string>
     <string name="file">Файл</string>
     <string name="ping">Пинг</string>
     <string name="stop">Стоп</string>
-    <string name="ring">Позвонить</string>
+    <string name="ring">Найти</string>
     <string name="phone">Телефон</string>
     <string name="connecting">Подключение…</string>
     <string name="looking">Поиск Mac</string>

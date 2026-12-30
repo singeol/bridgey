@@ -65,7 +65,7 @@
     <string name="battery_mac">Bateria do Mac %1$d%%</string>
     <string name="charging">Carregando</string>
     <string name="clipboard">Área de transferência</string>
-    <string name="copy">Copiar</string>
+    <string name="send_file_to_mac">Enviar arquivo para o Mac</string>
     <string name="file">Arquivo</string>
     <string name="ping">Ping</string>
     <string name="stop">Parar</string>
