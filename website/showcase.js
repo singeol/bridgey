@@ -6,6 +6,9 @@
   const viewer = byId("viewer");
   let selected = 0;
   let theme = "dark";
+  const previews = document.querySelectorAll("[data-preview]");
+  const panels = document.querySelectorAll("[data-panel]");
+  let preview = "01-music";
 
   function setTheme(mode) {
     theme = mode;
@@ -19,8 +22,18 @@
       link.href = path(link.dataset.shot);
       link.querySelector("img").src = link.href;
     }
-    byId("handset").src = path("01-music");
+    byId("handset").src = path(preview);
   }
+
+  for (const button of previews) {
+    button.addEventListener("click", () => {
+      preview = button.dataset.preview;
+      for (const tab of previews) tab.setAttribute("aria-pressed", String(tab === button));
+      for (const panel of panels) panel.hidden = panel.dataset.panel !== preview;
+      byId("handset").src = links.find(link => link.dataset.shot === preview).href;
+    });
+  }
+  document.querySelector(".modes").hidden = false;
 
   function show(index) {
     selected = (index + links.length) % links.length;

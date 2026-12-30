@@ -58,6 +58,45 @@ class WebsiteTest(unittest.TestCase):
                         self.assertIn(url.fragment, pages[target].ids)
         ElementTree.parse(ROOT / "assets/bay.svg")
 
+    def test_repository_and_site_cross_links(self):
+        repo = ROOT.parent
+        for path in [repo / "README.md", repo / "CONTRIBUTING.md", *sorted((repo / "docs").glob("*.md"))]:
+            source = path.read_text(encoding="utf-8")
+            links = re.findall(r'\]\(([^ )]+)\)|<img [^>]*src="([^"]+)"', source)
+            for markdown, image in links:
+                url = urlsplit(markdown or image)
+                with self.subTest(path=path, link=url.geturl()):
+                    if url.netloc == "bridgey.ai":
+                        target = ROOT / url.path.lstrip("/")
+                        if target.is_dir():
+                            target /= "index.html"
+                        self.assertTrue(target.is_file(), target)
+                        if url.fragment:
+                            self.assertIn(url.fragment, Page(target).ids)
+                    elif not url.scheme and not url.netloc and url.path:
+                        self.assertTrue((path.parent / url.path).exists(), url.path)
+        for path in ROOT.rglob("*.html"):
+            for link in Page(path).links:
+                for kind in ("blob", "tree"):
+                    prefix = f"https://github.com/singeol/bridgey/{kind}/main/"
+                    if link.startswith(prefix):
+                        self.assertTrue((repo / urlsplit(link).path.split("/main/", 1)[1]).exists(), link)
+
+    def test_hero_and_social_preview(self):
+        home = Page(ROOT / "index.html")
+        previews = re.findall(r'data-preview="(.*?)"', home.source)
+        panels = re.findall(r'data-panel="(.*?)"', home.source)
+        self.assertEqual(previews, panels)
+        self.assertEqual(len(set(previews)), 3)
+        self.assertTrue(set(previews) <= set(re.findall(r'data-shot="(.*?)"', home.source)))
+        image = ROOT / "assets/bridgey-preview.png"
+        self.assertIn("website/assets/bridgey-preview.png", (ROOT.parent / "README.md").read_text())
+        self.assertLess(image.stat().st_size, 1_000_000)
+        self.assertEqual(image.read_bytes()[16:24], bytes.fromhex("0000050000000280"))
+        for path in ROOT.rglob("index.html"):
+            if path.parent.name != "pair":
+                self.assertIn('property="og:image" content="https://bridgey.ai/assets/bridgey-preview.png"', Page(path).source)
+
     def test_screenshot_pairs(self):
         home = Page(ROOT / "index.html")
         names = re.findall(r'data-shot="([a-z0-9-]+)"', home.source)

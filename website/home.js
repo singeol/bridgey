@@ -5,6 +5,31 @@
   const labels = Array.from(document.querySelectorAll("[data-i18n]"), el => [el, el.textContent]);
   const controls = Array.from(document.querySelectorAll("[data-i18n-label]"), el => [el, el.getAttribute("aria-label")]);
   const selector = byId("lang");
+  const languageLinks = document.querySelectorAll('a[href^="privacy/"], a[href^="testing/"]');
+  const menu = document.querySelector(".nav-toggle");
+  const sections = byId("sections");
+  function expandMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    sections.classList.toggle("open", open);
+  }
+  menu.hidden = false;
+  menu.addEventListener("click", () => {
+    const open = !sections.classList.contains("open");
+    expandMenu(open);
+    if (open) sections.querySelector("a").focus({preventScroll:true});
+  });
+  document.addEventListener("click", event => {
+    if (!menu.contains(event.target)) expandMenu(false);
+  });
+  document.addEventListener("focusin", event => {
+    if (!menu.contains(event.target) && !sections.contains(event.target)) expandMenu(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && sections.classList.contains("open")) {
+      expandMenu(false);
+      menu.focus();
+    }
+  });
   const locales = typeof bridgeyLocales === "undefined" ? {} : bridgeyLocales;
   const requested = new URLSearchParams(location.search).get("lang");
   const preferences = requested ? [requested] : (navigator.languages || [navigator.language]);
@@ -127,7 +152,7 @@
     document.querySelector(".scenarios").setAttribute("aria-label", t("Examples"));
     for (const [el, en] of labels) el.textContent = t(en);
     for (const [el, en] of controls) el.setAttribute("aria-label", t(en));
-    for (const link of document.querySelectorAll('a[href^="privacy/"], a[href^="testing/"]')) {
+    for (const link of languageLinks) {
       link.hash = language;
     }
     document.dispatchEvent(new Event("bridgey:language"));

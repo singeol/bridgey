@@ -65,8 +65,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "Скачивание идёт со страницы релиза проекта. APK подписан. Сборка Mac пока без нотарификации Apple. Если система блокирует установку, оставьте защиту включённой и сообщите нам версию ОС и текст предупреждения.",
     "Roadmap": "Разработка",
     "What’s next": "Что дальше",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "В 0.6 появились плеер и быстрые действия. Дальше готовим публикацию в магазинах. В планах — тачпад, управление презентациями и передача папок.",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "Раздача интернета с Android на Mac по USB пока экспериментальная. В загрузки выше она не входит.",
     "Explore the roadmap and experiments ↗": "Планы разработки и эксперименты ↗",
     "Documentation": "Документация",
     "Support ↗": "Поддержка ↗",
@@ -120,7 +118,13 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "Следите за передачей видео с телефона на Mac.",
     "Help test Bridgey": "Протестировать Bridgey",
     "Request a Google Play test invitation →": "Запросить приглашение в тест Google Play →",
-    "Daybreak": "Рассвет"
+    "Daybreak": "Рассвет",
+    "Star on GitHub": "Поставить звезду",
+    "Open link": "Открыть ссылку",
+    "In testing": "Тестируем",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "Проверяем подключение по QR-коду, Bluetooth и через собственный сервер Relay. В стабильной версии устройствам нужна общая локальная сеть.",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "Дальше — управление курсором, ввод текста и переключение слайдов с телефона. Затем займёмся показом экрана и передачей папок.",
+    "Menu": "Меню"
   },
   "es": {
     "Skip to demo": "Ir a la demo",
@@ -187,8 +191,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "Los archivos proceden de las versiones del proyecto. El APK de Android está firmado. Apple aún no ha notarizado la versión para Mac. Si se bloquea la instalación, mantén la protección activada y dinos qué versión del sistema usas y qué aviso aparece.",
     "Roadmap": "Hoja de ruta",
     "What’s next": "Próximos pasos",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "La versión 0.6 añade controles de reproducción y acciones rápidas. Ahora preparamos la distribución en tiendas. Tenemos previsto añadir un panel táctil, un mando para presentaciones y el envío de carpetas.",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "Compartir internet de Android con el Mac por USB es experimental y no se incluye en estas descargas.",
     "Explore the roadmap and experiments ↗": "Ver planes y experimentos ↗",
     "Documentation": "Documentación",
     "Support ↗": "Ayuda ↗",
@@ -242,7 +244,13 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "Sigue el envío de un vídeo del teléfono al Mac.",
     "Help test Bridgey": "Prueba Bridgey",
     "Request a Google Play test invitation →": "Solicita una invitación a la prueba en Google Play →",
-    "Daybreak": "Amanecer"
+    "Daybreak": "Amanecer",
+    "Star on GitHub": "Dar una estrella en GitHub",
+    "Open link": "Abrir enlace",
+    "In testing": "En pruebas",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "Probamos el enlace por QR, Bluetooth y un servidor de retransmisión que puedes alojar tú mismo. La versión estable sigue usando la red Wi-Fi local.",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "Después podrás controlar el teclado, el ratón y las presentaciones. Más adelante llegarán la pantalla compartida y el envío de carpetas.",
+    "Menu": "Menú"
   },
   "de": {
     "Skip to demo": "Zur Demo",
@@ -309,8 +317,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "Die Downloads stammen aus den Projektveröffentlichungen. Die Android-APK ist signiert. Apple hat die Mac-Version noch nicht notarisiert. Wenn die Installation blockiert wird, lass den Schutz aktiv und melde uns die Betriebssystemversion und den Warnhinweis.",
     "Roadmap": "Entwicklung",
     "What’s next": "Als Nächstes",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "Version 0.6 bringt Mediensteuerung und Schnellaktionen. Jetzt bereiten wir die Veröffentlichung in den Stores vor. Geplant sind ein Trackpad, die Präsentationssteuerung und der Versand ganzer Ordner.",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "Die Internetfreigabe von Android für den Mac per USB ist experimentell und in diesen Downloads noch nicht enthalten.",
     "Explore the roadmap and experiments ↗": "Pläne und Experimente ansehen ↗",
     "Documentation": "Dokumentation",
     "Support ↗": "Hilfe ↗",
@@ -364,7 +370,13 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "Verfolge die Übertragung eines Videos vom Smartphone auf den Mac.",
     "Help test Bridgey": "Bridgey testen",
     "Request a Google Play test invitation →": "Einladung zum Test bei Google Play anfragen →",
-    "Daybreak": "Morgenlicht"
+    "Daybreak": "Morgenlicht",
+    "Star on GitHub": "Stern auf GitHub",
+    "Open link": "Link öffnen",
+    "In testing": "Im Test",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "Wir testen die Kopplung per QR-Code, Bluetooth und einen eigenen Relay-Server. Die stabile Version nutzt weiterhin das lokale WLAN.",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "Danach folgen die Fernsteuerung von Maus, Tastatur und Präsentationen, später die Bildschirmfreigabe und das Übertragen von Ordnern.",
+    "Menu": "Menü"
   },
   "fr": {
     "Skip to demo": "Aller à la démo",
@@ -431,8 +443,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "Les fichiers proviennent des versions publiées du projet. L’APK Android est signé. Apple n’a pas encore notarisé la version Mac. Si l’installation est bloquée, gardez la protection activée et indiquez-nous la version du système et l’avertissement reçu.",
     "Roadmap": "Feuille de route",
     "What’s next": "La suite",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "La version 0.6 ajoute les commandes de lecture et les actions rapides. Nous préparons la publication sur les boutiques. Un pavé tactile, la commande de présentations et le transfert de dossiers sont prévus.",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "Le partage de connexion d’Android vers le Mac en USB est expérimental et ne figure pas dans ces téléchargements.",
     "Explore the roadmap and experiments ↗": "Voir les projets et les essais ↗",
     "Documentation": "Documentation",
     "Support ↗": "Assistance ↗",
@@ -486,7 +496,13 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "Suivez l’envoi d’une vidéo du téléphone vers votre Mac.",
     "Help test Bridgey": "Tester Bridgey",
     "Request a Google Play test invitation →": "Demander une invitation au test sur Google Play →",
-    "Daybreak": "Aurore"
+    "Daybreak": "Aurore",
+    "Star on GitHub": "Étoile sur GitHub",
+    "Open link": "Ouvrir le lien",
+    "In testing": "En test",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "Nous testons le jumelage par QR code, le Bluetooth et un relais à héberger chez vous. La version stable utilise toujours le réseau Wi-Fi local.",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "Viendront ensuite le contrôle à distance du clavier, de la souris et des présentations, puis le partage d’écran et le transfert de dossiers.",
+    "Menu": "Menu"
   },
   "pt-BR": {
     "Skip to demo": "Ir para a demo",
@@ -553,8 +569,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "Os arquivos vêm das versões publicadas do projeto. O APK do Android é assinado. A Apple ainda não autenticou a versão para Mac. Se a instalação for bloqueada, mantenha a proteção ativa e nos envie a versão do sistema e o aviso.",
     "Roadmap": "Planejamento",
     "What’s next": "Próximos passos",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "A versão 0.6 traz controles de mídia e ações rápidas. Estamos preparando a publicação nas lojas. Planejamos adicionar um trackpad, controles de apresentação e envio de pastas.",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "O compartilhamento de internet do Android com o Mac por USB é experimental e ainda não está incluído nestes downloads.",
     "Explore the roadmap and experiments ↗": "Ver planos e experimentos ↗",
     "Documentation": "Documentação",
     "Support ↗": "Suporte ↗",
@@ -608,7 +622,13 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "Acompanhe o envio de um vídeo do celular para o Mac.",
     "Help test Bridgey": "Teste o Bridgey",
     "Request a Google Play test invitation →": "Pedir convite para o teste no Google Play →",
-    "Daybreak": "Amanhecer"
+    "Daybreak": "Amanhecer",
+    "Star on GitHub": "Dar estrela no GitHub",
+    "Open link": "Abrir link",
+    "In testing": "Em teste",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "Estamos testando o pareamento por código QR, o Bluetooth e um servidor de retransmissão que você pode hospedar. A versão estável ainda usa a rede Wi-Fi local.",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "Depois vêm o controle remoto do teclado, do mouse e de apresentações. Em seguida, o compartilhamento de tela e o envio de pastas.",
+    "Menu": "Menu"
   },
   "hi": {
     "Skip to demo": "डेमो पर जाएँ",
@@ -675,8 +695,6 @@ const bridgeyLocales = {
     "Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.": "फ़ाइलें प्रोजेक्ट की रिलीज़ से आती हैं। Android APK पर डिजिटल हस्ताक्षर हैं। Apple ने अभी Mac वर्शन को नोटराइज़ नहीं किया है। इंस्टॉल न हो तो सुरक्षा चालू रखें और हमें सिस्टम का वर्शन और चेतावनी बताएँ।",
     "Roadmap": "योजनाएँ",
     "What’s next": "आगे क्या होगा",
-    "Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.": "वर्शन 0.6 में मीडिया नियंत्रण और झटपट कार्रवाइयाँ हैं। अब हम ऐप स्टोर में प्रकाशन की तैयारी कर रहे हैं। आगे ट्रैकपैड, प्रेज़ेंटेशन नियंत्रण और फ़ोल्डर भेजने की सुविधा की योजना है।",
-    "Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.": "USB से Android का इंटरनेट Mac पर साझा करने की सुविधा अभी प्रयोग में है। यह इन डाउनलोड में शामिल नहीं है।",
     "Explore the roadmap and experiments ↗": "योजनाएँ और प्रयोग देखें ↗",
     "Documentation": "दस्तावेज़",
     "Support ↗": "सहायता ↗",
@@ -730,6 +748,12 @@ const bridgeyLocales = {
     "Track a video transfer from your phone to your Mac.": "फ़ोन से Mac पर वीडियो भेजने की प्रगति देखें।",
     "Help test Bridgey": "Bridgey को आज़माएँ",
     "Request a Google Play test invitation →": "Google Play पर टेस्ट के लिए न्योता माँगें →",
-    "Daybreak": "सवेरा"
+    "Daybreak": "सवेरा",
+    "Star on GitHub": "GitHub पर स्टार दें",
+    "Open link": "लिंक खोलें",
+    "In testing": "परीक्षण जारी है",
+    "We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.": "हम QR कोड से पेयरिंग, Bluetooth और अपने सर्वर पर रिले चलाने की सुविधा जाँच रहे हैं। स्थिर संस्करण अभी भी स्थानीय वाई-फ़ाई पर काम करता है।",
+    "Next up are remote input and presentations, followed by screen sharing and folder transfers.": "इसके बाद फ़ोन से माउस, कीबोर्ड और स्लाइड चलाने की सुविधा आएगी। फिर स्क्रीन शेयर करने और फ़ोल्डर भेजने पर काम होगा।",
+    "Menu": "मेन्यू"
   }
 };

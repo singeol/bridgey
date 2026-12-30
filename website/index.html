@@ -10,18 +10,20 @@
   <link rel="canonical" href="https://bridgey.ai/">
   <link rel="icon" href="assets/bridgey-icon.png">
   <link rel="stylesheet" href="home.css?v=3">
-  <link rel="stylesheet" href="showcase.css?v=38">
+  <link rel="stylesheet" href="showcase.css?v=49">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bridgey">
   <meta property="og:title" content="Bridgey — Android and Mac, connected privately">
-  <meta property="og:description" content="Open-source local-first clipboard, file, notification, battery, Find Device, and call integration for Android and macOS.">
+  <meta property="og:description" content="Send files, reply to notifications and control Mac music from Android over your own Wi-Fi. Free and open source.">
   <meta property="og:url" content="https://bridgey.ai/">
-  <meta property="og:image" content="https://bridgey.ai/assets/bridgey-icon.png">
-  <meta property="og:image:alt" content="Bridgey app icon">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://bridgey.ai/assets/bridgey-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bridgey music controls on an Android phone beside a Mac">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Bridgey — Android and Mac, connected privately">
-  <meta name="twitter:description" content="An open-source, local-first bridge between Android and macOS.">
-  <meta name="twitter:image" content="https://bridgey.ai/assets/bridgey-icon.png">
+  <meta name="twitter:description" content="Share files, clipboard, notifications and music controls over your own Wi-Fi. Free and open source.">
+  <meta name="twitter:image" content="https://bridgey.ai/assets/bridgey-preview.png">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -31,7 +33,7 @@
         "@id": "https://bridgey.ai/#application",
         "name": "Bridgey",
         "url": "https://bridgey.ai/",
-        "description": "An open-source, local-first bridge between Android and macOS.",
+        "description": "Share files, clipboard, notifications and music controls over your own Wi-Fi. Free and open source.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Android 8.0 or later; macOS 13 or later",
         "downloadUrl": "https://github.com/singeol/bridgey/releases/latest",
@@ -58,13 +60,13 @@
   <a class="skip" href="#try" data-i18n>Skip to demo</a>
   <header class="wrap top">
     <a class="brand" href="#top" id="top"><img src="assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
-    <nav aria-label="Bridgey">
+    <nav id="sections" aria-label="Bridgey">
       <a href="#screens" data-i18n>Screenshots</a>
       <a href="#try" data-i18n>Demo</a>
       <a href="#setup" data-i18n>Setup</a>
       <a href="docs/index.html" data-i18n>Docs</a>
-      <a href="https://github.com/singeol/bridgey">GitHub ↗</a>
     </nav>
+    <a class="star" href="https://github.com/singeol/bridgey"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><path d="m12 2 3.1 6.4 7 1-5.05 5 .98 7.1L12 18.1l-6.03 3.4.98-7.1-5.05-5 7-1z"/></svg><span data-i18n>Star on GitHub</span></a>
     <select id="lang" aria-label="Language">
       <option lang="en" value="en">English</option>
       <option lang="ru" value="ru">Русский</option>
@@ -74,6 +76,7 @@
       <option lang="pt-BR" value="pt-BR">Português (BR)</option>
       <option lang="hi" value="hi">हिन्दी</option>
     </select>
+    <button class="nav-toggle" type="button" aria-controls="sections" aria-label="Menu" data-i18n-label aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <a class="cta" href="#download" data-i18n>Download</a>
   </header>
   <main id="main">
@@ -87,22 +90,48 @@
           <a href="#try" data-i18n>Try the demo →</a>
         </div>
         <small data-i18n>Open source · No account or cloud required</small>
+        <a class="try-test" href="testing/index.html"><span data-i18n>Help test Bridgey</span> <span aria-hidden="true">→</span></a>
       </div>
-      <div class="devices" aria-hidden="true">
-        <div class="notebook">
-          <div class="desktop">
-            <div class="menu"><b>♫ &nbsp; Music</b><span>◉ &nbsp; 10:24</span></div>
-            <div class="now">
-              <div class="art"><i></i></div>
-              <div><b data-i18n>Daybreak</b><span>Bridgey Studio</span></div>
-              <div class="levels"><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="elapsed"></div><div class="times"><span>1:23</span><span>3:44</span></div>
-              <svg viewBox="0 0 144 24" fill="currentColor"><path d="M3 4h3v16H3zM20 4v16L6 12zM66 3h4v18h-4zM74 3h4v18h-4zM124 4v16l14-8zM138 4h3v16h-3z"/></svg>
+      <div class="preview">
+        <div class="devices" aria-hidden="true">
+          <svg class="orbit" viewBox="0 0 640 490" fill="none">
+            <g stroke="currentColor" stroke-width="1" transform="rotate(-23 320 245)">
+              <ellipse cx="320" cy="245" rx="317" ry="168"/>
+              <ellipse cx="320" cy="245" rx="334" ry="184" stroke-dasharray="2 7"/>
+              <circle cx="515" cy="96" r="5" fill="#a2c2ff" stroke="none"/>
+              <circle cx="250" cy="409" r="4" fill="#ffb5ab" stroke="none"/>
+            </g>
+          </svg>
+          <div class="notebook">
+            <div class="desktop">
+              <div class="menu"><b>Bridgey</b><span>◉ &nbsp; 10:24</span></div>
+              <div class="now" data-panel="01-music">
+                <div class="art"><i></i></div>
+                <div><b data-i18n>Daybreak</b><span>Bridgey Studio</span></div>
+                <div class="levels"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="elapsed"></div><div class="times"><span>1:24</span><span>3:44</span></div>
+                <svg viewBox="0 0 144 24" fill="currentColor"><path d="M3 4h3v16H3zM20 4v16L6 12zM66 3h4v18h-4zM74 3h4v18h-4zM124 4v16l14-8zM138 4h3v16h-3z"/></svg>
+              </div>
+              <div class="now transfer" data-panel="02-files" hidden>
+                <img src="assets/bay.svg" alt="">
+                <div><b>Coastline.mp4</b><span>102 MB / 150 MB</span></div>
+                <strong>68%</strong><div class="elapsed"></div>
+              </div>
+              <div class="now handoff" data-panel="03-links" hidden>
+                <img src="assets/bridgey-icon.png" alt="">
+                <div><b>Bridgey</b><span>https://bridgey.ai/docs/</span></div>
+                <span class="open-link" data-i18n>Open link</span>
+              </div>
             </div>
+            <div class="hinge"></div>
           </div>
-          <div class="hinge"></div>
+          <img id="handset" src="assets/screens/01-music-dark.png" width="1080" height="2340" alt="" fetchpriority="high">
         </div>
-        <img id="handset" src="assets/screens/01-music-dark.png" width="1080" height="2340" alt="" fetchpriority="high">
+        <div class="modes" role="group" aria-label="Examples" data-i18n-label hidden>
+          <button type="button" data-preview="01-music" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V6l12-3v12"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg><span data-i18n>Music</span></button>
+          <button type="button" data-preview="02-files" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V5a1 1 0 0 1 1-1h6l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 3h20"/></svg><span data-i18n>Files</span></button>
+          <button type="button" data-preview="03-links" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 7 3-3a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l3-3M8 16l8-8"/></svg><span data-i18n>Web links</span></button>
+        </div>
       </div>
     </section>
     <section class="wrap showcase" id="screens" aria-labelledby="galleryTitle">
@@ -245,22 +274,25 @@
         <details><summary data-i18n>Why does the download come from GitHub?</summary><p data-i18n>Downloads come from our project releases. The Android APK is signed. The Mac build has not been notarized by Apple. If installation is blocked, keep protection enabled and report your OS version and the warning.</p></details>
       </div>
     </section>
-    <section class="wrap band" id="roadmap">
+    <section class="wrap band roadmap" id="roadmap">
       <div class="title"><span data-i18n>Roadmap</span><h2 data-i18n>What’s next</h2></div>
-      <p data-i18n>Version 0.6 adds playback controls and quick actions. Store distribution comes next. A trackpad, presentation controls and folder transfers are on the roadmap.</p>
-      <p data-i18n>Sharing Android internet with Mac over USB is an experiment. The downloads above do not include it.</p>
-      <a class="more test-link" href="testing/index.html" data-i18n>Request a Google Play test invitation →</a>
-      <a class="more" href="https://github.com/singeol/bridgey#roadmap" data-i18n>Explore the roadmap and experiments ↗</a>
+      <div>
+        <strong class="status">0.7 · <span data-i18n>In testing</span></strong>
+        <p data-i18n>We’re testing QR pairing, Bluetooth and a relay you can host yourself. The stable version still uses local Wi-Fi.</p>
+        <p data-i18n>Next up are remote input and presentations, followed by screen sharing and folder transfers.</p>
+        <a class="more test-link" href="testing/index.html" data-i18n>Request a Google Play test invitation →</a>
+        <a class="more" href="https://github.com/singeol/bridgey/blob/main/docs/roadmap.md" data-i18n>Explore the roadmap and experiments ↗</a>
+      </div>
     </section>
   </main>
   <footer class="wrap"><a class="brand" href="#top"><img src="assets/bridgey-icon.png" alt="" width="30" height="30">Bridgey</a>
     <a href="testing/index.html" data-i18n>Help test Bridgey</a>
     <a href="docs/index.html" data-i18n>Documentation</a><a href="privacy/index.html" data-i18n>Privacy</a>
-    <a href="https://github.com/singeol/bridgey/issues" data-i18n>Support ↗</a><a href="https://github.com/singeol/bridgey">GitHub · MIT</a>
+    <a href="https://github.com/singeol/bridgey/issues" data-i18n>Support ↗</a><a class="star" href="https://github.com/singeol/bridgey"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><path d="m12 2 3.1 6.4 7 1-5.05 5 .98 7.1L12 18.1l-6.03 3.4.98-7.1-5.05-5 7-1z"/></svg><span data-i18n>Star on GitHub</span></a>
     <span data-i18n>Built with Codex</span>
   </footer>
-  <script src="locales.js?v=38" defer></script>
-  <script src="home.js?v=38" defer></script>
-  <script src="showcase.js?v=38" defer></script>
+  <script src="locales.js?v=49" defer></script>
+  <script src="home.js?v=49" defer></script>
+  <script src="showcase.js?v=49" defer></script>
 </body>
 </html>
