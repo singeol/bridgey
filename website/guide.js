@@ -12,7 +12,8 @@
     for (const section of sections) section.hidden = section !== active;
     selector.value = code;
     selector.setAttribute("aria-label", active.dataset.language);
-    selector.hidden = false;
+    selector.title = active.dataset.language + " · " + selector.selectedOptions[0].textContent;
+    selector.closest(".language").hidden = false;
     document.documentElement.lang = code;
     document.title = active.querySelector("h1").textContent;
     home.href = "../index.html?lang=" + code;

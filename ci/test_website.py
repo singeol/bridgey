@@ -82,6 +82,17 @@ class WebsiteTest(unittest.TestCase):
                     if link.startswith(prefix):
                         self.assertTrue((repo / urlsplit(link).path.split("/main/", 1)[1]).exists(), link)
 
+    def test_flag_picker_covers_all_translated_pages(self):
+        flags = ElementTree.parse(ROOT / "assets/flags.svg")
+        codes = [group.get("id") for group in flags.findall("./{*}g")]
+        css = (ROOT / "home.css").read_text(encoding="utf-8")
+        for index, code in enumerate(codes):
+            self.assertIn(f'html[lang="{code}"] .language {{--flag-y:{-16 * index}px}}', css)
+        for name in ("index.html", "privacy/index.html", "testing/index.html"):
+            page = Page(ROOT / name)
+            self.assertIn('class="language"', page.source)
+            self.assertEqual(page.options, set(codes))
+
     def test_hero_and_social_preview(self):
         home = Page(ROOT / "index.html")
         previews = re.findall(r'data-preview="(.*?)"', home.source)

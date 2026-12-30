@@ -12,7 +12,9 @@
     menu.setAttribute("aria-expanded", String(open));
     sections.classList.toggle("open", open);
   }
+  // CSS switches links and menu together, even during live resizing.
   menu.hidden = false;
+  matchMedia("(max-width: 990px)").addEventListener("change", () => expandMenu(false));
   menu.addEventListener("click", () => {
     const open = !sections.classList.contains("open");
     expandMenu(open);
@@ -149,6 +151,7 @@
     selector.value = language;
     document.title = t("Bridgey — Connect Android and Mac over Wi-Fi");
     selector.setAttribute("aria-label", t("Language"));
+    selector.title = t("Language") + " · " + selector.selectedOptions[0].textContent;
     document.querySelector(".scenarios").setAttribute("aria-label", t("Examples"));
     for (const [el, en] of labels) el.textContent = t(en);
     for (const [el, en] of controls) el.setAttribute("aria-label", t(en));

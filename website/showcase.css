@@ -10,6 +10,7 @@ body {background:radial-gradient(ellipse 52% 540px at 74% 310px,#36245877,transp
 .star:hover svg {fill:#ffce71}
 .top {gap:18px}
 .top nav {gap:22px}
+.nav-toggle {display:none}
 .try-test {display:table;color:var(--aqua);font-size:15px;margin-top:12px;font-weight:550;padding:4px 0}
 .try-test span+span {margin-left:.24em}
 .try-test:hover {text-decoration:underline;text-underline-offset:4px}
@@ -102,7 +103,6 @@ html:has(dialog[open]) {overflow:hidden}
   .actions .cta {padding:0 16px}
 }
 @media(max-width:820px) {
-  nav a[href="#setup"] {display:none}
   .hero {grid-template-columns:1fr;text-align:center;padding:36px 0 54px;gap:36px}
   .pitch h1 {font-size:clamp(34px,10.15vw,62px);margin:16px auto}
   .pitch p {margin:auto;max-width:27em;text-wrap:balance;font-size:16px}
@@ -125,8 +125,6 @@ html:has(dialog[open]) {overflow:hidden}
   .pitch h1 {font-size:10vw}
 }
 
-#lang {appearance:auto;max-width:139px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:#1d1d2b;color:var(--ink);font-family:inherit;font-weight:500;min-height:40px}
-#lang:focus-visible {outline:3px solid #ffbc83}
 :lang(hi) :is(h1,h2,h3,.brand,.lead,.version,.cta) {letter-spacing:normal;line-height:1.35}
 :lang(hi) .pitch h1 em {background:none;-webkit-text-fill-color:currentColor}
 :lang(hi) .pitch h1 {font-size:clamp(34px,4.7vw,57px)}
@@ -134,7 +132,6 @@ html:has(dialog[open]) {overflow:hidden}
 .pitch h1,.intro h2,.strip h3,.title h2 {overflow-wrap:anywhere}
 :lang(fr) .actions {column-gap:15px}
 @media (max-width:1130px) {
-  nav a[href="#setup"] {display:none}
   .top {gap:12px}
   .top nav {gap:14px}
 }
@@ -146,7 +143,6 @@ html:has(dialog[open]) {overflow:hidden}
   .top nav.open {position:absolute;display:grid;gap:0;right:0;top:calc(100% - 6px);z-index:5;min-width:200px;background:#1a1928;box-shadow:0 15px 25px #07061088;border:1px solid var(--line);border-radius:16px;padding:7px}
   .top nav.open a {display:block;color:var(--ink);padding:11px 15px}
   .top .star {margin-left:auto}
-  .top #lang {margin-left:0}
 }
 @media (max-width:820px) {
   :lang(hi) .pitch h1 {font-size:clamp(30px,8.7vw,52px)}
@@ -158,15 +154,10 @@ html:has(dialog[open]) {overflow:hidden}
   .modes button {font-size:13px;padding:4px 9px;gap:5px}
   .modes {flex-wrap:wrap}
   .modes svg {width:15px}
-  #lang {max-width:115px;padding:0 4px;font-size:13px}
   .top .cta {padding:0 11px}
   .scenarios button {font-size:12px;padding:0 7px;min-height:38px}
   .intro .lead {min-height:0}
   .message {max-height:none;overflow-wrap:anywhere}
-}
-@media(max-width:410px) {
-  .top .cta {display:none}
-  #lang {max-width:145px}
 }
 
 .test-link {display:table;margin-bottom:0}
@@ -180,11 +171,9 @@ html:has(dialog[open]) {overflow:hidden}
   .top .star {width:40px;padding:0}
   .top .star span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .orbit {width:108%;left:-4%}
-  #lang {max-width:32vw}
   .top {gap:6px}
 }
 @media (max-width:380px) {
-  #lang {max-width:27vw}
   .modes button {font-size:12px;padding:5px 8px}
   .modes svg {display:none}
 }

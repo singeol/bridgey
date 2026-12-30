@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="168" viewBox="0 0 36 168">
+  <defs>
+    <clipPath id="frame"><path d="M0 0h36v24H0z"/></clipPath>
+    <path id="spoke" d="M18 9v6M15 12h6"/>
+  </defs>
+  <g id="en" clip-path="url(#frame)">
+    <path fill="#123572" d="M0 0h36v24H0z"/>
+    <path stroke="white" stroke-width="5" d="M0 0l36 24M36 0L0 24"/>
+    <path stroke="#cf142b" stroke-width="2" d="M0 0l36 24M36 0L0 24"/>
+    <path stroke="white" stroke-width="8" d="M0 12h36M18 0v24"/>
+    <path stroke="#cf142b" stroke-width="4.8" d="M0 12h36M18 0v24"/>
+  </g>
+  <g id="ru" transform="translate(0 24)">
+    <path fill="white" d="M0 0h36v8H0z"/><path fill="#0039a6" d="M0 8h36v8H0z"/><path fill="#d52b1e" d="M0 16h36v8H0z"/>
+  </g>
+  <g id="es" transform="translate(0 48)">
+    <path fill="#aa151b" d="M0 0h36v24H0z"/><path fill="#f1bf00" d="M0 6h36v12H0z"/>
+    <path fill="#aa151b" d="M8 10h5v4q-2.5 3-5 0zM8 8h5v1H8zM6 10h1v5H6zm8 0h1v5h-1z"/>
+    <path fill="white" d="M10.5 10H13v2.5h-2.5zM8 12.5h2.5V15H9z"/>
+  </g>
+  <g id="de" transform="translate(0 72)">
+    <path d="M0 0h36v8H0z"/><path fill="#d00" d="M0 8h36v8H0z"/><path fill="#ffce00" d="M0 16h36v8H0z"/>
+  </g>
+  <g id="fr" transform="translate(0 96)">
+    <path fill="#002395" d="M0 0h12v24H0z"/><path fill="white" d="M12 0h12v24H12z"/><path fill="#ed2939" d="M24 0h12v24H24z"/>
+  </g>
+  <g id="pt-BR" transform="translate(0 120)">
+    <path fill="#009b3a" d="M0 0h36v24H0z"/><path fill="#ffdf00" d="M3 12l15-10 15 10-15 10z"/>
+    <circle fill="#002776" cx="18" cy="12" r="6"/><path fill="none" stroke="white" stroke-width="1.2" d="M12.4 10Q19 9 23 15"/>
+  </g>
+  <g id="hi" transform="translate(0 144)">
+    <path fill="#ff9933" d="M0 0h36v8H0z"/><path fill="white" d="M0 8h36v8H0z"/><path fill="#138808" d="M0 16h36v8H0z"/>
+    <g stroke="#000080" stroke-width=".55" fill="none">
+      <circle cx="18" cy="12" r="3.1"/><use href="#spoke"/><use href="#spoke" transform="rotate(45 18 12)"/>
+    </g>
+  </g>
+</svg>
