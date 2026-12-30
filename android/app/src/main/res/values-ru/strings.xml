@@ -185,4 +185,11 @@
     <string name="qr_link_explain">Подключайся, только если ты отсканировал код на своём Mac.</string>
     <string name="qr_busy">Bridgey уже подключён или подключается. Заверши текущее соединение и отсканируй код ещё раз.</string>
     <string name="wait_match">Сверь этот код на Mac и подтверди подключение там.</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Проверяем…</string>
+    <string name="update_available">Доступна новая версия.</string>
+    <string name="update_current">Новых версий нет.</string>
+    <string name="update_failed">Не удалось проверить обновления. Попробуйте ещё раз.</string>
+    <string name="update_github_hint">По запросу проверяем стабильные версии на GitHub. GitHub увидит ваш IP-адрес.</string>
+    <string name="update_play_hint">Проверка в Google Play запускается вручную. Google получает метаданные устройства.</string>
 </resources>

@@ -19,11 +19,15 @@ class ConnectionOptionsTest {
     private fun invitation(host: String) = "bridgey1:$host:$token:$key"
 
     @Test fun nearbyTapOnlyMatchesSelectedNewMacAndItsVerifiedKey() {
-        val fp = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
-        assertEquals(fp, NearbySelection.fingerprintOf("test-signing-key"))
+        val old = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
+        assertEquals(old, NearbySelection.fingerprintOf("test-signing-key"))
+        val alias = "9ac20760-4017-4e16-a953-11682437ed49"
+        val fp = NearbySelection.hint(alias, id, "test-signing-key")
+        assertNotEquals(old, fp)
+        assertNotEquals(fp, NearbySelection.hint(id, id, "test-signing-key"))
         fun peer(platform: String, fingerprint: String?) = DiscoveryTxtRecord.parse("demo",
             buildMap {
-                put("id", id.toByteArray())
+                put("id", alias.toByteArray())
                 put("platform", platform.toByteArray())
                 fingerprint?.let { put("pairfp", it.toByteArray()) }
             },
@@ -33,7 +37,7 @@ class ConnectionOptionsTest {
         assertTrue(selected.matches(id, "test-signing-key"))
         assertFalse(selected.matches(id, "different-key"))
         assertFalse(selected.matches("550e8400-e29b-41d4-a716-446655440001", "test-signing-key"))
-        assertNull(NearbySelection.fromTap(mac, setOf(id)))
+        assertNull(NearbySelection.fromTap(mac.copy(deviceIdHint = id), setOf(id)))
         assertNull(NearbySelection.fromTap(mac.copy(port = 80), emptySet()))
         assertNull(NearbySelection.fromTap(mac.copy(deviceIdHint = null), emptySet()))
         assertNull(NearbySelection.fromTap(peer("android", fp), emptySet()))

@@ -16,7 +16,7 @@ struct BridgeyApp: App {
         _settings = StateObject(wrappedValue: settings)
         let identity = MacIdentity()
         let discovery = BonjourDiscovery(deviceName: settings.deviceName,
-                                         pairingFingerprint: NearbySelection.fingerprint(of: identity.publicKey))
+                                         publicKey: identity.publicKey)
         _discovery = StateObject(wrappedValue: discovery)
         let pairing = PairingCoordinator(deviceID: discovery.localDeviceID, deviceName: discovery.localDeviceName,
                                          settings: settings, identity: identity)
@@ -497,13 +497,13 @@ private struct SettingsView: View {
                     Button(L10n.text("ui.mac.save", fallback: "Save")) {
                         settings.setDeviceName(editedName)
                         pairing.updateDeviceName(settings.deviceName)
-                        discovery.updateDeviceName(settings.deviceName)
                     }
                     .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedName == settings.deviceName)
                 }
                 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
                 let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
                 LabeledContent(L10n.text("ui.mac.version", fallback: "Version"), value: version + (build.map { " (\($0))" } ?? ""))
+                UpdateCheck(installed: version)
                 let policySection = Bundle.main.preferredLocalizations.first ?? "en"
                 if let policyURL = URL(string: "https://bridgey.ai/privacy/#\(policySection)") {
                     Link(L10n.text("ui.privacy_policy", fallback: "Privacy policy"), destination: policyURL)

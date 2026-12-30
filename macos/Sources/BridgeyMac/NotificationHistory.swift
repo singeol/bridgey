@@ -50,7 +50,7 @@ final class NotificationHistoryStore {
             try data.write(to: fileURL, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         } catch {
-            NSLog("PLUGIN notification history persistence failed error=%@", String(describing: error))
+            NSLog("PLUGIN notification history persistence failed")
         }
     }
 

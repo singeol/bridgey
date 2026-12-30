@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.UserManager
 import android.provider.Settings
-import dev.bridgey.core.discovery.LocalDiscoveryIdentity
 import dev.bridgey.core.discovery.NsdDiscoveryService
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -51,11 +50,11 @@ class BridgeyApplication : Application() {
         settings = BridgeySettings(this, systemDeviceName)
         val deviceName = settings.state.value.deviceName
         pairing = PairingCoordinator(this, deviceId, deviceName, settings = settings)
-        discovery = NsdDiscoveryService(this, LocalDiscoveryIdentity(deviceId, deviceName, pairing.discoveryFingerprint))
+        discovery = NsdDiscoveryService(this, pairing::discoveryHint)
         applicationScope.launch {
             val lanReturn = LanReturnTracker()
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trustedIds, state ->
-                Triple(peers, trustedIds, state)
+                Triple(peers.mapNotNull(pairing::resolveNearby), trustedIds, state)
             }.collect { (peers, trustedIds, state) ->
                 val fresh = lanReturn.update(
                     peers, (state as? PairingState.Connected)?.deviceId, trustedIds,
@@ -79,7 +78,7 @@ class BridgeyApplication : Application() {
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state, pairing.fileTransferActive) {
                 peers, trustedIds, state, transferring ->
                 val relayPeer = (state as? PairingState.Connected)?.deviceId?.takeIf { pairing.usingRelay }
-                relayLanCandidate(peers, relayPeer, trustedIds, transferring)
+                relayLanCandidate(peers.mapNotNull(pairing::resolveNearby), relayPeer, trustedIds, transferring)
             }.watchRelayLan { candidate ->
                 if (isBridgeyEnabled) pairing.returnToLan(candidate, fromRelay = true)
             }
@@ -126,7 +125,6 @@ class BridgeyApplication : Application() {
         settings.setDeviceName(value)
         val name = settings.state.value.deviceName
         pairing.updateDeviceName(name)
-        discovery.updateDeviceName(name)
     }
 
     private fun publishBattery(intent: Intent) {

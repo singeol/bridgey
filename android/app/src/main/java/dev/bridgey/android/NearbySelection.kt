@@ -8,9 +8,12 @@ import java.util.Base64
 // record only constrains the selection. It cannot authenticate the peer.
 internal class NearbySelection private constructor(val id: String, private val fingerprint: String) {
     fun matches(deviceId: String, verifiedKey: String) =
-        deviceId == id && fingerprint == fingerprintOf(verifiedKey)
+        fingerprint == hint(id, deviceId, verifiedKey)
 
     companion object {
+        fun hint(alias: String, deviceId: String, publicKey: String) =
+            fingerprintOf("bridgey-nearby-v2\u0000$alias\u0000$deviceId\u0000$publicKey")
+
         fun fingerprintOf(publicKey: String): String = Base64.getEncoder().encodeToString(
             MessageDigest.getInstance("SHA-256").digest(publicKey.toByteArray(Charsets.UTF_8)),
         )

@@ -14,18 +14,19 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class NsdDiscoveryService(
     context: Context,
-    private var identity: LocalDiscoveryIdentity,
+    private val identity: LocalDiscoveryIdentity,
     private val servicePort: Int = DEFAULT_PORT,
 ) : DiscoveryService {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
     private val found = ConcurrentHashMap<String, DiscoveredPeer>()
     private val mutablePeers = MutableStateFlow<List<DiscoveredPeer>>(emptyList())
     override val peers: StateFlow<List<DiscoveredPeer>> = mutablePeers.asStateFlow()
-    private var running = false
+    @Volatile private var running = false
 
-    private val registrationListener = object : NsdManager.RegistrationListener {
+    private var published: NsdManager.RegistrationListener? = null
+    private fun listener() = object : NsdManager.RegistrationListener {
         override fun onServiceRegistered(info: NsdServiceInfo) {
-            Log.i(TAG, "DISCOVERY service published name=${info.serviceName}")
+            Log.i(TAG, "DISCOVERY service published")
         }
         override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
             Log.w(TAG, "DISCOVERY publish failed code=$errorCode")
@@ -47,7 +48,7 @@ class NsdDiscoveryService(
         }
         override fun onStartDiscoveryFailed(type: String, errorCode: Int) {
             Log.w(TAG, "DISCOVERY browse start failed code=$errorCode")
-            running = false
+            handler.post { stop() }
         }
         override fun onStopDiscoveryFailed(type: String, errorCode: Int) {
             Log.w(TAG, "DISCOVERY browse stop failed code=$errorCode")
@@ -59,50 +60,69 @@ class NsdDiscoveryService(
         override fun onServiceLost(info: NsdServiceInfo) {
             found.remove(info.serviceName)
             emitPeers()
-            Log.i(TAG, "DISCOVERY peer lost service=${info.serviceName}")
+            Log.i(TAG, "DISCOVERY peer lost")
         }
     }
 
-    private val registeredServiceName = "Bridgey-${identity.deviceId.take(8)}"
+    @Volatile private var registeredServiceName = ""
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val rotate = Runnable {
+        if (running) {
+            unpublish()
+            handler.postDelayed(republish, 500)
+        }
+    }
+    private val republish = Runnable { if (running) publish() }
 
     @Synchronized
     override fun start() {
         if (running) return
         running = true
+        publish()
+        nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
+    }
+
+    private fun unpublish() {
+        val old = published ?: return
+        published = null
+        runCatching { nsd.unregisterService(old) }
+    }
+
+    private fun publish() {
+        val alias = UUID.randomUUID().toString()
+        registeredServiceName = "Bridgey-" + alias.take(8)
         val info = NsdServiceInfo().apply {
             serviceName = registeredServiceName
             serviceType = SERVICE_TYPE
             port = servicePort
-            setAttribute("id", identity.deviceId)
-            setAttribute("name", identity.deviceName.take(64))
+            setAttribute("id", alias)
+            setAttribute("name", "Android · " + alias.take(4))
             setAttribute("version", PROTOCOL_VERSION.toString())
             setAttribute("platform", "android")
-            identity.pairingFingerprint?.let { setAttribute("pairfp", it) }
+            setAttribute("pairfp", identity.hint(alias))
         }
-        nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registrationListener)
-        nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
+        val publication = listener()
+        try {
+            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, publication)
+            published = publication
+        } catch (_: RuntimeException) {
+            Log.w(TAG, "DISCOVERY registration unavailable")
+            handler.postDelayed(republish, 30_000)
+            return
+        }
+        handler.postDelayed(rotate, 15 * 60_000L)
     }
 
     @Synchronized
     override fun stop() {
+        handler.removeCallbacks(rotate)
+        handler.removeCallbacks(republish)
         if (!running) return
         running = false
         runCatching { nsd.stopServiceDiscovery(discoveryListener) }
-        runCatching { nsd.unregisterService(registrationListener) }
+        unpublish()
         found.clear()
         emitPeers()
-    }
-
-    @Synchronized
-    fun updateDeviceName(value: String) {
-        val name = value.trim().take(64).ifBlank { "Android device" }
-        if (name == identity.deviceName) return
-        val restart = running
-        if (restart) stop()
-        identity = identity.copy(deviceName = name)
-        if (restart) {
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ start() }, 300)
-        }
     }
 
     @Suppress("DEPRECATION")
@@ -121,10 +141,12 @@ class NsdDiscoveryService(
     private fun accept(info: NsdServiceInfo) {
         val attributes = info.attributes.mapValues { it.value ?: byteArrayOf() }
         val parsed = DiscoveryTxtRecord.parse(info.serviceName, attributes)
+        if (!running || parsed.protocolVersionHint != PROTOCOL_VERSION || parsed.platformHint != "macos" ||
+            parsed.deviceIdHint == null || parsed.pairingFingerprint == null || info.port != DEFAULT_PORT) return
         val host = resolvedHost(info)
         found[parsed.key] = parsed.copy(host = host?.hostAddress, port = info.port.takeIf { it in 1..65535 })
         emitPeers()
-        Log.i(TAG, "DISCOVERY peer discovered service=${info.serviceName}")
+        Log.i(TAG, "DISCOVERY peer discovered")
     }
 
     @Suppress("DEPRECATION")
@@ -138,11 +160,9 @@ class NsdDiscoveryService(
     companion object {
         const val SERVICE_TYPE = "_bridgey._tcp."
         const val DEFAULT_PORT = 42_458
-        const val PROTOCOL_VERSION = 1
+        const val PROTOCOL_VERSION = 2
         private const val TAG = "Bridgey"
     }
 }
 
-data class LocalDiscoveryIdentity(val deviceId: String, val deviceName: String, val pairingFingerprint: String? = null) {
-    init { require(runCatching { UUID.fromString(deviceId) }.isSuccess) }
-}
+fun interface LocalDiscoveryIdentity { fun hint(alias: String): String }

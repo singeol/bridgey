@@ -16,8 +16,8 @@ android {
         applicationId = "dev.bridgey.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 46
-        versionName = "0.7.0-alpha.9"
+        versionCode = 48
+        versionName = "0.7.0-alpha.11"
     }
 
     signingConfigs {
@@ -53,6 +53,9 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
+    // Play Core brings in Fragment 1.0, which predates Activity Result launchers.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(project(":core:discovery"))
     implementation("androidx.activity:activity-compose:1.13.0")

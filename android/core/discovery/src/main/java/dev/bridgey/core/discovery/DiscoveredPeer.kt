@@ -9,6 +9,7 @@ data class DiscoveredPeer(
     val host: String?,
     val port: Int?,
     val pairingFingerprint: String? = null,
+    val alias: String? = deviceIdHint,
 ) {
     val key: String get() = serviceName
 }

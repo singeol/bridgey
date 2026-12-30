@@ -150,3 +150,9 @@
 "ui.bt_wait" = "Choisissez Bluetooth dans Bridgey sur Android sous 90 secondes. Comparez ensuite les codes.";
 "ui.bt_failed" = "Vérifiez l’accès au Bluetooth sur les deux appareils et réessayez.";
 "ui.mac.wait_match" = "Comparez ce code sur votre téléphone et confirmez sur le téléphone.";
+"ui.update_check" = "Rechercher des mises à jour";
+"ui.update_checking" = "Recherche…";
+"ui.update_available" = "Une mise à jour est disponible.";
+"ui.update_current" = "Aucune version plus récente.";
+"ui.update_failed" = "Échec de la vérification. Réessayez.";
+"ui.update_github_hint" = "Recherche de versions stables sur GitHub à votre demande. GitHub reçoit votre adresse IP.";

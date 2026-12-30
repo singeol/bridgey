@@ -45,7 +45,7 @@ struct RelayConfiguration: Codable, Equatable {
     }
 
     static let kinds: Set<String> = [
-        "pairing.offer", "pairing.answer", "pairing.confirm", "pairing.cancel",
+        "pairing.offer", "pairing.answer", "pairing.intro", "pairing.confirm", "pairing.cancel",
         "heartbeat.ping", "heartbeat.pong", "features.update", "battery.update",
         "clipboard.rich", "clipboard.update", "clipboard.ack", "clipboard.rejected",
         "ping.request", "ping.ack"

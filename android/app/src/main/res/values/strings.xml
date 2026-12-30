@@ -185,4 +185,11 @@
     <string name="qr_link_explain">Only connect if you just scanned the code on your own Mac.</string>
     <string name="qr_busy">Bridgey is already connected or connecting. End the current connection before scanning again.</string>
     <string name="wait_match">Compare this code on your Mac and confirm there.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_available">An update is available.</string>
+    <string name="update_current">No newer version available.</string>
+    <string name="update_failed">Could not check for updates. Try again.</string>
+    <string name="update_github_hint">Checks GitHub for a stable release only on request. GitHub receives your IP address.</string>
+    <string name="update_play_hint">Checks Google Play only on request. Google receives device metadata.</string>
 </resources>

@@ -1,4 +1,31 @@
-# Bridgey Protocol v1
+# Bridgey native protocol
+
+## Build 48 (0.7.0-alpha.11)
+
+Upgrade both clients together. Old sessions fail closed. Previously saved
+identity pins remain on each device. Discovery publishes a fresh UUID alias
+and a short neutral label every 15 minutes. The TXT hint `pairfp` is Base64
+SHA-256 of the NUL-separated strings `bridgey-nearby-v2`, alias, installation ID
+and public identity key. A saved peer can recognize the hint. There is no trust
+decision based solely on discovery. Anyone with the same pairing information
+can also recognize it. Network addresses, host names and timing can still
+identify a device.
+
+The initial offer and answer carry ephemeral keys and a session identifier.
+The existing session key derives two directional HMAC-SHA256 keys using
+`bridgey-v2\0offerer` and `bridgey-v2\0answerer`. Subsequent direct LAN and
+Bluetooth lines contain Base64 of a 12-byte nonce followed by Base64 of
+the AES-GCM ciphertext and tag. Limits are 96 KiB on the wire and 64 KiB for
+decoded JSON. Relay uses its existing end-to-end envelope inside TLS.
+
+An encrypted `pairing.intro` carries a per-session identity tag and, if used,
+the invitation reference. Confirmation binds the real identity to that tag.
+The signed `bridgey-auth-v2` transcript covers the session, ordered tags and
+ephemeral keys. Display names are exchanged after authentication. On first
+pairing compare the code on both devices before approving.
+
+## Historical v1 and future design
+
 
 Status: mixed implementation reference and future design draft. The native
 clients currently use newline-delimited JSON over TCP, **not TLS/WebSockets**.

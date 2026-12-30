@@ -150,3 +150,9 @@
 "ui.bt_wait" = "90 सेकंड के अंदर Android पर Bridgey में Bluetooth चुनें। फिर कोड मिलाएँ।";
 "ui.bt_failed" = "दोनों डिवाइस पर Bluetooth की अनुमति जाँचें और फिर कोशिश करें।";
 "ui.mac.wait_match" = "अपने फ़ोन पर यह कोड मिलाएँ और वहीं पुष्टि करें।";
+"ui.update_check" = "अपडेट देखें";
+"ui.update_checking" = "जाँच हो रही है…";
+"ui.update_available" = "अपडेट उपलब्ध है।";
+"ui.update_current" = "कोई नया वर्शन नहीं है।";
+"ui.update_failed" = "जाँच नहीं हो सकी। फिर कोशिश करें।";
+"ui.update_github_hint" = "आपके कहने पर ही GitHub पर स्थिर वर्शन की जाँच होती है। GitHub को आपका आईपी पता मिलता है।";

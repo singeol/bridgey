@@ -185,4 +185,11 @@
     <string name="qr_link_explain">तभी आगे बढ़ें जब आपने अभी अपने Mac पर दिख रहा कोड स्कैन किया हो।</string>
     <string name="qr_busy">Bridgey पहले से कनेक्ट है या कनेक्ट हो रहा है। कनेक्शन बंद करके कोड फिर से स्कैन करें।</string>
     <string name="wait_match">अपने Mac पर यह कोड मिलाएँ और वहीं पुष्टि करें।</string>
+    <string name="update_check">अपडेट देखें</string>
+    <string name="update_checking">जाँच हो रही है…</string>
+    <string name="update_available">अपडेट उपलब्ध है।</string>
+    <string name="update_current">कोई नया वर्शन नहीं है।</string>
+    <string name="update_failed">जाँच नहीं हो सकी। फिर कोशिश करें।</string>
+    <string name="update_github_hint">आपके कहने पर ही GitHub पर स्थिर वर्शन की जाँच होती है। GitHub को आपका आईपी पता मिलता है।</string>
+    <string name="update_play_hint">आपके कहने पर ही Google Play पर जाँच होती है। Google को डिवाइस का मेटाडेटा मिलता है।</string>
 </resources>

@@ -12,6 +12,16 @@ security advisory feature rather than a public issue. Include affected commit,
 reproduction steps, impact, and any suggested mitigation. Do not include real
 clipboard or notification content.
 
+## Testing build 48
+
+Both clients must support the new handshake. Discovery hides the configured
+device name and replaces the clear installation identifier with a rotating
+alias and recognition hint. This limits passive disclosure. It does not conceal
+IP addresses, hostnames, Bluetooth metadata or timing. Known peers can still
+recognize the hint. A relay operator can observe connection metadata. Review
+[the wire format](docs/protocol.md) and check the first pairing code on both
+screens. This experimental build has not been independently audited.
+
 ## Threat model
 
 The LAN is hostile. Attackers may advertise arbitrary mDNS records, observe and

@@ -134,6 +134,7 @@ private struct CallRequestPayload: Codable {
 }
 
 private struct FeatureStatePayload: Codable {
+    let name: String
     let version: Int
     let features: [String: Bool]
 }
@@ -529,8 +530,8 @@ final class PairingCoordinator: ObservableObject {
                 self?.notificationsAuthorized = granted
                 self?.notificationPermissionDetermined = true
             }
-            if let error {
-                NSLog("PLUGIN notifications authorization failed error=%@", String(describing: error))
+            if error != nil {
+                NSLog("PLUGIN notifications authorization failed")
             } else {
                 NSLog("PLUGIN notifications authorization granted=%@", String(granted))
             }
@@ -542,7 +543,11 @@ final class PairingCoordinator: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    private weak var discovery: BonjourDiscovery?
+
     func observe(_ discovery: BonjourDiscovery) {
+        self.discovery = discovery
+        discovery.updateTrustedDevices(trustRegistry.devices)
         discoveryCancellable = discovery.$peers.sink { [weak self] peers in
             guard let self else { return }
             // Bonjour loss alone is inconclusive. Ask the live session first.
@@ -566,7 +571,7 @@ final class PairingCoordinator: ObservableObject {
         guard let peer = lanReturn.update(peers, fallbackPeer: id, relayJustConnected: relayJustConnected),
               let id, let host = peer.host, let current, case .connected = state, !fileTransferActive,
               let pinned = trustedIdentityKey(id), pinned == current.remoteIdentityKey,
-              peer.pairingFingerprint == nil || peer.pairingFingerprint == NearbySelection.fingerprint(of: pinned) else { return }
+              let alias = peer.alias, peer.pairingFingerprint == NearbySelection.hint(alias, id, pinned) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak current] in
             guard let self, let current, self.session === current, self.lanReturn.contains(peer),
                   case .connected = self.state, !self.fileTransferActive, self.trustedIdentityKey(id) == pinned else { return }
@@ -611,7 +616,7 @@ final class PairingCoordinator: ObservableObject {
             return
         }
         lastTrustedEndpoint = (host, port, peerName)
-        NSLog("PAIRING started peer=%@", peerName)
+        NSLog("PAIRING started")
         let connection = NWConnection(host: NWEndpoint.Host(host), port: endpointPort, using: .tcp)
         beginOutgoing(connection, peerName: peerName, selection: selection)
     }
@@ -637,15 +642,12 @@ final class PairingCoordinator: ObservableObject {
         remoteFeatureStateReceived = false
         clearRemoteCall()
         scheduleConnectionTimeout(for: current)
-        configure(current) { [weak self, weak current] in
-            guard let self, let current, current.privateKey != nil else { return }
+        configure(current) { [weak current] in
+            guard let current, current.privateKey != nil else { return }
             current.send(PairingMessage(
                 kind: "pairing.offer",
                 sessionId: current.id,
-                deviceId: self.deviceID,
-                deviceName: self.deviceName,
-                publicKey: current.localEphemeralKey,
-                manualPairing: current.selection == nil ? nil : true
+                publicKey: current.localEphemeralKey
             ))
         }
     }
@@ -726,10 +728,11 @@ final class PairingCoordinator: ObservableObject {
         if relay?.peer == deviceID { removeRelay() }
         trustRegistry.remove(deviceID: deviceID)
         trustedDeviceIDs.remove(deviceID)
+        discovery?.updateTrustedDevices(trustRegistry.devices)
         settings.removeDevice(deviceID)
         if session?.returningPeer == deviceID { dismiss() }
         if case let .connected(connectedID, _) = state, connectedID == deviceID { dismiss() }
-        NSLog("PAIRING revoked peerId=%@", String(deviceID.prefix(8)))
+        NSLog("PAIRING revoked")
     }
 
     func updateDeviceName(_ value: String) {
@@ -1038,7 +1041,7 @@ final class PairingCoordinator: ObservableObject {
             nonce: encrypted.nonce,
             ciphertext: encrypted.ciphertext
         ))
-        NSLog("PLUGIN battery sent level=%d charging=%@", status.level, String(status.isCharging))
+        NSLog("PLUGIN battery sent")
     }
 
     func findAndroid() {
@@ -1322,8 +1325,8 @@ final class PairingCoordinator: ObservableObject {
                 DispatchQueue.main.async { self?.accept(connection) }
             }
             listener.stateUpdateHandler = { newState in
-                if case let .failed(error) = newState {
-                    NSLog("PAIRING listener failed error=%@", String(describing: error))
+                if case .failed = newState {
+                    NSLog("PAIRING listener failed")
                 }
             }
             listener.start(queue: .main)
@@ -1355,7 +1358,7 @@ final class PairingCoordinator: ObservableObject {
         clearRemoteCall()
         configure(current, onReady: {})
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak current] in
-            guard let self, let current, self.session === current, current.id.isEmpty else { return }
+            guard let self, let current, self.session === current, current.remoteTag == nil else { return }
             current.close()
         }
     }
@@ -1448,8 +1451,27 @@ final class PairingCoordinator: ObservableObject {
         connection.start(queue: .main)
     }
 
+    private func sendIntro(_ current: Session) throws {
+        guard let channel = current.channel else { throw PairingError.invalidMessage }
+        let tag = channel.tag(id: deviceID, publicKey: identity.publicKey, local: true)
+        current.localTag = tag
+        current.send(PairingMessage(kind: "pairing.intro", sessionId: current.id, deviceId: tag,
+                                    messageId: current.invitationID, manualPairing: current.selection == nil ? nil : true))
+    }
+
     private func receive(_ message: PairingMessage, in current: Session) {
         do {
+            if current.channel == nil {
+                guard message.kind == (current.initiatedLocally ? "pairing.answer" : "pairing.offer"),
+                      UUID(uuidString: message.sessionId)?.uuidString.lowercased() == message.sessionId,
+                      message.deviceId == nil, message.deviceName == nil, message.identityKey == nil
+                else { throw PairingError.invalidMessage }
+            } else {
+                guard message.sessionId == current.id, message.kind != "pairing.offer", message.kind != "pairing.answer",
+                      current.remoteTag != nil || message.kind == "pairing.intro" || message.kind == "pairing.cancel",
+                      message.kind.hasPrefix("pairing.") || current.localConfirmed && current.remoteConfirmed
+                else { throw PairingError.invalidMessage }
+            }
             if current.bluetooth != nil {
                 guard BluetoothListener.kinds.contains(message.kind),
                       message.kind == "pairing.offer" || message.sessionId == current.id,
@@ -1461,7 +1483,9 @@ final class PairingCoordinator: ObservableObject {
                       RelayConfiguration.kinds.contains(message.kind) else { throw PairingError.invalidMessage }
                 switch message.kind {
                 case "pairing.answer":
-                    guard current.pairingKey == nil, message.deviceId == config.peer else { throw PairingError.invalidMessage }
+                    guard current.pairingKey == nil else { throw PairingError.invalidMessage }
+                case "pairing.intro":
+                    guard current.channel != nil else { throw PairingError.invalidMessage }
                 case "pairing.confirm":
                     guard current.pairingKey != nil, !current.remoteConfirmed else { throw PairingError.invalidMessage }
                 case "pairing.offer": throw PairingError.invalidMessage
@@ -1484,19 +1508,9 @@ final class PairingCoordinator: ObservableObject {
                 current.heartbeatSupported = true
             case "pairing.offer":
                 guard !current.initiatedLocally, current.pairingKey == nil else { throw PairingError.invalidMessage }
-                guard LocalInvitation.allowsOffer(message.messageId, invitation: invitation) else {
-                    current.onFailure?()
-                    return
-                }
-                if invitation != nil {
-                    current.invitationID = message.messageId
-                    invitation = nil
-                }
                 guard let publicKey = message.publicKey else { throw PairingError.invalidMessage }
                 current.id = message.sessionId
-                current.peerName = message.deviceName ?? "Android device"
-                guard let remoteDeviceID = message.deviceId else { throw PairingError.invalidMessage }
-                current.remoteDeviceID = remoteDeviceID
+                current.peerName = "Android"
                 current.remoteEphemeralKey = publicKey
                 let key = P256.KeyAgreement.PrivateKey()
                 current.privateKey = key
@@ -1507,38 +1521,52 @@ final class PairingCoordinator: ObservableObject {
                 current.send(PairingMessage(
                     kind: "pairing.answer",
                     sessionId: current.id,
-                    deviceId: deviceID,
-                    deviceName: deviceName,
-                    publicKey: current.localEphemeralKey,
-                    messageId: current.invitationID
+                    publicKey: current.localEphemeralKey
                 ))
-                authenticateOrPrompt(current, explicitRequest: message.manualPairing == true &&
-                    current.bluetooth == nil && current.invitationID == nil)
+                current.channel = PrivateChannel(sessionKey: material.key, initiator: false)
             case "pairing.answer":
                 guard current.initiatedLocally, current.pairingKey == nil, message.sessionId == current.id,
-                      let key = current.privateKey,
-                      let publicKey = message.publicKey,
-                      let remoteDeviceID = message.deviceId else { throw PairingError.invalidMessage }
-                if let expected = current.returningPeer {
-                    guard expected == remoteDeviceID, trustedIdentityKey(expected) != nil else {
-                        throw PairingError.invalidMessage
-                    }
-                }
-                if let selection = current.selection, selection.id != remoteDeviceID {
-                    throw PairingError.invalidMessage
-                }
-                current.peerName = message.deviceName ?? current.peerName
-                current.remoteDeviceID = remoteDeviceID
+                      let key = current.privateKey, let publicKey = message.publicKey else { throw PairingError.invalidMessage }
                 current.remoteEphemeralKey = publicKey
                 let material = try pairingMaterial(privateKey: key, remoteKey: publicKey, sessionID: current.id)
                 current.code = material.code
                 current.pairingKey = material.key
-                authenticateOrPrompt(current)
+                current.channel = PrivateChannel(sessionKey: material.key, initiator: true)
+                try sendIntro(current)
+            case "pairing.intro":
+                guard let channel = current.channel, current.remoteTag == nil,
+                      let tag = message.deviceId, tag.utf8.count == 44, Data(base64Encoded: tag)?.count == 32
+                else { throw PairingError.invalidMessage }
+                if !current.initiatedLocally {
+                    guard LocalInvitation.allowsOffer(message.messageId, invitation: invitation) else {
+                        current.onFailure?()
+                        return
+                    }
+                    if invitation != nil {
+                        current.invitationID = message.messageId
+                        invitation = nil
+                    }
+                } else if message.messageId != nil { throw PairingError.invalidMessage }
+                current.remoteTag = tag
+                let known = trustRegistry.devices.first {
+                    channel.tag(id: $0.id, publicKey: $0.identityKey, local: false) == tag
+                }
+                if let expected = current.relay?.peer ?? current.returningPeer, known?.id != expected {
+                    throw PairingError.invalidMessage
+                }
+                if let known {
+                    current.remoteDeviceID = known.id
+                    current.peerName = known.name
+                }
+                if !current.initiatedLocally { try sendIntro(current) }
+                authenticateOrPrompt(current, explicitRequest: !current.initiatedLocally && message.manualPairing == true &&
+                    current.bluetooth == nil && current.relay == nil && current.invitationID == nil)
             case "pairing.confirm":
                 guard current.pairingKey != nil, !current.remoteConfirmed, message.sessionId == current.id,
-                      let remoteID = message.deviceId,
-                      remoteID == current.remoteDeviceID,
-                      let identityKey = message.identityKey,
+                      let remoteID = message.deviceId, UUID(uuidString: remoteID)?.uuidString.lowercased() == remoteID,
+                      current.remoteDeviceID.isEmpty || current.remoteDeviceID == remoteID,
+                      let identityKey = message.identityKey, let tag = current.remoteTag,
+                      current.channel?.tag(id: remoteID, publicKey: identityKey, local: false) == tag,
                       let proof = message.proof,
                       let signature = message.signature,
                       trustedIdentityKey(remoteID).map({ $0 == identityKey }) ?? true,
@@ -1551,6 +1579,7 @@ final class PairingCoordinator: ObservableObject {
                       ),
                       verifySignature(signature, identityKey: identityKey, data: authTranscript(current))
                 else { throw PairingError.invalidMessage }
+                current.remoteDeviceID = remoteID
                 current.remoteIdentityKey = identityKey
                 current.remoteConfirmed = true
                 if let selection = current.selection {
@@ -1578,6 +1607,12 @@ final class PairingCoordinator: ObservableObject {
                       payload.version == 1,
                       BridgeyFeature.allCases.filter(featureEnabledByLegacyPeer).allSatisfy({ payload.features[$0.rawValue] != nil }) else {
                     throw PairingError.invalidMessage
+                }
+                let name = String(payload.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+                if !name.isEmpty, name != current.peerName, name.rangeOfCharacter(from: .controlCharacters) == nil {
+                    current.peerName = name
+                    saveTrust(current)
+                    state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
                 remoteFeatures = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
                     ($0, payload.features[$0.rawValue] ?? false)
@@ -1681,7 +1716,7 @@ final class PairingCoordinator: ObservableObject {
                     throw PairingError.invalidMessage
                 }
                 remoteBattery = RemoteBatteryStatus(level: payload.level, isCharging: payload.isCharging)
-                NSLog("PLUGIN battery received level=%d charging=%@", payload.level, String(payload.isCharging))
+                NSLog("PLUGIN battery received")
             case "notifications.post":
                 guard featureEnabled(.notifications, current: current) else { return }
                 guard case .connected = state,
@@ -1754,7 +1789,7 @@ final class PairingCoordinator: ObservableObject {
                     sessionId: current.id,
                     transferId: offer.transferId
                 ))
-                NSLog("PLUGIN file accepted name=%@ size=%lld", transfer.displayName, offer.size)
+                NSLog("PLUGIN file accepted")
             case "files.chunk":
                 if let transferID = message.transferId,
                    incomingFiles[transferID] == nil,
@@ -1804,7 +1839,7 @@ final class PairingCoordinator: ObservableObject {
                         transferId: completion.transferId
                     ))
                     NSWorkspace.shared.activateFileViewerSelecting([destination])
-                    NSLog("PLUGIN file received name=%@", transfer.displayName)
+                    NSLog("PLUGIN file received")
                 } catch {
                     transfer.cancel()
                     fileTransferStatus = "File verification failed"
@@ -1870,7 +1905,7 @@ final class PairingCoordinator: ObservableObject {
                 fileTransferActive = fileTransfers.values.contains(where: { $0.active })
                 fileOperationID = nil
                 filePreparationCancellation = nil
-                NSLog("PLUGIN file sent name=%@", transfer.displayName)
+                NSLog("PLUGIN file sent")
             case "files.cancel":
                 guard let transferID = message.transferId else { return }
                 markTransferCancelled(transferID)
@@ -1880,7 +1915,7 @@ final class PairingCoordinator: ObservableObject {
                 fileOperationID = nil
                 fileTransferStatus = "Transfer cancelled by Android"
                 current.send(PairingMessage(kind: "files.cancel.ack", sessionId: current.id, transferId: transferID))
-                NSLog("PLUGIN file cancellation received transfer=%@", String(transferID.prefix(8)))
+                NSLog("PLUGIN file cancellation received")
             case "files.cancel.ack":
                 if let transferID = message.transferId {
                     markFileTransferFinished(id: transferID, status: "Transfer cancelled")
@@ -1916,7 +1951,7 @@ final class PairingCoordinator: ObservableObject {
                 current.sendHeartbeat()
             }
             scheduleHeartbeat(for: current)
-            NSLog("PAIRING verified peer=%@", current.peerName)
+            NSLog("PAIRING verified")
         }
     }
 
@@ -1925,7 +1960,7 @@ final class PairingCoordinator: ObservableObject {
         let features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, featureEnabled($0, current: current))
         })
-        guard let payload = try? JSONEncoder().encode(FeatureStatePayload(version: 1, features: features)),
+        guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),
               let encrypted = try? encrypt(payload, key: key) else { return }
         current.send(PairingMessage(
             kind: "features.update",
@@ -2015,9 +2050,9 @@ final class PairingCoordinator: ObservableObject {
 
     private func authTranscript(_ current: Session) -> Data {
         let fields = current.initiatedLocally
-            ? [deviceID, current.remoteDeviceID, current.localEphemeralKey, current.remoteEphemeralKey]
-            : [current.remoteDeviceID, deviceID, current.remoteEphemeralKey, current.localEphemeralKey]
-        return Data((["bridgey-auth-v1", current.id] + fields).joined(separator: "\0").utf8)
+            ? [current.localTag, current.remoteTag!, current.localEphemeralKey, current.remoteEphemeralKey]
+            : [current.remoteTag!, current.localTag, current.remoteEphemeralKey, current.localEphemeralKey]
+        return Data((["bridgey-auth-v2", current.id] + fields).joined(separator: "\0").utf8)
     }
 
     private func trustedIdentityKey(_ deviceID: String) -> String? {
@@ -2388,6 +2423,7 @@ final class PairingCoordinator: ObservableObject {
             identityKey: identityKey
         ) {
             trustedDeviceIDs.insert(current.remoteDeviceID)
+            discovery?.updateTrustedDevices(trustRegistry.devices)
         }
     }
 
@@ -2401,6 +2437,9 @@ private final class Session {
     var invitationID: String?
     var returningPeer: String?
     var selection: NearbySelection?
+    var channel: PrivateChannel?
+    var localTag = ""
+    var remoteTag: String?
     var remoteDeviceID = ""
     var remoteIdentityKey: String?
     var initiatedLocally = false
@@ -2438,30 +2477,37 @@ private final class Session {
         send(PairingMessage(kind: "heartbeat.ping", sessionId: id, messageId: UUID().uuidString.lowercased()))
     }
 
-    func send(_ message: PairingMessage) {
-        guard var encoded = try? JSONEncoder().encode(message) else { return }
+    private func encode(_ message: PairingMessage) throws -> Data {
+        let data = try JSONEncoder().encode(message)
         if let relay {
-            guard RelayConfiguration.kinds.contains(message.kind), let frame = try? relay.seal(encoded) else { return }
-            encoded = frame
+            guard RelayConfiguration.kinds.contains(message.kind) else { throw PairingError.invalidMessage }
+            return try relay.seal(data)
         }
+        if message.kind == "pairing.offer" || message.kind == "pairing.answer" { return data }
+        guard let channel else { throw PairingError.invalidMessage }
+        return try channel.seal(data)
+    }
+
+    func send(_ message: PairingMessage) {
+        guard let encoded = try? encode(message) else { return }
         if let bluetooth {
-            guard BluetoothListener.kinds.contains(message.kind), encoded.count <= maximumProtocolFrameBytes else { return }
+            guard BluetoothListener.kinds.contains(message.kind), encoded.count <= PrivateChannel.wireLimit else { return }
             let bytes = encoded + Data([0x0A])
             DispatchQueue.main.async { bluetooth.send(bytes) }
             return
         }
         connection?.send(content: encoded + Data([0x0A]), completion: .contentProcessed { error in
-            if let error { NSLog("TRANSPORT send failed kind=%@ error=%@", message.kind, String(describing: error)) }
+            if error != nil { NSLog("TRANSPORT send failed") }
         })
     }
 
     func sendAndWait(_ message: PairingMessage) -> Bool {
-        guard relay == nil, let connection, let encoded = try? JSONEncoder().encode(message) else { return false }
+        guard relay == nil, let connection, let encoded = try? encode(message) else { return false }
         let semaphore = DispatchSemaphore(value: 0)
         var succeeded = false
         connection.send(content: encoded + Data([0x0A]), completion: .contentProcessed { error in
             succeeded = error == nil
-            if let error { NSLog("TRANSPORT send failed kind=%@ error=%@", message.kind, String(describing: error)) }
+            if error != nil { NSLog("TRANSPORT send failed") }
             semaphore.signal()
         })
         return semaphore.wait(timeout: .now() + 15) == .success && succeeded
@@ -2479,13 +2525,13 @@ private final class Session {
 
     func consume(_ data: Data) -> Bool {
         buffer.append(data)
-        let limit = relay == nil ? maximumProtocolFrameBytes : 96 * 1024
+        let limit = PrivateChannel.wireLimit
         do {
             while let newline = buffer.firstIndex(of: 0x0A) {
                 let line = Data(buffer[..<newline])
                 buffer.removeSubrange(...newline)
                 guard line.count <= limit else { throw PairingError.invalidMessage }
-                let frame = try relay?.open(line) ?? line
+                let frame = try relay?.open(line) ?? channel?.open(line) ?? line
                 let message = try decodeProtocolMessage(frame)
                 lastReceivedAt = Date()
                 onMessage?(message)

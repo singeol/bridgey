@@ -25,7 +25,7 @@ internal class RelayProfile private constructor(
         const val WIRE_LIMIT = 96 * 1024
         val features = setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING)
         val kinds = setOf(
-            "pairing.offer", "pairing.answer", "pairing.confirm", "pairing.cancel",
+            "pairing.offer", "pairing.answer", "pairing.intro", "pairing.confirm", "pairing.cancel",
             "heartbeat.ping", "heartbeat.pong", "features.update", "battery.update",
             "clipboard.rich", "clipboard.update", "clipboard.ack", "clipboard.rejected",
             "ping.request", "ping.ack",

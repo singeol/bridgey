@@ -115,7 +115,17 @@ class PairingCoordinator(
     private val mutableState = MutableStateFlow<PairingState>(PairingState.Idle)
     val state: StateFlow<PairingState> = mutableState.asStateFlow()
     private val identity = AndroidIdentity(context.applicationContext)
-    internal val discoveryFingerprint = NearbySelection.fingerprintOf(identity.publicKey())
+    internal fun discoveryHint(alias: String) = NearbySelection.hint(alias, localDeviceId, identity.publicKey())
+
+    internal fun resolveNearby(peer: DiscoveredPeer): DiscoveredPeer? {
+        val alias = peer.alias ?: return null
+        val known = trust.trustedDevices.value.firstOrNull {
+            val key = trust.identityKey(it.id) ?: return@firstOrNull false
+            NearbySelection.hint(alias, it.id, key) == peer.pairingFingerprint
+        }
+        if (known == null && alias in trustedDeviceIds.value) return null
+        return peer.copy(deviceIdHint = known?.id ?: alias, deviceNameHint = known?.name ?: "Mac · " + alias.take(4))
+    }
     private val trust = AndroidTrustRegistry(context.applicationContext)
     val trustedDeviceIds: StateFlow<Set<String>> = trust.trustedDeviceIds
     val trustedDevices: StateFlow<List<TrustedDevice>> = trust.trustedDevices
@@ -365,8 +375,8 @@ class PairingCoordinator(
         } else if (!current.bluetooth) return
         val pinned = trust.identityKey(peer) ?: return
         if (pinned != current.remoteIdentityKey) return
-        if (candidate.pairingFingerprint != null &&
-            candidate.pairingFingerprint != NearbySelection.fingerprintOf(pinned)) return
+        val alias = candidate.alias ?: return
+        if (candidate.pairingFingerprint != NearbySelection.hint(alias, peer, pinned)) return
 
         // Never sacrifice a working fallback just because a multicast record exists.
         val reachable = withContext(Dispatchers.IO) { lanListenerReachable(host, port) }
@@ -397,7 +407,7 @@ class PairingCoordinator(
     ) {
         if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
         diagnostics.record("pairing", "connection_started")
-        android.util.Log.i("Bridgey", "PAIRING started peer=$peerName")
+        android.util.Log.i("Bridgey", "PAIRING started")
         val attempt = PairingState.Connecting(peerName)
         mutableState.value = attempt
         scope.launch {
@@ -497,7 +507,7 @@ class PairingCoordinator(
         if (session?.returningPeer == deviceId || session?.remoteDeviceId == deviceId) dismiss()
         trust.remove(deviceId)
         settings.removeDevice(deviceId)
-        android.util.Log.i("Bridgey", "PAIRING revoked peerId=${deviceId.take(8)}")
+        android.util.Log.i("Bridgey", "PAIRING revoked")
     }
 
     fun updateDeviceName(value: String) {
@@ -618,7 +628,7 @@ class PairingCoordinator(
                     ),
                 )
             ) {
-                android.util.Log.i("Bridgey", "PLUGIN battery sent level=$level charging=$isCharging")
+                android.util.Log.i("Bridgey", "PLUGIN battery sent")
             }
         }
     }
@@ -1174,11 +1184,7 @@ class PairingCoordinator(
                 Message(
                     kind = "pairing.offer",
                     sessionId = current.id,
-                    messageId = invitationID,
-                    deviceId = localDeviceId,
-                    deviceName = localDeviceName,
                     publicKey = current.localEphemeralKey,
-                    manualPairing = current.selection != null,
                 ),
             )
         }
@@ -1201,13 +1207,15 @@ class PairingCoordinator(
             while (true) {
                 try {
                     val line = current.input.readProtocolLine(
-                        if (relay == null) MAX_PROTOCOL_FRAME_BYTES else RelayProfile.WIRE_LIMIT,
+                        if (relay == null) PrivateChannel.WIRE_LIMIT else RelayProfile.WIRE_LIMIT,
                     ) ?: break
                     if (session !== current) break
                     current.lastReceivedAtMillis = SystemClock.elapsedRealtime()
-                    receive(current, Message.decode(relay?.open(line) ?: line))
+                    val frame = relay?.open(line) ?: current.channel?.open(line) ?: line
+                    require(frame.toByteArray().size <= MAX_PROTOCOL_FRAME_BYTES)
+                    receive(current, Message.decode(frame))
                 } catch (_: SocketTimeoutException) {
-                    if (session !== current || current.pairingKey == null) break
+                    if (session !== current || current.remoteTag == null) break
                     if (mutableState.value is PairingState.Connected) {
                         if (heartbeatExpired(
                                 supported = current.heartbeatSupported,
@@ -1256,6 +1264,15 @@ class PairingCoordinator(
     }
 
     private fun receive(current: Session, message: Message) {
+        if (current.channel == null) {
+            require(message.kind == (if (current.initiatedLocally) "pairing.answer" else "pairing.offer"))
+            require(UUID.fromString(message.sessionId).toString() == message.sessionId)
+            require(message.deviceId == null && message.deviceName == null && message.identityKey == null)
+        } else {
+            require(message.sessionId == current.id && message.kind !in setOf("pairing.offer", "pairing.answer"))
+            if (current.remoteTag == null) require(message.kind == "pairing.intro" || message.kind == "pairing.cancel")
+            if (!current.localConfirmed || !current.remoteConfirmed) require(message.kind.startsWith("pairing."))
+        }
         if (current.bluetooth) {
             require(message.kind in BluetoothService.kinds && message.sessionId == current.id)
             require(message.kind.startsWith("pairing.") || current.remoteConfirmed && current.localConfirmed)
@@ -1265,7 +1282,8 @@ class PairingCoordinator(
             require(message.kind in RelayProfile.kinds)
             if (message.kind != "pairing.offer") require(message.sessionId == current.id)
             when (message.kind) {
-                "pairing.offer" -> require(current.pairingKey == null && message.deviceId == profile.peer)
+                "pairing.offer" -> require(current.pairingKey == null)
+                "pairing.intro" -> require(current.channel != null)
                 "pairing.confirm" -> require(current.pairingKey != null && !current.remoteConfirmed)
                 "pairing.answer" -> throw IllegalArgumentException()
                 "pairing.cancel" -> return dismiss()
@@ -1288,8 +1306,7 @@ class PairingCoordinator(
             "pairing.offer" -> {
                 require(!current.initiatedLocally && current.pairingKey == null)
                 current.id = message.sessionId
-                current.peerName = message.deviceName ?: "Android device"
-                current.remoteDeviceId = message.deviceId ?: return
+                current.peerName = "Mac"
                 current.remoteEphemeralKey = message.publicKey ?: return
                 current.keyPair = Crypto.generateKeyPair()
                 current.localEphemeralKey = Crypto.encodePublicKey(current.keyPair!!)
@@ -1300,41 +1317,53 @@ class PairingCoordinator(
                     Message(
                         kind = "pairing.answer",
                         sessionId = current.id,
-                        deviceId = localDeviceId,
-                        deviceName = localDeviceName,
                         publicKey = current.localEphemeralKey,
                     ),
                 )
-                authenticateOrPrompt(current, explicitRequest = message.manualPairing && !current.bluetooth &&
-                    current.relay == null && current.invitationID == null)
+                current.channel = PrivateChannel(material.key, initiator = false)
             }
             "pairing.answer" -> {
-                require(current.initiatedLocally && current.pairingKey == null)
-                current.returningPeer?.let { require(message.deviceId == it && trust.identityKey(it) != null) }
-                current.selection?.let { require(message.deviceId == it.id) }
-                if (current.invitationID != null && message.messageId != current.invitationID) {
-                    return fail(appContext.getString(R.string.qr_failed))
-                }
-                if (message.sessionId != current.id) return
-                current.peerName = message.deviceName ?: current.peerName
-                current.remoteDeviceId = message.deviceId ?: return
-                current.remoteEphemeralKey = message.publicKey ?: return
+                require(current.initiatedLocally && current.pairingKey == null && message.sessionId == current.id)
+                current.remoteEphemeralKey = requireNotNull(message.publicKey)
                 val material = Crypto.pairingMaterial(current.keyPair!!, current.remoteEphemeralKey, current.id)
                 current.code = material.code
                 current.pairingKey = material.key
-                authenticateOrPrompt(current)
+                current.channel = PrivateChannel(material.key, initiator = true)
+                sendIntro(current)
+            }
+            "pairing.intro" -> {
+                val channel = requireNotNull(current.channel)
+                val tag = requireNotNull(message.deviceId)
+                require(current.remoteTag == null && tag.matches(Regex("[A-Za-z0-9+/]{43}=")))
+                require(message.messageId == current.invitationID)
+                current.remoteTag = tag
+                val known = trust.trustedDevices.value.firstOrNull {
+                    val key = trust.identityKey(it.id) ?: return@firstOrNull false
+                    channel.tag(it.id, key, local = false) == tag
+                }
+                current.relay?.let { require(known?.id == it.peer) }
+                current.returningPeer?.let { require(known?.id == it) }
+                if (known != null) {
+                    current.remoteDeviceId = known.id
+                    current.peerName = known.name
+                }
+                if (!current.initiatedLocally) sendIntro(current)
+                authenticateOrPrompt(current, explicitRequest = !current.initiatedLocally && message.manualPairing &&
+                    !current.bluetooth && current.relay == null && current.invitationID == null)
             }
             "pairing.confirm" -> {
-                require(current.pairingKey != null && !current.remoteConfirmed)
-                if (message.sessionId != current.id) return
-                val remoteId = message.deviceId ?: return fail("Invalid pairing confirmation")
+                require(current.remoteTag != null && !current.remoteConfirmed)
+                val remoteId = requireNotNull(message.deviceId)
+                require(UUID.fromString(remoteId).toString() == remoteId)
                 val identityKey = message.identityKey ?: return fail("Invalid pairing confirmation")
                 val proof = message.proof ?: return fail("Invalid pairing confirmation")
                 val signature = message.signature ?: return fail("Invalid pairing confirmation")
+                require(current.channel!!.tag(remoteId, identityKey, local = false) == current.remoteTag)
+                if (current.remoteDeviceId.isNotEmpty()) require(current.remoteDeviceId == remoteId)
                 val pinnedKey = trust.identityKey(remoteId)
                 if (pinnedKey != null && pinnedKey != identityKey) return fail("Pinned identity changed")
                 if (
-                    remoteId != current.remoteDeviceId || !Crypto.verifyConfirmationProof(
+                    !Crypto.verifyConfirmationProof(
                         current.pairingKey!!,
                         current.id,
                         remoteId,
@@ -1342,6 +1371,7 @@ class PairingCoordinator(
                         proof,
                     ) || !Crypto.verifySignature(identityKey, authTranscript(current), signature)
                 ) return fail("Pairing authentication failed")
+                current.remoteDeviceId = remoteId
                 current.remoteIdentityKey = identityKey
                 current.remoteConfirmed = true
                 val selection = current.selection
@@ -1565,7 +1595,7 @@ class PairingCoordinator(
         incomingFiles[transferId] = transfer
         updateFileTransfer(transferId, transfer.displayName, "Receiving ${transfer.displayName}: ${transfer.progress.status(0, force = true)}", true)
         current.send(Message(kind = "files.accept", sessionId = current.id, transferId = transferId))
-        android.util.Log.i("Bridgey", "PLUGIN file accepted name=${transfer.displayName} size=$size")
+        android.util.Log.i("Bridgey", "PLUGIN file accepted")
     }
 
     private fun receiveFileChunk(current: Session, message: Message) {
@@ -1624,7 +1654,7 @@ class PairingCoordinator(
         updateFileTransfer(transferId, transfer.displayName, "${transfer.displayName} saved to Download/Bridgey", false)
         ReceivedFileNotifier.show(appContext, transfer.displayName, transfer.mimeType, savedUri)
         current.send(Message(kind = "files.complete.ack", sessionId = current.id, transferId = transferId))
-        android.util.Log.i("Bridgey", "PLUGIN file received name=${transfer.displayName}")
+        android.util.Log.i("Bridgey", "PLUGIN file received")
     }
 
     private fun receiveFileCancel(transferId: String?) {
@@ -1636,7 +1666,7 @@ class PairingCoordinator(
         pendingFileCompletions.remove(transferId)?.complete(false)
         removeFileTransfer(transferId, "Transfer cancelled by Mac")
         session?.send(Message(kind = "files.cancel.ack", sessionId = session?.id ?: return, transferId = transferId))
-        android.util.Log.i("Bridgey", "PLUGIN file cancellation received transfer=${transferId.take(8)}")
+        android.util.Log.i("Bridgey", "PLUGIN file cancellation received")
     }
 
     private fun markTransferCancelled(transferId: String) {
@@ -1691,6 +1721,13 @@ class PairingCoordinator(
         mutableFileTransferStatus.value = activeTransfers.firstOrNull()?.status ?: fallback
     }
 
+    private fun sendIntro(current: Session) {
+        val tag = current.channel!!.tag(localDeviceId, identity.publicKey(), local = true)
+        current.localTag = tag
+        require(current.send(Message(kind = "pairing.intro", sessionId = current.id, deviceId = tag,
+            messageId = current.invitationID, manualPairing = current.selection != null)))
+    }
+
     private fun authenticateOrPrompt(current: Session, explicitRequest: Boolean = false) {
         if (session !== current) return
         if (!explicitRequest && current.selection == null && trust.identityKey(current.remoteDeviceId) != null) {
@@ -1725,11 +1762,11 @@ class PairingCoordinator(
 
     private fun authTranscript(current: Session): ByteArray {
         val fields = if (current.initiatedLocally) {
-            listOf(localDeviceId, current.remoteDeviceId, current.localEphemeralKey, current.remoteEphemeralKey)
+            listOf(current.localTag, current.remoteTag!!, current.localEphemeralKey, current.remoteEphemeralKey)
         } else {
-            listOf(current.remoteDeviceId, localDeviceId, current.remoteEphemeralKey, current.localEphemeralKey)
+            listOf(current.remoteTag!!, current.localTag, current.remoteEphemeralKey, current.localEphemeralKey)
         }
-        return (listOf("bridgey-auth-v1", current.id) + fields).joinToString("\u0000").toByteArray()
+        return (listOf("bridgey-auth-v2", current.id) + fields).joinToString("\u0000").toByteArray()
     }
 
     private fun completeIfConfirmed(current: Session) {
@@ -1744,7 +1781,7 @@ class PairingCoordinator(
             diagnostics.record("pairing", "connected")
             sendFeatureState()
             BridgeyNotificationListenerService.resendActiveCalls()
-            android.util.Log.i("Bridgey", "PAIRING verified peer=${current.peerName}")
+            android.util.Log.i("Bridgey", "PAIRING verified")
         }
     }
 
@@ -1758,6 +1795,7 @@ class PairingCoordinator(
         val payload = JSONObject()
             .put("version", 1)
             .put("features", featureValues)
+            .put("name", localDeviceName)
             .toString()
             .toByteArray()
         val encrypted = Crypto.encrypt(current.pairingKey!!, payload)
@@ -1785,6 +1823,12 @@ class PairingCoordinator(
             ?: return fail("Invalid feature state")
         val values = payload.optJSONObject("features") ?: return fail("Invalid feature state")
         if (payload.optInt("version") != 1) return
+        val name = payload.optString("name").filterNot(Char::isISOControl).trim().take(64)
+        if (name.isNotEmpty() && name != current.peerName && session === current) {
+            current.peerName = name
+            trust.save(current.remoteDeviceId, name, current.remoteIdentityKey!!)
+            mutableState.value = PairingState.Connected(current.remoteDeviceId, name)
+        }
         val received = BridgeyFeature.entries.associateWith { feature ->
             if (!values.has(feature.key)) {
                 if (!featureEnabledByLegacyPeer(feature)) return@associateWith false
@@ -1819,7 +1863,7 @@ class PairingCoordinator(
         val level = payload.optInt("level", -1)
         if (level !in 0..100 || payload.opt("isCharging") !is Boolean) return fail("Invalid battery status")
         mutableRemoteBattery.value = RemoteBatteryStatus(level, payload.getBoolean("isCharging"))
-        android.util.Log.i("Bridgey", "PLUGIN battery received level=$level")
+        android.util.Log.i("Bridgey", "PLUGIN battery received")
     }
 
     private fun fail(message: String) {
@@ -1876,6 +1920,9 @@ class PairingCoordinator(
         var returningPeer: String? = null
         var selection: NearbySelection? = null
         var peerName = "Device"
+        @Volatile var channel: PrivateChannel? = null
+        var localTag = ""
+        var remoteTag: String? = null
         var remoteDeviceId = ""
         var remoteIdentityKey: String? = null
         var initiatedLocally = false
@@ -1895,12 +1942,17 @@ class PairingCoordinator(
                 if (bluetooth && message.kind !in BluetoothService.kinds) return false
                 if (relay != null && message.kind !in RelayProfile.kinds) return false
                 val frame = message.encode()
-                writer.write(relay?.seal(frame) ?: frame)
+                val wire = when {
+                    relay != null -> relay.seal(frame)
+                    message.kind == "pairing.offer" || message.kind == "pairing.answer" -> frame
+                    else -> requireNotNull(channel).seal(frame)
+                }
+                writer.write(wire)
                 writer.newLine()
                 writer.flush()
             }
             result.exceptionOrNull()?.let {
-                android.util.Log.e("Bridgey", "TRANSPORT send failed kind=${message.kind}", it)
+                android.util.Log.e("Bridgey", "TRANSPORT send failed")
             }
             return result.isSuccess
         }
@@ -2238,8 +2290,8 @@ private class AndroidTrustRegistry(context: Context) {
             .putString("peer.$deviceId.name", name)
             .putString("peer.$deviceId.identityKey", identityKey)
             .apply()
-        mutableIds.value = loadIds()
         mutableDevices.value = loadDevices()
+        mutableIds.value = loadIds()
     }
 
     fun remove(deviceId: String) {
@@ -2247,8 +2299,8 @@ private class AndroidTrustRegistry(context: Context) {
             .remove("peer.$deviceId.name")
             .remove("peer.$deviceId.identityKey")
             .apply()
-        mutableIds.value = loadIds()
         mutableDevices.value = loadDevices()
+        mutableIds.value = loadIds()
     }
 
     fun identityKey(deviceId: String): String? = preferences.getString("peer.$deviceId.identityKey", null)

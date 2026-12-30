@@ -70,7 +70,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         // The system can unbind a listener (process trim, OEM battery policy) without rebinding it.
         // A revoked listener stays unbound: the platform only rebinds approved components.
         runCatching { requestRebind(ComponentName(this, javaClass)) }
-            .onFailure { android.util.Log.w("Bridgey", "PLUGIN notification listener rebind request failed", it) }
+            .onFailure { android.util.Log.w("Bridgey", "PLUGIN notification listener rebind request failed") }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
@@ -250,11 +250,11 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
             if (succeeded) storedActions.remove(actionToken)
             android.util.Log.i(
                 "Bridgey",
-                "PLUGIN notification action performed system=${action.systemCallAction != null} success=$succeeded",
+                "PLUGIN notification action processed",
             )
             succeeded
         }.getOrElse {
-            android.util.Log.w("Bridgey", "PLUGIN notification action failed", it)
+            android.util.Log.w("Bridgey", "PLUGIN notification action failed")
             false
         }
     }
@@ -323,7 +323,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         runCatching {
             getSystemService(TelephonyManager::class.java).registerTelephonyCallback(mainExecutor, callback)
             telephonyCallback = callback
-        }.onFailure { android.util.Log.w("Bridgey", "PLUGIN call-state listener registration failed", it) }
+        }.onFailure { android.util.Log.w("Bridgey", "PLUGIN call-state listener registration failed") }
     }
 
     private fun unregisterTelephonyCallback() {
@@ -380,7 +380,6 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     @RequiresApi(Build.VERSION_CODES.S)
     private inner class BridgeyCallStateCallback : TelephonyCallback(), TelephonyCallback.CallStateListener {
         override fun onCallStateChanged(state: Int) {
-            android.util.Log.d("Bridgey", "PLUGIN telephony state=${telephonyCallType(state) ?: "idle"}")
             when (state) {
                 TelephonyManager.CALL_STATE_RINGING,
                 TelephonyManager.CALL_STATE_OFFHOOK,
@@ -505,12 +504,6 @@ private fun resolvedNotificationCallType(
         hasFullScreenIntent = hasFullScreenIntent,
         telephonyCallType = telephonyCallType,
         isTelephonyCall = isTelephonyCall,
-    )
-    android.util.Log.d(
-        "Bridgey",
-        "PLUGIN call state reported=$reportedType resolved=$resolvedType " +
-            "phoneState=${telephonyCallType ?: "unavailable"} fullScreen=$hasFullScreenIntent " +
-            "answer=$hasAnswer decline=$hasDecline hangUp=$hasHangUp",
     )
     return resolvedType
 }

@@ -324,7 +324,7 @@ private fun BridgeyApp(
     showOnboarding: Boolean,
     onOnboardingComplete: () -> Unit,
 ) {
-    val peers by discovery.peers.collectAsStateWithLifecycle()
+    val rawPeers by discovery.peers.collectAsStateWithLifecycle()
     val pairingState by pairing.state.collectAsStateWithLifecycle()
     val trustedIds by pairing.trustedDeviceIds.collectAsStateWithLifecycle()
     val clipboardStatus by pairing.clipboardStatus.collectAsStateWithLifecycle()
@@ -334,6 +334,7 @@ private fun BridgeyApp(
     val remoteBattery by pairing.remoteBattery.collectAsStateWithLifecycle()
     val pingStatus by pairing.pingStatus.collectAsStateWithLifecycle()
     val trustedDevices by pairing.trustedDevices.collectAsStateWithLifecycle()
+    val peers = remember(rawPeers, trustedDevices) { rawPeers.mapNotNull(pairing::resolveNearby) }
     val relay by pairing.relay.collectAsStateWithLifecycle()
     val remoteFeatures by pairing.remoteFeatures.collectAsStateWithLifecycle()
     val settingsState by settings.state.collectAsStateWithLifecycle()
@@ -626,6 +627,7 @@ private fun SettingsScreen(
         }
 
         item { PrivacyPolicyLink() }
+        item { UpdateCheck() }
         item { SectionTitle(stringResource(R.string.phone_features)) }
         item {
             Text(

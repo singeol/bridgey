@@ -1,18 +1,30 @@
 # Bridgey 0.7 device checks
 
-The baseline is **0.7.0-alpha.9 (46)** on Android and **0.7.0-alpha.10 (47)**
-on macOS. For the [relay return checks](#return-from-relay-to-wi-fi),
-use builds from the same commit containing the fix on both platforms.
-Both apps can initiate the return to LAN from Bluetooth. Remote input and
-slides are on a separate development branch.
-Record the commit, OS versions, device models, route shown by each app and
-observed result for each check. None of the physical checks below is implied
-by a successful CI build.
+Use **0.7.0-alpha.11 (48)** on both platforms. This build requires a matching
+peer. Check saved pairings by upgrading both devices without clearing storage.
+Record the commit, OS versions, device models, route and outcome. Automated
+checks do not count as physical device checks.
+
+## Privacy and updates
+
+- Start on a test network with no previous pairing. Verify that only neutral device
+  labels appear before approval. Compare codes, cancel once and then pair.
+  Check the real names on both devices after approval. Reopen after 15 minutes
+  and check that trusted discovery still works after the announcement rotates.
+- Forget the peer on both devices and verify the generic labels return. Do not
+  use a personal file, notification or clipboard for this test.
+- Open Settings offline. No update request should be sent until the button is
+  pressed. Check offline error and retry. A newer preview should never offer an
+  older stable release. Verify the Play path separately using a Play install and
+  the test account. The same package installed by ADB is a direct install.
+- Test clipboard, QR and Ping on LAN, then Bluetooth without Wi-Fi, then LAN
+  recovery. For Relay use a test server approved on both devices and confirm
+  LAN recovery after returning to Wi-Fi. Never send real credentials to a tester.
 
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   46 and the **Build** artifact for Mac 47. The Android source tree must
+   48 and the **Build** artifact for Mac 48. The Android source tree must
    match across these two commits.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.

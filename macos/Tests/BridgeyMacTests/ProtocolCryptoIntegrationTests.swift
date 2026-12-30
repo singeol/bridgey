@@ -8,10 +8,14 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
 
     func testNearbyTapOnlyMatchesSelectedNewPhoneAndItsVerifiedKey() throws {
         let id = "550e8400-e29b-41d4-a716-446655440000"
-        let fp = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
-        XCTAssertEqual(NearbySelection.fingerprint(of: "test-signing-key"), fp)
+        let old = "Lq4FEd9OWOxzjsH4ZhpGh2JpwLVTT7+ZOvDNwjtUlJw="
+        XCTAssertEqual(NearbySelection.fingerprint(of: "test-signing-key"), old)
+        let alias = "9ac20760-4017-4e16-a953-11682437ed49"
+        let fp = NearbySelection.hint(alias, id, "test-signing-key")
+        XCTAssertNotEqual(old, fp)
+        XCTAssertNotEqual(fp, NearbySelection.hint(id, id, "test-signing-key"))
         func peer(_ platform: String, _ fingerprint: String?) -> DiscoveredPeer {
-            var attributes = ["id": Data(id.utf8), "platform": Data(platform.utf8)]
+            var attributes = ["id": Data(alias.utf8), "platform": Data(platform.utf8)]
             attributes["pairfp"] = fingerprint.map { Data($0.utf8) }
             var result = DiscoveryTXTRecord.parse(serviceName: "demo", attributes: attributes)
             result.port = 42458
@@ -22,12 +26,48 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         XCTAssertTrue(selected.matches(deviceID: id, verifiedKey: "test-signing-key"))
         XCTAssertFalse(selected.matches(deviceID: id, verifiedKey: "different-key"))
         XCTAssertFalse(selected.matches(deviceID: "550e8400-e29b-41d4-a716-446655440001", verifiedKey: "test-signing-key"))
+        phone.deviceIDHint = id
         XCTAssertNil(NearbySelection(tap: phone, trusted: [id]))
         phone.port = 80
         XCTAssertNil(NearbySelection(tap: phone, trusted: []))
         XCTAssertNil(NearbySelection(tap: peer("macos", fp), trusted: []))
         for invalid in [nil, "bogus", fp + "=", String(repeating: "!", count: 44)] {
             XCTAssertNil(NearbySelection(tap: peer("android", invalid), trusted: []))
+        }
+    }
+
+    func testPrivateDiscoveryAndBothWireDirections() throws {
+        let v = loadVector("privacy-v2")
+        let id = "550e8400-e29b-41d4-a716-446655440000"
+        let alias = "9ac20760-4017-4e16-a953-11682437ed49"
+        let pub = "test-signing-key"
+        XCTAssertEqual(NearbySelection.hint(alias, id, pub), v["hint"])
+        let key = Data((0..<32).map(UInt8.init))
+        for initiator in [true, false] {
+            let channel = PrivateChannel(sessionKey: key, initiator: initiator)
+            let other = PrivateChannel(sessionKey: key, initiator: !initiator)
+            let role = initiator ? "offerer" : "answerer"
+            XCTAssertEqual(channel.tag(id: id, publicKey: pub, local: true), v[role + "Tag"])
+            XCTAssertEqual(other.tag(id: id, publicKey: pub, local: false), v[role + "Tag"])
+            let frame = Data(try XCTUnwrap(v[role + "Frame"]).utf8)
+            XCTAssertEqual(try other.open(frame), Data("Bridgey test".utf8))
+            XCTAssertThrowsError(try channel.open(frame))
+            XCTAssertThrowsError(try other.open(Data("plaintext".utf8)))
+            let full = Data(repeating: 65, count: maximumProtocolFrameBytes)
+            let wire = try channel.seal(full)
+            XCTAssertLessThanOrEqual(wire.count, PrivateChannel.wireLimit)
+            XCTAssertEqual(try other.open(wire), full)
+            XCTAssertThrowsError(try channel.seal(full + Data([1])))
+        }
+    }
+
+    func testStableReleaseChecks() throws {
+        XCTAssertFalse(try ReleaseVersion.newer(tag: "v0.6.0", installed: "0.7.0-alpha.11"))
+        XCTAssertTrue(try ReleaseVersion.newer(tag: "v0.7.0", installed: "0.7.0-alpha.11"))
+        XCTAssertFalse(try ReleaseVersion.newer(tag: "v0.7.0", installed: "0.7.0"))
+        XCTAssertTrue(try ReleaseVersion.newer(tag: "v0.10.0", installed: "0.9.9"))
+        for bad in ["v0.7.0-rc.3", "v2.00.3", "https://example.com/", "1.2.3", "v1.2.3\n"] {
+            XCTAssertThrowsError(try ReleaseVersion.newer(tag: bad, installed: "0.7.0"))
         }
     }
 
@@ -145,10 +185,10 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         XCTAssertNotNil(invite.image)
     }
 
-    private func loadVector() -> [String: String] {
+    private func loadVector(_ filename: String = "crypto-v1") -> [String: String] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
-            .appendingPathComponent("../../../protocol/test-vectors/crypto-v1.properties")
+            .appendingPathComponent("../../../protocol/test-vectors/\(filename).properties")
             .standardizedFileURL
         let content = try! String(contentsOf: url, encoding: .utf8)
         return Dictionary(uniqueKeysWithValues: content.split(whereSeparator: { $0.isNewline }).map { line in

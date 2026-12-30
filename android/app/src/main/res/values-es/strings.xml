@@ -185,4 +185,11 @@
     <string name="qr_link_explain">Continúa solo si acabas de escanear el código de tu propio Mac.</string>
     <string name="qr_busy">Bridgey ya está conectado o conectándose. Termina la conexión y vuelve a escanear el código.</string>
     <string name="wait_match">Compara el código en el Mac y confirma allí.</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_checking">Buscando…</string>
+    <string name="update_available">Hay una actualización disponible.</string>
+    <string name="update_current">No hay versiones más recientes.</string>
+    <string name="update_failed">No se pudo comprobar. Inténtalo de nuevo.</string>
+    <string name="update_github_hint">Solo se buscan versiones estables en GitHub cuando lo pides. GitHub recibe tu dirección IP.</string>
+    <string name="update_play_hint">Google Play solo busca actualizaciones cuando lo pides. Google recibe metadatos del dispositivo.</string>
 </resources>

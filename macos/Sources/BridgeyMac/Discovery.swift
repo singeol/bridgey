@@ -19,13 +19,14 @@ enum LegacyPreferences {
 
 struct DiscoveredPeer: Identifiable, Equatable {
     let serviceName: String
-    let deviceIDHint: String?
-    let deviceNameHint: String
+    var deviceIDHint: String?
+    var deviceNameHint: String
     let platformHint: String?
     let protocolVersionHint: Int?
     var host: String?
     var port: Int?
     var pairingFingerprint: String? = nil
+    var alias: String? = nil
 
     var id: String { serviceName }
 }
@@ -53,7 +54,7 @@ enum DiscoveryTXTRecord {
             port: nil,
             pairingFingerprint: decode(attributes["pairfp"], limit: 44).flatMap {
                 $0.utf8.count == 44 && Data(base64Encoded: $0)?.count == 32 ? $0 : nil
-            }
+            }, alias: id
         )
     }
 
@@ -76,12 +77,16 @@ struct NearbySelection {
         self.fingerprint = fingerprint
     }
 
+    static func hint(_ alias: String, _ id: String, _ key: String) -> String {
+        fingerprint(of: ["bridgey-nearby-v2", alias, id, key].joined(separator: "\0"))
+    }
+
     static func fingerprint(of publicKey: String) -> String {
         Data(SHA256.hash(data: Data(publicKey.utf8))).base64EncodedString()
     }
 
     func matches(deviceID: String, verifiedKey: String) -> Bool {
-        deviceID == id && fingerprint == Self.fingerprint(of: verifiedKey)
+        fingerprint == Self.hint(id, deviceID, verifiedKey)
     }
 }
 
@@ -97,14 +102,33 @@ final class BonjourDiscovery: NSObject, ObservableObject {
     private var services: [String: NetService] = [:]
     private var isRunning = false
     private let deviceID: String
-    private let pairingFingerprint: String
-    private var deviceName: String
+    private let publicKey: String
+    private let deviceName: String
     var localDeviceID: String { deviceID }
     var localDeviceName: String { deviceName }
-    private lazy var ownServiceName = "Bridgey-\(deviceID.prefix(8))"
+    private var ownServiceName = ""
+    private var rotation: DispatchWorkItem?
+    private var known: [MacTrustedDevice] = []
 
-    init(deviceName preferredName: String? = nil, pairingFingerprint: String) {
-        self.pairingFingerprint = pairingFingerprint
+    func updateTrustedDevices(_ devices: [MacTrustedDevice]) {
+        known = devices
+        let updated = peers.compactMap(resolve)
+        if updated != peers { peers = updated }
+    }
+
+    private func resolve(_ peer: DiscoveredPeer) -> DiscoveredPeer? {
+        guard peer.protocolVersionHint == 2, peer.platformHint == "android", peer.port == Int(Self.defaultPort),
+              let alias = peer.alias, let marker = peer.pairingFingerprint else { return nil }
+        let trusted = known.first { NearbySelection.hint(alias, $0.id, $0.identityKey) == marker }
+        if trusted == nil && known.contains(where: { $0.id == alias }) { return nil }
+        var result = peer
+        result.deviceIDHint = trusted?.id ?? alias
+        result.deviceNameHint = trusted?.name ?? "Android · " + alias.prefix(4)
+        return result
+    }
+
+    init(deviceName preferredName: String? = nil, publicKey: String) {
+        self.publicKey = publicKey
         let defaults = UserDefaults.standard
         if let stored = defaults.string(forKey: "deviceID"), UUID(uuidString: stored) != nil {
             deviceID = stored
@@ -118,15 +142,6 @@ final class BonjourDiscovery: NSObject, ObservableObject {
         start()
     }
 
-    func updateDeviceName(_ value: String) {
-        let name = String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
-        guard !name.isEmpty, name != deviceName else { return }
-        let restart = isRunning
-        if restart { stop() }
-        deviceName = name
-        if restart { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.start() } }
-    }
-
     func start() {
         guard !isRunning else { return }
         isRunning = true
@@ -138,6 +153,7 @@ final class BonjourDiscovery: NSObject, ObservableObject {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        rotation?.cancel()
         browser.stop()
         publishedService?.stop()
         publishedService = nil
@@ -147,6 +163,15 @@ final class BonjourDiscovery: NSObject, ObservableObject {
     }
 
     private func publish() {
+        let alias = UUID().uuidString.lowercased()
+        ownServiceName = "Bridgey-" + alias.prefix(8)
+        let next = DispatchWorkItem { [weak self] in
+            guard let self, self.isRunning else { return }
+            self.publishedService?.stop()
+            self.publish()
+        }
+        rotation = next
+        DispatchQueue.main.asyncAfter(deadline: .now() + 900, execute: next)
         let service = NetService(
             domain: "local.",
             type: Self.serviceType,
@@ -155,25 +180,27 @@ final class BonjourDiscovery: NSObject, ObservableObject {
         )
         service.delegate = self
         service.setTXTRecord(NetService.data(fromTXTRecord: [
-            "id": Data(deviceID.utf8),
-            "name": Data(String(deviceName.prefix(64)).utf8),
-            "version": Data("1".utf8),
+            "id": Data(alias.utf8),
+            "name": Data(("Mac · " + alias.prefix(4)).utf8),
+            "version": Data("2".utf8),
             "platform": Data("macos".utf8),
-            "pairfp": Data(pairingFingerprint.utf8),
+            "pairfp": Data(NearbySelection.hint(alias, deviceID, publicKey).utf8),
         ]))
         service.publish()
         publishedService = service
     }
 
     private func accept(_ service: NetService) {
-        guard service.name != ownServiceName else { return }
+        guard isRunning, service.name != ownServiceName, services[service.name] === service else { return }
         let attributes = service.txtRecordData().map(NetService.dictionary(fromTXTRecord:)) ?? [:]
         var peer = DiscoveryTXTRecord.parse(serviceName: service.name, attributes: attributes)
         peer.host = service.hostName
         peer.port = service.port > 0 ? service.port : nil
+        guard let resolved = resolve(peer) else { return }
+        peer = resolved
         let otherPeers = peers.filter { $0.id != peer.id }
         peers = (otherPeers + [peer]).sorted { $0.deviceNameHint.localizedCaseInsensitiveCompare($1.deviceNameHint) == .orderedAscending }
-        BridgeyLog.discovery("peer discovered service=\(service.name)")
+        BridgeyLog.discovery("peer discovered")
     }
 }
 
@@ -191,7 +218,7 @@ extension BonjourDiscovery: NetServiceBrowserDelegate {
         Task { @MainActor in
             services.removeValue(forKey: service.name)
             peers.removeAll { $0.serviceName == service.name }
-            BridgeyLog.discovery("peer lost service=\(service.name)")
+            BridgeyLog.discovery("peer lost")
         }
     }
 
@@ -206,11 +233,11 @@ extension BonjourDiscovery: NetServiceDelegate {
     }
 
     nonisolated func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
-        BridgeyLog.discovery("resolve failed service=\(sender.name)")
+        BridgeyLog.discovery("resolve failed")
     }
 
     nonisolated func netServiceDidPublish(_ sender: NetService) {
-        BridgeyLog.discovery("service published name=\(sender.name)")
+        BridgeyLog.discovery("service published")
     }
 }
 
