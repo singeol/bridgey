@@ -35,16 +35,22 @@
   <main class="wrap policy-text">
     <section id="en" lang="en" data-language="Language">
       <h1>Bridgey privacy policy</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey connects your devices on your local network. The apps have no account, ads, analytics or cloud relay. The Bridgey project does not receive or sell your transfers.</p>
+      <p>2026-12-30 · Android &amp; macOS · 0.6 stable · 0.7 preview</p>
+      <p>Bridgey 0.6 connects your Android phone and Mac directly over a local network. The 0.7 preview adds the optional connections described below. Neither version requires an account or uses ads or analytics. The Bridgey team does not receive or sell the content you transfer.</p>
       <h2>What other devices see</h2>
       <p>Nearby devices can see discovery information such as your device name and network address. Pair only when the codes match. Feature content is encrypted in transit. Some connection metadata is visible on the network. See the <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">security model</a>.</p>
       <p>Your paired device can receive selected files and clipboard content, battery information and ring requests. Android uses a foreground service to maintain the connection. Change permissions and feature settings on both devices.</p>
+      <h2>Connection options in the 0.7 preview</h2>
+      <p><strong>QR code</strong><br>The built-in scanner uses the phone’s camera to read the code shown on your Mac. It processes the image on the phone. Bridgey does not store or upload camera images. The code contains a single-use invitation valid for up to 90 seconds and the Mac’s local IP addresses. If the link opens in a browser, the request to bridgey.ai omits those details.</p>
+      <p><strong>Bluetooth</strong><br>On Android 12 or later, Nearby devices permission lets Bridgey find and connect directly to your Mac. Depending on your settings, the devices can exchange pings, battery status, clipboard text, playback information and media commands.</p>
+      <p><strong>Your own relay</strong><br>If you add a relay in Bridgey on your Mac and approve it on your phone, Bridgey can automatically use it when the direct connection fails. Only pings, battery status and clipboard text are available over this connection. The devices encrypt messages before sending them. The relay has no key to read them.</p>
+      <p><strong>What the server sees</strong><br>The relay checks an access token and can see IP addresses, device types, connection times, traffic volume and direction. The supplied relay software forwards messages in memory without saving them. Your hosting provider may keep network logs.</p>
+      <p>To stop using the relay, remove it in Bridgey on both devices. Each device stores its own configuration. The server keeps its access token until the administrator replaces it or deletes the server data.</p>
       <h2>Optional access</h2>
       <p>Notification access lets Bridgey read notifications, including potentially sensitive messages. Forwarding shares permitted app names, titles, text and actions with your Mac. Replies go through the originating Android app. You can filter apps in Settings.</p>
       <p>Call controls can share phone numbers and call state between devices and let your Mac start, answer or end calls through Android. Bridgey does not access your address book, call log, SMS database or call audio.</p>
       <p>You can share a web address with your paired device. Opening it in a browser requires confirmation and connects you to the destination site.</p>
-      <p>Enabling media control in 0.6 can share track details, artwork, playback status and player commands. On Mac, Music and Spotify use Automation. Yandex Music uses Accessibility for button control. This permission can grant broad access on older macOS versions.</p>
+      <p>Enabling media control can share track details, artwork, playback status and player commands. On Mac, Music and Spotify use Automation. Yandex Music uses Accessibility for button control. This permission can grant broad access on older macOS versions.</p>
       <h2>Retention and removal</h2>
       <p>Mac notification history is off by default. If enabled, it saves app names and identifiers, message titles, text and receipt times on this Mac. Bridgey keeps up to 200 entries and removes entries older than seven days when it loads or updates the history. Turn history off to clear it.</p>
       <p>Pairing records and settings stay on your devices. Forget the pairing on both devices to revoke trust. Revoke permissions in system settings. Clear app data and delete saved files, diagnostic exports, clipboard entries and notification history separately on each device. Unpairing cannot recall items already delivered.</p>
@@ -55,16 +61,22 @@
     </section>
     <section id="ru" lang="ru" data-language="Язык">
       <h1>Политика конфиденциальности Bridgey</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey соединяет устройства по локальной сети. В приложениях нет регистрации, рекламы, аналитики и облачного посредника. Проект Bridgey не получает и не продаёт содержимое передач.</p>
+      <p>2026-12-30 · Android &amp; macOS · Стабильная версия 0.6 · Тестовая версия 0.7</p>
+      <p>Bridgey 0.6 соединяет телефон на Android и Mac напрямую по локальной сети. В тестовой версии 0.7 есть дополнительные способы подключения. Обе версии работают без регистрации, рекламы и аналитики. Команда Bridgey не получает и не продаёт данные, которыми обмениваются ваши устройства.</p>
       <h2>Что видно другим устройствам</h2>
       <p>В локальной сети видны данные для обнаружения, включая имя устройства и сетевой адрес. Подтверждайте подключение только при совпадении кодов. Содержимое передач шифруется. Часть служебных данных видна в сети. Подробнее о <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">модели безопасности</a>.</p>
       <p>На второе устройство можно отправить выбранные файлы и содержимое буфера обмена, уровень заряда и команду поиска по звуку. Для связи Android использует службу с уведомлением. Доступные функции можно настроить на обоих устройствах.</p>
+      <h2>Способы подключения в тестовой версии 0.7</h2>
+      <p><strong>QR-код</strong><br>Встроенный сканер считывает код с экрана Mac с помощью камеры. Телефон распознаёт код локально. Bridgey не сохраняет и не отправляет изображения с камеры. Код содержит одноразовое приглашение сроком до 90 секунд и локальные IP-адреса Mac. Если ссылка откроется в браузере, эти данные не попадут в запрос к bridgey.ai.</p>
+      <p><strong>Bluetooth</strong><br>На Android 12 и новее разрешение «Устройства поблизости» позволяет найти Mac и подключиться к нему напрямую. В зависимости от настроек можно отправлять пинг, передавать сведения о заряде и воспроизведении, делиться текстом из буфера обмена и управлять плеером.</p>
+      <p><strong>Своё реле (Relay)</strong><br>Если добавить реле в настройках Bridgey на Mac и подтвердить выбор на телефоне, устройства смогут автоматически подключаться через реле при потере прямой связи. Через реле доступны только пинг, уровень заряда и текст из буфера обмена. Устройства шифруют сообщения перед отправкой. Ключ для расшифровки остаётся на ваших устройствах.</p>
+      <p><strong>Что видит сервер</strong><br>Реле проверяет код доступа и видит IP-адреса, типы устройств, время подключений, объём и направление трафика. Серверное приложение Bridgey обрабатывает сообщения в оперативной памяти и не записывает их на диск. Хостинг-провайдер может вести сетевые журналы.</p>
+      <p>Чтобы отключить реле, удалите его в настройках Bridgey на обоих устройствах. Каждое хранит свои настройки. Код доступа остаётся на сервере, пока администратор не заменит его или не удалит данные сервера.</p>
       <h2>Дополнительные разрешения</h2>
       <p>Доступ к уведомлениям позволяет читать их содержимое, в том числе личные сообщения. При пересылке на Mac могут попасть название приложения, заголовок, текст и доступные действия. Ответ передаётся через исходное приложение Android. В настройках можно отключить пересылку для отдельных приложений.</p>
       <p>Управление звонками позволяет передавать номера и статус вызова, начинать, принимать и завершать звонки на Android с Mac. Bridgey не читает контакты, журнал звонков и базу SMS и не передаёт звук разговора.</p>
       <p>Можно передать ссылку на другое устройство. Браузер подключится к сайту, только если вы решите открыть ссылку.</p>
-      <p>В версии 0.6 пульт может передавать команды, сведения о треке, обложку и состояние воспроизведения. На Mac для Music и Spotify нужна автоматизация. Для кнопок Яндекс Музыки нужно разрешение «Универсальный доступ». В старых версиях macOS это разрешение действует на всю систему.</p>
+      <p>Пульт может передавать команды, сведения о треке, обложку и состояние воспроизведения. На Mac для Music и Spotify нужна автоматизация. Для кнопок Яндекс Музыки нужно разрешение «Универсальный доступ». В старых версиях macOS это разрешение действует на всю систему.</p>
       <h2>Хранение и удаление</h2>
       <p>На Mac история уведомлений по умолчанию выключена. Если включить её, на Mac сохраняются названия и идентификаторы приложений, заголовки, текст сообщений и время получения. Bridgey хранит до 200 записей и при загрузке или обновлении истории удаляет записи старше семи дней. Чтобы очистить историю, выключите эту функцию.</p>
       <p>Настройки и сведения о сопряжении хранятся на ваших устройствах. Чтобы отозвать доверие, удалите сопряжение с обеих сторон. Разрешения можно отозвать в системе. Очистите данные приложений и отдельно удалите полученные файлы, экспорт диагностики, содержимое буфера обмена и историю уведомлений на каждом устройстве. Разрыв связи не удаляет уже доставленные данные.</p>
@@ -75,11 +87,17 @@
     </section>
     <section id="es" lang="es" data-language="Idioma">
       <h1>Política de privacidad de Bridgey</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey conecta tus dispositivos a través de la red local. Las aplicaciones no tienen cuentas, publicidad, analíticas ni retransmisión por la nube. El equipo de Bridgey no recibe ni vende el contenido de tus transferencias.</p>
+      <p>2026-12-30 · Android &amp; macOS · Versión estable 0.6 · Versión de prueba 0.7</p>
+      <p>Bridgey 0.6 conecta tu teléfono Android y tu Mac directamente a través de la red local. La versión de prueba 0.7 añade las opciones de conexión que se describen a continuación. Ambas versiones funcionan sin cuenta, publicidad ni análisis de uso. El equipo de Bridgey no recibe ni vende el contenido de tus transferencias.</p>
       <h2>Qué ven los demás dispositivos</h2>
       <p>Los dispositivos cercanos pueden ver datos de detección como el nombre y la dirección de red de tu dispositivo. Vincúlalos solo si coinciden los códigos. El contenido se cifra durante la transmisión. Algunos metadatos de conexión son visibles en la red. Consulta el <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modelo de seguridad</a>.</p>
       <p>El dispositivo vinculado puede recibir los archivos y el contenido del portapapeles que elijas, información sobre la batería y solicitudes para que suene. Android mantiene la conexión con un servicio en primer plano. Puedes cambiar los permisos y las funciones en ambos dispositivos.</p>
+      <h2>Opciones de conexión en la versión de prueba 0.7</h2>
+      <p><strong>Código QR</strong><br>El escáner integrado usa la cámara para leer el código del Mac y lo procesa en el teléfono. Bridgey no guarda ni envía imágenes de la cámara. El código contiene una invitación de un solo uso válida hasta 90 segundos y las direcciones IP locales del Mac. Si el enlace se abre en un navegador, estos datos quedan fuera de la solicitud a bridgey.ai.</p>
+      <p><strong>Bluetooth</strong><br>En Android 12 o posterior, el permiso de dispositivos cercanos permite detectar el Mac y conectarse directamente a él. Según tus ajustes, los dispositivos pueden intercambiar pings, información de la batería, texto del portapapeles, datos de reproducción y comandos multimedia.</p>
+      <p><strong>Servidor propio (Relay)</strong><br>Si añades un servidor en Bridgey para Mac y lo autorizas en el teléfono, Bridgey puede usarlo automáticamente cuando falle la conexión directa. Esta conexión solo admite pings, información de la batería y texto del portapapeles. Los dispositivos cifran los mensajes antes de enviarlos. El servidor no tiene la clave para descifrarlos.</p>
+      <p><strong>Datos visibles para el servidor</strong><br>El servidor comprueba el código de acceso y puede ver las direcciones IP, los tipos de dispositivo, las horas de conexión, el volumen y la dirección del tráfico. El software de retransmisión de Bridgey reenvía los mensajes en memoria sin guardarlos. Tu proveedor de alojamiento puede conservar registros de red.</p>
+      <p>Para desconectar el servidor, elimínalo en los ajustes de Bridgey de ambos dispositivos. Cada uno guarda su propia configuración. El código de acceso permanece en el servidor hasta que el administrador lo sustituya o elimine los datos del servidor.</p>
       <h2>Accesos opcionales</h2>
       <p>El acceso a las notificaciones permite a Bridgey leerlas, incluidos mensajes privados. El reenvío puede compartir con el Mac el nombre de la aplicación, el título, el texto y las acciones disponibles. Las respuestas se envían a través de la aplicación Android de origen. Puedes filtrar las aplicaciones en los ajustes.</p>
       <p>Los controles de llamadas pueden compartir números y el estado de las llamadas. Puedes iniciar, responder, rechazar y finalizar llamadas en Android desde el Mac. Bridgey no accede a tus contactos, registro de llamadas, base de datos de SMS ni audio de las llamadas.</p>
@@ -94,11 +112,17 @@
     </section>
     <section id="de" lang="de" data-language="Sprache">
       <h1>Datenschutzerklärung für Bridgey</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey verbindet deine Geräte im lokalen Netzwerk. Die Apps verwenden keine Konten, Werbung, Nutzungsanalysen oder Cloud-Vermittlung. Das Bridgey-Team erhält und verkauft keine Inhalte deiner Übertragungen.</p>
+      <p>2026-12-30 · Android &amp; macOS · Stabile Version 0.6 · Testversion 0.7</p>
+      <p>Bridgey 0.6 verbindet dein Android-Smartphone und deinen Mac direkt im lokalen Netzwerk. Die Testversion 0.7 bietet die unten beschriebenen zusätzlichen Verbindungswege. Beide Versionen kommen ohne Konto, Werbung und Nutzungsanalyse aus. Das Bridgey-Team erhält die übertragenen Inhalte nicht und verkauft sie auch nicht.</p>
       <h2>Was andere Geräte sehen</h2>
       <p>Geräte in der Nähe können den Gerätenamen und die Netzwerkadresse bei der Suche sehen. Kopple Geräte nur bei übereinstimmenden Codes. Inhalte werden bei der Übertragung verschlüsselt. Einige Verbindungsdaten sind im Netzwerk sichtbar. Mehr dazu im <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">Sicherheitsmodell</a>.</p>
       <p>Dein gekoppeltes Gerät kann ausgewählte Dateien, Inhalte der Zwischenablage, Akkuinformationen und Anfragen zum Klingeln empfangen. Android hält die Verbindung über einen Vordergrunddienst aufrecht. Funktionen und Berechtigungen lassen sich auf beiden Geräten ändern.</p>
+      <h2>Verbindungswege in der Testversion 0.7</h2>
+      <p><strong>QR-Code</strong><br>Der integrierte Scanner liest den Code auf deinem Mac mit der Kamera direkt auf dem Smartphone. Bridgey speichert und überträgt keine Kamerabilder. Der Code enthält eine einmalige Einladung, die bis zu 90 Sekunden gültig ist, und die lokalen IP-Adressen des Mac. Öffnet sich der Link im Browser, enthält die Anfrage an bridgey.ai diese Angaben nicht.</p>
+      <p><strong>Bluetooth</strong><br>Ab Android 12 kann Bridgey mit der Berechtigung „Geräte in der Nähe“ deinen Mac finden und sich direkt mit ihm verbinden. Je nach Einstellungen können die Geräte Pings, Akkustand, Text aus der Zwischenablage, Wiedergabeinformationen und Medienbefehle austauschen.</p>
+      <p><strong>Eigener Relay-Server</strong><br>Wenn du in Bridgey auf dem Mac einen Server hinzufügst und ihn auf dem Smartphone bestätigst, kann Bridgey ihn bei Ausfall der direkten Verbindung automatisch nutzen. Über das Relay sind nur Pings, Akkustand und Text aus der Zwischenablage verfügbar. Die Geräte verschlüsseln die Nachrichten vor dem Versand. Der Server hat keinen Schlüssel zum Entschlüsseln.</p>
+      <p><strong>Für den Server sichtbare Daten</strong><br>Das Relay prüft den Zugangscode und sieht IP-Adressen, Gerätetypen, Verbindungszeiten sowie Umfang und Richtung des Datenverkehrs. Die Relay-Software von Bridgey leitet Nachrichten im Arbeitsspeicher weiter, ohne sie zu speichern. Dein Hostinganbieter kann Netzwerkprotokolle aufbewahren.</p>
+      <p>Um das Relay abzuschalten, entferne es auf beiden Geräten in den Bridgey-Einstellungen. Jedes Gerät speichert die Konfiguration separat. Der Zugangscode bleibt auf dem Server, bis die Serververwaltung ihn ersetzt oder die Serverdaten löscht.</p>
       <h2>Optionale Zugriffe</h2>
       <p>Mit deiner Erlaubnis kann Bridgey Benachrichtigungen lesen, auch private Nachrichten. Bei der Weiterleitung können App-Name, Titel, Text und verfügbare Aktionen auf dem Mac erscheinen. Antworten werden über die ursprüngliche Android-App gesendet. In den Einstellungen kannst du Apps filtern.</p>
       <p>Die Anrufsteuerung kann Rufnummern und Anrufstatus übertragen. Auf dem Mac kannst du Anrufe über Android starten, annehmen, ablehnen und beenden. Bridgey greift weder auf Kontakte, Anruflisten oder die SMS-Datenbank noch auf Gesprächsaudio zu.</p>
@@ -113,11 +137,17 @@
     </section>
     <section id="fr" lang="fr" data-language="Langue">
       <h1>Politique de confidentialité de Bridgey</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey relie vos appareils sur votre réseau local. Les applications fonctionnent sans compte, publicité, analyse d’utilisation ni relais dans le cloud. L’équipe de Bridgey ne reçoit ni ne vend le contenu de vos transferts.</p>
+      <p>2026-12-30 · Android &amp; macOS · Version stable 0.6 · Version de test 0.7</p>
+      <p>Bridgey 0.6 relie directement votre téléphone Android et votre Mac sur le réseau local. La version de test 0.7 propose les modes de connexion supplémentaires décrits ci-dessous. Les deux versions fonctionnent sans compte, publicité ni analyse d’utilisation. L’équipe de Bridgey ne reçoit ni ne vend le contenu de vos transferts.</p>
       <h2>Ce que voient les autres appareils</h2>
       <p>Les appareils à proximité peuvent voir le nom et l’adresse réseau de votre appareil lors de la détection. Jumelez les appareils uniquement si les codes correspondent. Les contenus sont chiffrés en transit. Certaines métadonnées de connexion restent visibles sur le réseau. Consultez le <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modèle de sécurité</a>.</p>
       <p>L’appareil jumelé peut recevoir les fichiers et le contenu du presse-papiers que vous choisissez, l’état de la batterie et les demandes de sonnerie. Android maintient la connexion au moyen d’un service de premier plan. Vous pouvez modifier les autorisations et les fonctions sur chaque appareil.</p>
+      <h2>Modes de connexion de la version de test 0.7</h2>
+      <p><strong>Code QR</strong><br>Le scanner intégré utilise l’appareil photo du téléphone pour lire localement le code affiché sur le Mac. Bridgey ne conserve et ne transmet aucune image de la caméra. Le code contient une invitation à usage unique valable jusqu’à 90 secondes et les adresses IP locales du Mac. Si le lien s’ouvre dans un navigateur, la requête envoyée à bridgey.ai exclut ces informations.</p>
+      <p><strong>Bluetooth</strong><br>À partir d’Android 12, l’autorisation « Appareils à proximité » permet à Bridgey de détecter le Mac et de s’y connecter directement. Selon vos réglages, les appareils peuvent échanger des pings, l’état de la batterie, du texte du presse-papiers, des informations de lecture et des commandes multimédias.</p>
+      <p><strong>Serveur relais personnel (Relay)</strong><br>Si vous ajoutez un serveur dans Bridgey sur le Mac et l’autorisez sur le téléphone, Bridgey peut l’utiliser automatiquement en cas de perte de la connexion directe. Seuls les pings, l’état de la batterie et le texte du presse-papiers sont disponibles via le relais. Les appareils chiffrent les messages avant l’envoi. Le relais ne dispose pas de la clé de déchiffrement.</p>
+      <p><strong>Données visibles par le serveur</strong><br>Le relais vérifie le code d’accès et voit les adresses IP, les types d’appareils, les horaires de connexion, le volume et le sens du trafic. Le logiciel relais de Bridgey transmet les messages en mémoire sans les enregistrer. Votre hébergeur peut conserver des journaux réseau.</p>
+      <p>Pour désactiver le relais, supprimez-le dans les réglages de Bridgey sur les deux appareils. Chacun conserve sa propre configuration. Le code d’accès reste sur le serveur jusqu’à ce que l’administrateur le remplace ou efface les données du serveur.</p>
       <h2>Accès facultatifs</h2>
       <p>L’accès aux notifications permet à Bridgey de les lire, y compris les messages privés. Le transfert peut communiquer au Mac le nom de l’application, le titre, le texte et les actions disponibles. Les réponses passent par l’application Android d’origine. Vous pouvez filtrer les applications dans les réglages.</p>
       <p>Les commandes d’appel peuvent transmettre les numéros et l’état des appels. Depuis le Mac, vous pouvez passer, accepter, refuser ou terminer des appels sur Android. Bridgey n’accède ni aux contacts, ni au journal d’appels, ni à la base de SMS, ni au son des appels.</p>
@@ -132,11 +162,17 @@
     </section>
     <section id="pt-BR" lang="pt-BR" data-language="Idioma">
       <h1>Política de privacidade do Bridgey</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>O Bridgey conecta seus dispositivos pela rede local. Os apps funcionam sem conta, anúncios, análise de uso ou retransmissão pela nuvem. A equipe do Bridgey não recebe nem vende o conteúdo das transferências.</p>
+      <p>2026-12-30 · Android &amp; macOS · Versão estável 0.6 · Versão de teste 0.7</p>
+      <p>O Bridgey 0.6 conecta seu celular Android diretamente ao Mac pela rede local. A versão de teste 0.7 oferece as opções adicionais de conexão descritas abaixo. As duas versões funcionam sem conta, anúncios ou análise de uso. A equipe do Bridgey não recebe nem vende o conteúdo das transferências.</p>
       <h2>O que outros dispositivos veem</h2>
       <p>Dispositivos próximos podem ver dados de descoberta, como o nome e o endereço de rede do seu dispositivo. Só confirme o pareamento se os códigos forem iguais. Os conteúdos são criptografados em trânsito. Alguns metadados da conexão ficam visíveis na rede. Consulte o <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">modelo de segurança</a>.</p>
       <p>O dispositivo pareado pode receber arquivos e conteúdo da área de transferência selecionados, informações de bateria e solicitações para tocar. O Android usa um serviço em primeiro plano para manter a conexão. Você pode ajustar permissões e funções nos dois dispositivos.</p>
+      <h2>Opções de conexão na versão de teste 0.7</h2>
+      <p><strong>Código QR</strong><br>O leitor integrado usa a câmera do celular para ler o código exibido no Mac. A leitura é feita no próprio celular. O Bridgey não salva nem envia imagens da câmera. O código contém um convite de uso único válido por até 90 segundos e os endereços IP locais do Mac. Se o link abrir no navegador, esses dados ficam fora da solicitação enviada a bridgey.ai.</p>
+      <p><strong>Bluetooth</strong><br>No Android 12 ou superior, a permissão de dispositivos por perto permite que o Bridgey encontre o Mac e se conecte diretamente a ele. Conforme as configurações, os dispositivos podem trocar pings, informações da bateria, texto da área de transferência, dados de reprodução e comandos de mídia.</p>
+      <p><strong>Servidor próprio (Relay)</strong><br>Se você adicionar um servidor no Bridgey para Mac e autorizá-lo no celular, o Bridgey poderá usá-lo automaticamente quando a conexão direta falhar. Essa conexão permite apenas pings, informações da bateria e texto da área de transferência. Os dispositivos criptografam as mensagens antes do envio. O servidor não tem a chave para descriptografá-las.</p>
+      <p><strong>Dados visíveis para o servidor</strong><br>O servidor verifica o código de acesso e vê os endereços IP, os tipos de dispositivo, os horários de conexão, o volume e a direção do tráfego. O software de retransmissão do Bridgey encaminha as mensagens em memória sem salvá-las. Seu provedor de hospedagem pode manter registros de rede.</p>
+      <p>Para desativar o servidor, remova-o nas configurações do Bridgey nos dois dispositivos. Cada um mantém sua própria configuração. O código de acesso fica no servidor até que o administrador o substitua ou exclua os dados do servidor.</p>
       <h2>Acessos opcionais</h2>
       <p>Com acesso às notificações, o Bridgey pode lê-las, inclusive mensagens privadas. O encaminhamento pode enviar ao Mac o nome do app, o título, o texto e as ações disponíveis. As respostas passam pelo app Android de origem. Escolha os apps nos ajustes.</p>
       <p>Os controles de chamadas podem compartilhar números de telefone e o estado das chamadas. Pelo Mac você pode iniciar, atender, recusar e encerrar ligações no Android. O Bridgey não acessa contatos, histórico de chamadas, banco de dados de SMS ou áudio das ligações.</p>
@@ -151,11 +187,17 @@
     </section>
     <section id="hi" lang="hi" data-language="भाषा">
       <h1>Bridgey की निजता नीति</h1>
-      <p>2026-12-29 · Android &amp; macOS · 0.6</p>
-      <p>Bridgey आपके डिवाइस को लोकल नेटवर्क से जोड़ता है। ऐप में खाते, विज्ञापन, उपयोग का विश्लेषण या क्लाउड रिले नहीं हैं। आपके ट्रांसफ़र की सामग्री Bridgey की टीम को नहीं मिलती और टीम उसे बेचती भी नहीं है।</p>
+      <p>2026-12-30 · Android &amp; macOS · स्थिर वर्शन 0.6 · टेस्ट वर्शन 0.7</p>
+      <p>Bridgey 0.6 आपके Android फ़ोन और Mac को लोकल नेटवर्क पर सीधे जोड़ता है। टेस्ट वर्शन 0.7 में कनेक्ट करने के कुछ और विकल्प हैं। दोनों वर्शन बिना खाते के काम करते हैं। इनमें विज्ञापन नहीं हैं और ऐप के इस्तेमाल का विश्लेषण नहीं किया जाता। Bridgey की टीम को आपके ट्रांसफ़र की सामग्री नहीं मिलती और वह इसे बेचती भी नहीं है।</p>
       <h2>दूसरे डिवाइस क्या देख सकते हैं</h2>
       <p>आस-पास के डिवाइस खोज के दौरान आपके डिवाइस का नाम और नेटवर्क पता देख सकते हैं। दोनों कोड एक जैसे हों तभी पेयर करें। भेजी गई सामग्री एन्क्रिप्ट होती है। कनेक्शन से जुड़ी कुछ जानकारी नेटवर्क पर दिखती है। <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">सुरक्षा मॉडल</a> देखें।</p>
       <p>पेयर किए गए डिवाइस को चुनी हुई फ़ाइलें, क्लिपबोर्ड की सामग्री, बैटरी की जानकारी और घंटी बजाने का अनुरोध मिल सकता है। Android कनेक्शन बनाए रखने के लिए फ़ोरग्राउंड सेवा का इस्तेमाल करता है। दोनों डिवाइस पर सुविधाएँ और अनुमतियाँ बदल सकते हैं।</p>
+      <h2>टेस्ट वर्शन 0.7 में कनेक्शन के विकल्प</h2>
+      <p><strong>QR कोड</strong><br>ऐप में मौजूद स्कैनर फ़ोन के कैमरे से Mac पर दिख रहा कोड पढ़ता है। कोड को फ़ोन पर ही प्रोसेस किया जाता है। Bridgey कैमरे की तस्वीरें न तो सहेजता है और न ही भेजता है। कोड में एक बार इस्तेमाल होने वाला निमंत्रण और Mac के लोकल IP पते होते हैं। निमंत्रण अधिकतम 90 सेकंड तक मान्य रहता है। अगर लिंक ब्राउज़र में खुलता है, तो bridgey.ai को भेजे गए अनुरोध में ये जानकारियाँ शामिल नहीं होतीं।</p>
+      <p><strong>Bluetooth</strong><br>Android 12 या इसके बाद के वर्शन पर ‘आस-पास के डिवाइस’ की अनुमति से Bridgey आपका Mac ढूँढकर उससे सीधे जुड़ सकता है। आपकी सेटिंग के अनुसार दोनों डिवाइस पिंग, बैटरी की स्थिति, क्लिपबोर्ड का टेक्स्ट, प्लेबैक की जानकारी और मीडिया कमांड साझा कर सकते हैं।</p>
+      <p><strong>अपना रिले सर्वर (Relay)</strong><br>अगर आप Mac पर Bridgey में रिले सर्वर जोड़ते हैं और फ़ोन पर उसे मंज़ूरी देते हैं, तो सीधा कनेक्शन टूटने पर Bridgey उस सर्वर का अपने आप इस्तेमाल कर सकता है। रिले पर सिर्फ़ पिंग, बैटरी की स्थिति और क्लिपबोर्ड का टेक्स्ट साझा किया जा सकता है। डिवाइस संदेश भेजने से पहले उन्हें एन्क्रिप्ट करते हैं। रिले के पास उन्हें पढ़ने की कुंजी नहीं होती।</p>
+      <p><strong>सर्वर को क्या दिखता है</strong><br>रिले ऐक्सेस कोड की जाँच करता है। उसे IP पते, डिवाइस के प्रकार, कनेक्शन का समय और किस दिशा में कितना डेटा भेजा गया, यह दिखता है। Bridgey का रिले सॉफ़्टवेयर संदेशों को मेमोरी से आगे भेजता है और उन्हें सहेजता नहीं है। आपकी होस्टिंग सेवा नेटवर्क लॉग रख सकती है।</p>
+      <p>रिले बंद करने के लिए दोनों डिवाइस पर Bridgey की सेटिंग से उसे हटाएँ। हर डिवाइस अपनी सेटिंग अलग से सहेजता है। ऐक्सेस कोड सर्वर पर तब तक रहता है जब तक एडमिन उसे बदल नहीं देता या सर्वर का डेटा मिटा नहीं देता।</p>
       <h2>वैकल्पिक अनुमतियाँ</h2>
       <p>अनुमति मिलने पर Bridgey सूचनाएँ पढ़ सकता है। इनमें निजी संदेश भी हो सकते हैं। फ़ॉरवर्ड करने पर ऐप का नाम, शीर्षक, संदेश और उपलब्ध कार्रवाइयाँ Mac को भेजी जा सकती हैं। जवाब उसी Android ऐप से भेजे जाते हैं जहाँ से सूचना आई थी। सेटिंग में ऐप चुन सकते हैं।</p>
       <p>कॉल कंट्रोल से फ़ोन नंबर और कॉल की स्थिति दोनों डिवाइस के बीच साझा हो सकते हैं। आप Mac से Android पर कॉल लगा सकते हैं, उठा सकते हैं, अस्वीकार कर सकते हैं या काट सकते हैं। Bridgey आपके संपर्कों, कॉल इतिहास, एसएमएस डेटाबेस या कॉल की आवाज़ तक पहुँच नहीं लेता।</p>
