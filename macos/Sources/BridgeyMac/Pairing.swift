@@ -559,33 +559,36 @@ final class PairingCoordinator: ObservableObject {
 
     // Let Android try first. If only Mac -> Android works, check the reverse
     // route once for the newly discovered, currently authenticated phone.
-    private func observeLANReturn(_ peers: [DiscoveredPeer]) {
+    private func observeLANReturn(_ peers: [DiscoveredPeer], relayJustConnected: Bool = false) {
         let current = session
-        let id = current?.bluetooth != nil && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
-        guard let peer = lanReturn.update(peers, bluetoothPeer: id),
-              let id, let host = peer.host, let current, case .connected = state else { return }
+        let fallback = current?.bluetooth != nil || current?.relay != nil
+        let id = fallback && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
+        guard let peer = lanReturn.update(peers, fallbackPeer: id, relayJustConnected: relayJustConnected),
+              let id, let host = peer.host, let current, case .connected = state, !fileTransferActive,
+              let pinned = trustedIdentityKey(id), pinned == current.remoteIdentityKey,
+              peer.pairingFingerprint == nil || peer.pairingFingerprint == NearbySelection.fingerprint(of: pinned) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak current] in
             guard let self, let current, self.session === current, self.lanReturn.contains(peer),
-                  case .connected = self.state, self.trustedIdentityKey(id) != nil else { return }
+                  case .connected = self.state, !self.fileTransferActive, self.trustedIdentityKey(id) == pinned else { return }
             let check = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
             self.outgoingLANCheck.start(check) { [weak self, weak current] in
                 guard let current else { return }
-                self?.returnToLAN(peer, from: current)
+                self?.returnToLAN(peer, from: current, pinned: pinned)
             }
         }
     }
 
-    private func returnToLAN(_ peer: DiscoveredPeer, from current: Session) {
+    private func returnToLAN(_ peer: DiscoveredPeer, from current: Session, pinned: String) {
         guard session === current, case let .connected(id, name) = state,
-              id == peer.deviceIDHint, let host = peer.host,
-              lanReturn.contains(peer), trustedIdentityKey(id) != nil else { return }
-        diagnostics.record(category: "bluetooth", event: "lan_return", outcome: "reachable")
+              id == peer.deviceIDHint, let host = peer.host, !fileTransferActive,
+              lanReturn.contains(peer), trustedIdentityKey(id) == pinned else { return }
+        diagnostics.record(category: current.relay == nil ? "bluetooth" : "relay", event: "lan_return", outcome: "reachable")
         cancel()
         lastTrustedEndpoint = nil
         reconnectWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.state == .idle, self.session == nil, !self.waitingBluetooth,
-                  self.invitation == nil, self.trustedIdentityKey(id) != nil,
+                  self.invitation == nil, self.trustedIdentityKey(id) == pinned,
                   self.lanReturn.contains(peer) else { return }
             let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
             self.beginOutgoing(connection, peerName: name, returningPeer: id)
@@ -1331,7 +1334,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func accept(_ connection: NWConnection) {
-        if case .connected = state, usingBluetooth {
+        if case .connected = state, usingBluetooth || session?.relay != nil {
             incomingLANCheck.start(connection)
             return
         }
@@ -1462,7 +1465,7 @@ final class PairingCoordinator: ObservableObject {
                 case "pairing.confirm":
                     guard current.pairingKey != nil, !current.remoteConfirmed else { throw PairingError.invalidMessage }
                 case "pairing.offer": throw PairingError.invalidMessage
-                case "pairing.cancel": current.close(); return
+                case "pairing.cancel": current.onFailure?(); return
                 default:
                     guard current.remoteConfirmed && current.localConfirmed else { throw PairingError.invalidMessage }
                 }
@@ -1907,7 +1910,11 @@ final class PairingCoordinator: ObservableObject {
             reconnectWorkItem?.cancel()
             sendFeatureState()
             publishLocalBattery(force: true)
-            if current.bluetooth == nil && current.relay == nil { current.sendHeartbeat() }
+            if current.relay != nil {
+                observeLANReturn(discoveredPeers, relayJustConnected: true)
+            } else if current.bluetooth == nil {
+                current.sendHeartbeat()
+            }
             scheduleHeartbeat(for: current)
             NSLog("PAIRING verified peer=%@", current.peerName)
         }

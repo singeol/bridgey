@@ -59,7 +59,7 @@ class BridgeyApplication : Application() {
             }.collect { (peers, trustedIds, state) ->
                 val fresh = lanReturn.update(
                     peers, (state as? PairingState.Connected)?.deviceId, trustedIds,
-                    pairing.usingBluetooth || pairing.usingRelay,
+                    pairing.usingBluetooth,
                 )
                 if (isBridgeyEnabled && state is PairingState.Idle && pairing.canAutoConnect()) {
                     peers.firstOrNull {
@@ -70,8 +70,18 @@ class BridgeyApplication : Application() {
                     }
                 } else if (isBridgeyEnabled && state is PairingState.Connected) {
                     lastBatteryIntent?.let(::publishBattery)
-                    fresh?.host?.let { pairing.returnToLan(state.deviceId, it, fresh.port ?: 42_458, state.peerName) }
+                    if (fresh != null) pairing.returnToLan(fresh, fromRelay = false)
                 }
+            }
+        }
+        applicationScope.launch {
+            // Cancel retries immediately on a route, trust, transfer or address change.
+            combine(discovery.peers, pairing.trustedDeviceIds, pairing.state, pairing.fileTransferActive) {
+                peers, trustedIds, state, transferring ->
+                val relayPeer = (state as? PairingState.Connected)?.deviceId?.takeIf { pairing.usingRelay }
+                relayLanCandidate(peers, relayPeer, trustedIds, transferring)
+            }.watchRelayLan { candidate ->
+                if (isBridgeyEnabled) pairing.returnToLan(candidate, fromRelay = true)
             }
         }
         applicationScope.launch {

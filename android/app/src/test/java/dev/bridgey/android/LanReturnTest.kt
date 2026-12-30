@@ -3,6 +3,13 @@ package dev.bridgey.android
 import dev.bridgey.core.discovery.DiscoveredPeer
 import java.net.InetAddress
 import java.net.ServerSocket
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -20,11 +27,79 @@ class LanReturnTest {
         assertNull(tracker.update(peers, "mac", trusted, true))
     }
 
-    @Test fun existingAddressDoesNotOverrideExplicitBluetoothOrRelaySelection() {
+    @Test fun existingAddressDoesNotOverrideExplicitBluetoothSelection() {
         assertNull(tracker.update(listOf(mac), null, trusted, false))
         assertNull(tracker.update(listOf(mac), "mac", trusted, true))
         val moved = mac.copy(host = "192.168.10.3")
         assertEquals(moved, tracker.update(listOf(moved), "mac", trusted, true))
+    }
+
+    @Test fun relayCanReturnWhenWifiWasResolvedBeforeTheHandshake() {
+        assertNull(tracker.update(listOf(mac), null, trusted, false))
+        assertEquals(mac, relayLanCandidate(listOf(mac), "mac", trusted, false))
+        assertNull(relayLanCandidate(listOf(mac), "mac", trusted, true))
+        assertEquals(mac, relayLanCandidate(listOf(mac), "mac", trusted, false))
+        assertNull(relayLanCandidate(listOf(mac), null, trusted, false))
+    }
+
+    @Test fun relayNeverSwitchesToAnotherDeviceOrAnUnusableEndpoint() {
+        assertNull(relayLanCandidate(listOf(mac), "mac", emptySet(), false))
+        assertNull(relayLanCandidate(listOf(mac), "other", trusted, false))
+        val bad = listOf(mac.copy(port = 443), mac.copy(platformHint = "android"),
+            mac.copy(host = null), mac.copy(host = ""), mac.copy(port = null))
+        assertNull(relayLanCandidate(bad, "mac", trusted, false))
+        assertEquals(mac, relayLanCandidate(bad + mac, "mac", trusted, false))
+    }
+
+    @Test fun cachedAddressRetriesWithoutDiscoveryAndStopsWhenTheRouteChanges() = runBlocking {
+        withTimeout(5_000) {
+            val candidates = MutableStateFlow<DiscoveredPeer?>(mac)
+            val attempts = Channel<DiscoveredPeer>(Channel.UNLIMITED)
+            val waits = Channel<Long>(Channel.UNLIMITED)
+            val advance = Channel<Unit>()
+            val cancelled = Channel<Unit>(Channel.UNLIMITED)
+            val watcher = launch {
+                candidates.watchRelayLan(waitForRetry = { millis ->
+                    waits.send(millis)
+                    try { advance.receive() } finally { cancelled.trySend(Unit) }
+                }) { attempts.send(it) }
+            }
+            // Advance virtual delays without publishing another discovery event.
+            for (millis in listOf(8_000L, 16_000L, 32_000L, 60_000L, 60_000L)) {
+                assertEquals(mac, attempts.receive())
+                assertEquals(millis, waits.receive())
+                advance.send(Unit)
+                cancelled.receive()
+            }
+            assertEquals(mac, attempts.receive())
+            assertEquals(60_000L, waits.receive())
+            candidates.value = null
+            cancelled.receive()
+            assertFalse(advance.trySend(Unit).isSuccess)
+            val moved = mac.copy(host = "192.168.10.3")
+            candidates.value = moved
+            assertEquals(moved, attempts.receive())
+            assertEquals(8_000L, waits.receive())
+            watcher.cancelAndJoin()
+        }
+    }
+
+    @Test fun disappearingCandidateCancelsAnInFlightProbe() = runBlocking {
+        withTimeout(5_000) {
+            val candidates = MutableStateFlow<DiscoveredPeer?>(mac)
+            val started = Channel<Unit>()
+            val stopped = Channel<Unit>(Channel.UNLIMITED)
+            val watcher = launch {
+                candidates.watchRelayLan {
+                    started.send(Unit)
+                    try { awaitCancellation() } finally { stopped.trySend(Unit) }
+                }
+            }
+            started.receive()
+            candidates.value = null
+            stopped.receive()
+            watcher.cancelAndJoin()
+        }
     }
 
     @Test fun ignoresUntrustedOtherAndUnresolvedDevices() {

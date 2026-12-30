@@ -1,6 +1,8 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.9 (46)** on Android and **0.7.0-alpha.10 (47)** on macOS.
+The baseline is **0.7.0-alpha.9 (46)** on Android and **0.7.0-alpha.10 (47)**
+on macOS. For the [relay return checks](#return-from-relay-to-wi-fi),
+use builds from the same commit containing the fix on both platforms.
 Both apps can initiate the return to LAN from Bluetooth. Remote input and
 slides are on a separate development branch.
 Record the commit, OS versions, device models, route shown by each app and
@@ -74,3 +76,23 @@ network. A local Docker check alone cannot establish internet reachability.
 - Stop the server, rotate the access code and revoke the route on each
   endpoint. Confirm that local pairing still works and that **Turn off
   Bridgey** on Android stops all connection attempts.
+
+## Return from relay to Wi-Fi
+
+Pending device verification. Start with a trusted pair and a working
+self-hosted relay. Use Ping to check the route before and after each change.
+Leave Bluetooth off and avoid manual reconnection during these checks.
+
+1. With the phone on mobile data and the Mac on Wi-Fi, wait for the relay
+   hostname on both devices. Join the same Wi-Fi from the phone. Expect
+   LAN on both devices without a new code. Check one Ping in each direction.
+2. Repeat with local discovery available before the relay connects. Block
+   direct TCP on port 42458 in a test network while allowing discovery and
+   relay traffic. Verify that Ping still works through the relay. Restore
+   direct TCP without changing the address. Allow up to one retry interval
+   (60 seconds) plus the time needed to reconnect.
+3. Allow only the Mac to initiate a LAN connection. After the Mac discovers
+   the phone, check that it tries the reverse direction and restores LAN.
+4. While direct TCP is blocked, remove the phone from Wi-Fi or turn off
+   Bridgey. A pending retry must stop. A nearby second device must never
+   take over the session. Repeat the Bluetooth and QR checks above.

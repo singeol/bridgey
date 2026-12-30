@@ -66,6 +66,14 @@ Android. Each endpoint can remove its configuration independently.
 - Try local discovery first and wait for a direct connection before dialing
   the configured server. Each installation is for one pair. Both endpoints
   must be online. Only Ping, battery status and clipboard are enabled.
+- In the next test build, Android checks for the same trusted Mac even
+  if discovery found it before the relay connected. The Mac can also
+  check the reverse path. A failed TCP check keeps the relay session
+  open. Android retries while the same address remains visible, starting
+  after eight seconds and backing off to once per minute.
+- Once a check succeeds, Bridgey closes the relay session and connects
+  directly. Both devices verify the saved identity again. A switch may
+  briefly interrupt the connection. No active file transfer is moved.
 - Test different networks, a relay outage, denied consent on one device
   and revocation during a session. Verify that local use still works with
   the relay unreachable and that a forgotten device cannot reconnect.

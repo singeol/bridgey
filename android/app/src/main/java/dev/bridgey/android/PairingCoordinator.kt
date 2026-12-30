@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.RequiresApi
+import dev.bridgey.core.discovery.DiscoveredPeer
 import java.io.Closeable
 import java.io.InputStream
 import android.content.ClipData
@@ -347,35 +348,44 @@ class PairingCoordinator(
     }
 
     @Volatile private var automaticRetryAfter = 0L
+    // A failed idle connection may predate the Wi-Fi change. Only throttle
+    // the relay handoff if we actually left a working route to try LAN.
+    @Volatile private var relayReturnAfter = 0L
 
     internal fun canAutoConnect(): Boolean = SystemClock.elapsedRealtime() >= automaticRetryAfter
 
-    internal suspend fun returnToLan(peer: String, host: String, port: Int, name: String) {
+    internal suspend fun returnToLan(candidate: DiscoveredPeer, fromRelay: Boolean) {
         val current = session ?: return
-        if (!current.bluetooth && current.relay?.peer != peer) return
-        if (current.remoteDeviceId != peer || !current.localConfirmed || !current.remoteConfirmed ||
-            trust.identityKey(peer) == null) return
-        if (current.bluetooth) {
-            if (port != this.port) return
-            val reachable = withContext(Dispatchers.IO) { lanListenerReachable(host, port) }
-            if (session !== current || trust.identityKey(peer) == null ||
-                (mutableState.value as? PairingState.Connected)?.deviceId != peer) return
-            if (!reachable) {
-                diagnostics.record("bluetooth", "lan_return", "unreachable")
-                android.util.Log.i("Bridgey", "BLUETOOTH LAN unreachable")
-                return
-            }
-            diagnostics.record("bluetooth", "lan_return", "started")
-            android.util.Log.i("Bridgey", "BLUETOOTH LAN return started")
-        }
-        // Release the Mac's single session before starting a fresh, identity-pinned
-        // handshake. The explicit cancellation lets the Mac stop waiting on L2CAP.
+        val peer = candidate.deviceIdHint ?: return
+        val host = candidate.host ?: return
+        if (candidate.port != port || current.remoteDeviceId != peer ||
+            !current.localConfirmed || !current.remoteConfirmed || mutableFileTransferActive.value) return
+        if (fromRelay) {
+            if (current.relay?.peer != peer || SystemClock.elapsedRealtime() < relayReturnAfter) return
+        } else if (!current.bluetooth) return
+        val pinned = trust.identityKey(peer) ?: return
+        if (pinned != current.remoteIdentityKey) return
+        if (candidate.pairingFingerprint != null &&
+            candidate.pairingFingerprint != NearbySelection.fingerprintOf(pinned)) return
+
+        // Never sacrifice a working fallback just because a multicast record exists.
+        val reachable = withContext(Dispatchers.IO) { lanListenerReachable(host, port) }
+        val state = mutableState.value as? PairingState.Connected ?: return
+        if (session !== current || state.deviceId != peer || trust.identityKey(peer) != pinned ||
+            mutableFileTransferActive.value) return
+        val route = if (fromRelay) "relay" else "bluetooth"
+        diagnostics.record(route, "lan_return", if (reachable) "started" else "unreachable")
+        if (!reachable) return
+
+        // The probe carries no data. The replacement connection still has to
+        // authenticate the same trusted peer before any feature is available.
         automaticRetryAfter = SystemClock.elapsedRealtime() + 30_000
-        if (current.bluetooth) cancel() else dismiss()
-        pair(host, port, name, returningPeer = peer)
+        if (fromRelay) relayReturnAfter = automaticRetryAfter
+        cancel()
+        pair(host, port, state.peerName, returningPeer = peer)
     }
 
-    internal fun selectNearby(peer: dev.bridgey.core.discovery.DiscoveredPeer) {
+    internal fun selectNearby(peer: DiscoveredPeer) {
         val host = peer.host ?: return
         pair(host, peer.port ?: 42_458, peer.deviceNameHint,
             selection = NearbySelection.fromTap(peer, trustedDeviceIds.value))
@@ -1725,7 +1735,10 @@ class PairingCoordinator(
     private fun completeIfConfirmed(current: Session) {
         if (current.localConfirmed && current.remoteConfirmed) {
             if (session !== current) return
-            if (current.relay == null && !current.bluetooth) automaticRetryAfter = 0
+            if (current.relay == null && !current.bluetooth) {
+                automaticRetryAfter = 0
+                relayReturnAfter = 0
+            }
             trust.save(current.remoteDeviceId, current.peerName, current.remoteIdentityKey!!)
             mutableState.value = PairingState.Connected(current.remoteDeviceId, current.peerName)
             diagnostics.record("pairing", "connected")

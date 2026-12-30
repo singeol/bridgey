@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 // A probe only establishes TCP. It never calls the pairing decoder, sends
-// application data, changes trust, or replaces the active Bluetooth session.
+// application data, changes trust, or replaces an active Bluetooth or relay session.
 @MainActor
 final class LANAvailabilityCheck {
     private var active: NWConnection?
@@ -47,14 +47,19 @@ final class LANAvailabilityCheck {
 struct LANReturnTracker {
     private var previous: [DiscoveredPeer] = []
 
-    mutating func update(_ peers: [DiscoveredPeer], bluetoothPeer: String?) -> DiscoveredPeer? {
+    // A user-selected Bluetooth session wins over a previously visible LAN
+    // endpoint. A relay session is automatic, so consider cached endpoints
+    // once when the relay becomes ready as well as on new Bonjour results.
+    mutating func update(
+        _ peers: [DiscoveredPeer], fallbackPeer: String?, relayJustConnected: Bool = false
+    ) -> DiscoveredPeer? {
         defer { previous = peers }
-        guard let id = bluetoothPeer else { return nil }
+        guard let id = fallbackPeer else { return nil }
         return peers.first { peer in
-            guard peer.deviceIDHint == id, let host = peer.host, peer.port == 42_458,
+            guard peer.deviceIDHint == id, peer.platformHint == "android", let host = peer.host, peer.port == 42_458,
                   host.lowercased().hasSuffix(".local.") || host.lowercased().hasSuffix(".local")
             else { return false }
-            return !previous.contains { $0.deviceIDHint == id && $0.host == host && $0.port == peer.port }
+            return relayJustConnected || !previous.contains { $0.deviceIDHint == id && $0.host == host && $0.port == peer.port }
         }
     }
 

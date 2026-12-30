@@ -10,29 +10,43 @@ final class LANReturnTests: XCTestCase {
 
     func testOnlyNewlyResolvedBluetoothPeerCanTriggerReturn() {
         var tracker = LANReturnTracker()
-        XCTAssertNil(tracker.update([phone], bluetoothPeer: nil))
-        XCTAssertNil(tracker.update([phone], bluetoothPeer: "phone"))
-        XCTAssertNil(tracker.update([], bluetoothPeer: "phone"))
-        XCTAssertEqual(tracker.update([phone], bluetoothPeer: "phone"), phone)
-        XCTAssertNil(tracker.update([phone], bluetoothPeer: "phone"))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: nil))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
+        XCTAssertNil(tracker.update([], fallbackPeer: "phone"))
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone"), phone)
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
         XCTAssertTrue(tracker.contains(phone))
-        XCTAssertNil(tracker.update([], bluetoothPeer: "phone"))
+        XCTAssertNil(tracker.update([], fallbackPeer: "phone"))
         XCTAssertFalse(tracker.contains(phone))
+    }
+
+    func testRelayRechecksExistingPeerOnceAfterTheHandshake() {
+        var tracker = LANReturnTracker()
+        XCTAssertNil(tracker.update([phone], fallbackPeer: nil))
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone", relayJustConnected: true), phone)
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "other", relayJustConnected: true))
+        var invalid = phone
+        invalid.port = 443
+        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", relayJustConnected: true))
+        invalid.port = 42_458
+        invalid.host = "phone.example.org"
+        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", relayJustConnected: true))
     }
 
     func testWrongPeerPortAndNonlocalHostsDoNotTriggerReturn() {
         var tracker = LANReturnTracker()
-        XCTAssertNil(tracker.update([phone], bluetoothPeer: "other"))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "other"))
         var candidate = phone
         candidate.port = 443
-        XCTAssertNil(tracker.update([candidate], bluetoothPeer: "phone"))
+        XCTAssertNil(tracker.update([candidate], fallbackPeer: "phone"))
         candidate.port = 42_458
         candidate.host = "phone.example.org."
-        XCTAssertNil(tracker.update([candidate], bluetoothPeer: "phone"))
+        XCTAssertNil(tracker.update([candidate], fallbackPeer: "phone"))
         candidate.host = nil
-        XCTAssertNil(tracker.update([candidate], bluetoothPeer: "phone"))
+        XCTAssertNil(tracker.update([candidate], fallbackPeer: "phone"))
         candidate.host = "phone.local"
-        XCTAssertEqual(tracker.update([candidate], bluetoothPeer: "phone"), candidate)
+        XCTAssertEqual(tracker.update([candidate], fallbackPeer: "phone"), candidate)
     }
 
     @MainActor
