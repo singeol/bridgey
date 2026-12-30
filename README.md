@@ -7,6 +7,18 @@ Bridgey runs on your phone and in the Mac menu bar. No account, telemetry or clo
 
 [Try the interactive demo](https://bridgey.ai/#try) · [Setup guide](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/) · [Join the Google Play test list](https://bridgey.ai/testing/)
 
+## Help test Bridgey 0.7 on Google Play
+
+Have an Android 8+ phone and an Apple silicon Mac running macOS 13 or later?
+[Request a test invitation](https://bridgey.ai/testing/) from the email address
+you use in Google Play. Keep your address and pairing codes out of public issues.
+
+When the test opens, follow the invitation to join in Google Play and stay
+enrolled for at least 14 consecutive days. Try sending a file over Wi-Fi,
+pairing by QR code and reconnecting after sleep. Tell us where you got stuck.
+[Mac build 48 and setup instructions](https://bridgey.ai/testing/mac/) are for
+Android build 48. Update both devices together.
+
 ## Install Bridgey 0.6.0
 
 | Device | Stable download | Requires |

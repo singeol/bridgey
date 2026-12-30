@@ -63,10 +63,13 @@ class WebsiteTest(unittest.TestCase):
     def test_mac_companion_download(self):
         page = Page(ROOT / "testing/mac/index.html")
         downloads = [link for link in page.links if link.endswith(".dmg")]
-        self.assertEqual(len(downloads), 1)
-        dmg = page.path.parent / downloads[0]
-        self.assertIn(f"shasum -a 256 {dmg.name}", page.source)
-        self.assertIn(f"<samp>{hashlib.sha256(dmg.read_bytes()).hexdigest()}</samp>", page.source)
+        self.assertEqual(downloads, ["Bridgey-macOS-48.dmg", "Bridgey-macOS-47.dmg"])
+        self.assertIn("Use build 48 on both devices", page.source)
+        for link in downloads:
+            with self.subTest(download=link):
+                dmg = page.path.parent / link
+                self.assertIn(f"shasum -a 256 {dmg.name}", page.source)
+                self.assertIn(f"<samp>{hashlib.sha256(dmg.read_bytes()).hexdigest()}</samp>", page.source)
 
     def test_repository_and_site_cross_links(self):
         repo = ROOT.parent
@@ -184,11 +187,13 @@ class WebsiteTest(unittest.TestCase):
                     self.assertIn("<h1>", block)
                     self.assertIn("mailto:support@bridgey.ai", block)
                     if section == "privacy":
-                        self.assertIn("SECURITY.md", block)
+                        for text in ("SECURITY.md", "47", "48", "15", "Google Play", "GitHub", "HTTPS"):
+                            self.assertIn(text, block)
                         self.assertIn("security/advisories/new", block)
                     else:
                         self.assertIn(f"privacy/index.html#{code}", block)
-                        self.assertIn("14", block)
+                        for text in ("14", "QR", "Bluetooth", "Google"):
+                            self.assertIn(text, block)
                         invitation = re.search(r'href="(mailto:[^"]+)"', block)[1]
                         url = urlsplit(invitation.replace("&amp;", "&"))
                         self.assertEqual(url.path, "support@bridgey.ai")
