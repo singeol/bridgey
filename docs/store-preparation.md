@@ -2,7 +2,7 @@
 
 ## Before submission
 
-- [ ] Complete the [paired-device tests](testing-0.6.md) with a matching Mac and Android build. Record failures, versions and the selected player.
+- [ ] Complete the [paired-device tests](testing-0.7.md) with a matching Mac and Android build. Record failures, versions and the selected player.
 - [ ] Check the public downloads, support contact and privacy notice before entering the URLs in either console. The proposed [privacy page](../website/privacy/index.html) must be live at https://bridgey.ai/privacy/ first.
 - [x] Capture Android screenshots with fictional content in an isolated emulator. Review both themes for personal information.
 - [ ] Capture matching macOS screenshots with fictional content.
@@ -47,10 +47,30 @@ keep audio on your phone or headset. No Bridgey account is required.
 быстрый ответ, отправьте его с Mac. При управлении звонками звук остаётся
 на телефоне или гарнитуре. Аккаунт Bridgey не нужен.
 
-## Reviewer walkthrough
+## Reviewer walkthrough for build 48
 
-Use an Android phone and Apple Silicon Mac on one LAN that allows direct
-connections. Open the Mac menu-bar app, select the phone, confirm matching
-codes on both devices and share a small file from Android. Repeat with
-optional phone and notification access denied. Include a working companion
-download link for the exact review version before submission.
+No account, payment or login is required. Install Mac build 48 from https://bridgey.ai/testing/mac/ on an Apple silicon Mac with macOS 13+. Open Bridgey 48 on both devices on the same Wi-Fi. Allow local network access. On Android select Mac under Nearby. Compare the six digits and confirm on the Mac if they match. Tap Ping on Android. Allow optional permissions when testing each feature. The guide covers QR, Bluetooth and optional self-hosted relay setup.
+
+## Data safety review before the closed test
+
+Check the [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469)
+against the final Play build and all active tracks. See the [public notice](https://bridgey.ai/privacy/).
+
+- Local discovery announces a temporary UUID and a rotating recognition hint
+  by multicast while Bridgey is on. A paired device can associate the hint
+  with a saved identity. The hint is pseudonymous and visible on the LAN.
+  Treat it conservatively as a device identifier when reviewing the blanket
+  encryption claim. Turning off Bridgey stops discovery along with the service.
+- Encrypted content is readable only on the two devices. A configured relay
+  sees a pair token, addresses, roles, timing and traffic volume. The supplied
+  server handles messages in memory. Hosting logs can outlive a session.
+  Check metadata separately from end-to-end encrypted content.
+- The [Play update API](https://developer.android.com/guide/playcore/in-app-updates)
+  runs on request. Google documents encrypted device metadata, version and
+  app module/asset inventory with a retention period. Check whether a field
+  identifies a device. Module inventory is specific to Bridgey. Direct installs
+  query GitHub over HTTPS. No app usage analytics SDK is included.
+- Use app functionality for connection and update requests. Distinguish an
+  optional request from automatic discovery. User-initiated transfer and
+  service-provider exemptions require separate review for sharing. Review
+  installed build behavior before certifying any declaration.

@@ -24,13 +24,13 @@ the alternatives available to that pair.
 
 Select a new nearby device on either screen. Compare the six digits on both
 screens and confirm on the other device. Cancel if the codes differ. A
-selection expires after 90 seconds of waiting for confirmation. Older peers
-can require confirmation on both screens. Trusted devices reconnect automatically.
+selection expires after 90 seconds of waiting for confirmation. Both clients need build 48.
+Trusted devices reconnect automatically.
 
 If discovery fails, use **Show QR code** on Mac. Scan with the system camera,
 tap the link, then approve the connection in Bridgey. If a browser opens,
 tap **Open Bridgey**. The built-in **Scan QR code** action also works offline
-and reads codes from older Mac builds. If camera access is unavailable,
+with a matching Mac build. If camera access is unavailable,
 try discovery again on the same Wi-Fi or phone hotspot.
 
 On the Mac, **Show QR code** and **Bluetooth** stay available during a

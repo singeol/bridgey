@@ -24,17 +24,16 @@ checks do not count as physical device checks.
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   48 and the **Build** artifact for Mac 48. The Android source tree must
-   match across these two commits.
+   48 and the **Build** artifact for Mac 48 from the same commit.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 46, and signing
+2. Check the APK package `dev.bridgey.android`, build 48, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
    and its data.
-3. Before updating the Mac, check direct reconnection and Ping with the
-   previous Mac app. Quit Bridgey on Mac and replace it with the candidate.
+3. Expect the previous Mac app to remain disconnected until updated.
+   Quit Bridgey on Mac and replace it with the candidate.
    Mac test packages use ad hoc signing. Check that the existing pairing,
    device names and feature switches survive on both sides.
 

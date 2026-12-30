@@ -50,16 +50,15 @@ The future transport design must not be advertised as an implemented guarantee.
 
 ## Connectivity preview
 
-The following additions are experimental in the 0.7 preview. The direct socket
-still uses the native transport above.
+These additions are experimental in the 0.7 preview. For build 48, use
+the discovery and encrypted transport described at the top of this document.
 
-- A manual tap on a new LAN peer can select its UUID and `pairfp` for one
-  attempt on port 42458. The optional TXT value is standard padded Base64
-  of SHA-256 over the UTF-8 bytes of the Base64 signing public key string.
-  Discovery is unauthenticated. The offer sets `manualPairing: true` so
+- A manual tap on a new LAN peer selects its rotating alias and `pairfp` for
+  one attempt on port 42458. Discovery is unauthenticated. The encrypted
+  `pairing.intro` sets `manualPairing: true` so
   the receiver requires explicit approval after the user compares both
   codes. This flag can only request a prompt. The selecting device waits
-  for a verified confirmation matching the selected UUID and fingerprint
+  for a verified confirmation matching the selected alias and hint
   before sending its own. Both peers check the normal proofs, signatures
   and any stored identity. The selection expires after 90 seconds at the
   code prompt. Retries and other transports never inherit this selection.
@@ -67,7 +66,7 @@ still uses the native transport above.
   The fragment stays out of the web request. Only the built-in scanner also
   reads the old `bridgey:pair:1:<lowercase-uuid>:<ipv4>[,<ipv4>…]` format. A scanner
   accepts one to four distinct private IPv4 literals on fixed TCP port 42458.
-  Use `qr:<uuid>` as `messageId` in `pairing.offer` and `pairing.answer`.
+  Use `qr:<uuid>` as `messageId` in both encrypted `pairing.intro` messages.
   The Mac checks its current interface addresses and consumes a matching
   invitation once within 90 seconds. Complete the normal pairing flow.
 - The Mac [publishes an encrypted L2CAP channel](https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/publishl2capchannel%28withencryption%3A%29)
