@@ -1,5 +1,6 @@
 """Check the self-contained Pages site before it can ship."""
 
+import hashlib
 import json
 from html.parser import HTMLParser
 from pathlib import Path
@@ -41,8 +42,9 @@ class WebsiteTest(unittest.TestCase):
         for path, page in pages.items():
             with self.subTest(page=path):
                 self.assertEqual(len(page.ids), len(set(page.ids)))
-                if path == ROOT / "pair/index.html":
+                if path in (ROOT / "pair/index.html", ROOT / "testing/mac/index.html"):
                     self.assertIn('name="robots" content="noindex,nofollow"', page.source)
+                    self.assertNotIn("https://bridgey.ai/" + str(path.parent.relative_to(ROOT)) + "/", urls)
                 else:
                     self.assertIn("https://bridgey.ai/" + str(path.relative_to(ROOT))[:-len("index.html")], urls)
                 for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page.source, re.S):
@@ -57,6 +59,14 @@ class WebsiteTest(unittest.TestCase):
                     if url.fragment:
                         self.assertIn(url.fragment, pages[target].ids)
         ElementTree.parse(ROOT / "assets/bay.svg")
+
+    def test_mac_companion_download(self):
+        page = Page(ROOT / "testing/mac/index.html")
+        downloads = [link for link in page.links if link.endswith(".dmg")]
+        self.assertEqual(len(downloads), 1)
+        dmg = page.path.parent / downloads[0]
+        self.assertIn(f"shasum -a 256 {dmg.name}", page.source)
+        self.assertIn(f"<samp>{hashlib.sha256(dmg.read_bytes()).hexdigest()}</samp>", page.source)
 
     def test_repository_and_site_cross_links(self):
         repo = ROOT.parent

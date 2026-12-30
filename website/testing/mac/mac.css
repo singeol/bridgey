@@ -1,0 +1,40 @@
+.wrap {width:min(1040px,90%)}
+.privacy-link {font-size:15px;color:var(--muted)}
+.privacy-link:hover {color:white;text-decoration:underline}
+.mac-intro {display:grid;grid-template-columns:1.13fr 1fr;align-items:center;gap:3%}
+.mac-intro h1 {margin-top:17px;font-size:clamp(38px,5.5vw,68px);letter-spacing:-.05em}
+.mac-intro p {max-width:45ch}
+.mac-intro .spec {font-size:15px;margin-top:12px}
+.mac-intro .verify {display:inline-block;margin-top:6px;font-size:14px}
+.devices {display:block;width:100%;filter:drop-shadow(0 18px 22px #09071c66)}
+.setup,.more-info {border-top:1px solid var(--line);padding:38px 0 46px}
+.setup h2,.more-info h2 {margin:0 0 26px}
+.setup ol {display:grid;grid-template-columns:repeat(3,1fr);gap:5%;padding:0;margin:0;list-style:none;counter-reset:step}
+.setup li {counter-increment:step}
+.setup h3 {display:flex;align-items:center;font-size:19px;letter-spacing:-.02em;gap:10px;margin:0 0 12px}
+.setup h3::before {content:counter(step);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#cbbaff1a;color:var(--aqua);font-size:15px;font-weight:600}
+.setup p {font-size:16px;margin-top:10px}
+b {color:var(--ink);font-weight:600}
+details {scroll-margin-top:16px}
+details:first-of-type {border-top:1px solid var(--line)}
+summary {font-weight:580;padding:16px 32px 16px 0}
+details[open] {padding-bottom:22px}
+details[open] summary {padding-bottom:10px}
+details p {max-width:82ch;margin:0 0 12px!important}
+details p:last-child {margin:0!important}
+code,samp {display:block;max-width:max-content;overflow-wrap:anywhere;user-select:all;font:14px/1.6 ui-monospace,Menlo,monospace}
+code {padding:8px 14px;background:#cbbaff12;border-radius:8px;margin:12px 0}
+samp {margin-top:10px;color:var(--aqua)}
+@media(max-width:850px) {
+  .setup ol {gap:3%}
+  .setup h3 {font-size:17px;gap:7px}
+}
+@media(max-width:740px) {
+  .mac-intro,.setup ol {display:block}
+  .devices {display:none}
+  .mac-intro h1 {font-size:clamp(36px,9vw,54px)}
+  .mac-intro .spec {font-size:14px}
+  .setup,.more-info {padding:30px 0}
+  .setup li+li {margin-top:24px}
+  .setup h3 {font-size:19px;gap:10px;margin-bottom:8px}
+}

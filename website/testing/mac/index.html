@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridgey for Mac · Android 0.7 testing</title>
+  <meta name="description" content="Download Bridgey for Mac build 47, pair with the Android 0.7 test app and check the connection.">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="canonical" href="https://bridgey.ai/testing/mac/">
+  <link rel="icon" href="../../assets/bridgey-icon.png">
+  <link rel="stylesheet" href="../../home.css?v=50">
+  <link rel="stylesheet" href="../../guide.css?v=50">
+  <link rel="stylesheet" href="mac.css">
+  <meta property="og:title" content="Bridgey for Mac · Android 0.7 testing">
+  <meta property="og:url" content="https://bridgey.ai/testing/mac/">
+  <meta property="og:image" content="https://bridgey.ai/assets/bridgey-preview.png">
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="../../index.html"><img src="../../assets/bridgey-icon.png" alt="" width="38" height="38">Bridgey</a>
+    <a class="privacy-link" href="../../privacy/index.html#en">Privacy</a>
+  </header>
+  <main class="wrap">
+    <section class="mac-intro" aria-labelledby="title">
+      <div>
+        <div class="eyebrow"><span></span>Android 0.7 testing</div>
+        <h1 id="title">Bridgey for Mac</h1>
+        <p>Use this companion app to pair your Mac with the Android test build. No account, password or purchase is required.</p>
+        <a class="cta invitation-link" href="Bridgey-macOS-47.dmg" download>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          Download Mac build 47
+        </a>
+        <p class="spec">Apple silicon · macOS 13 or later · 4 MB DMG</p>
+        <a class="verify" href="#verify">Test signature and SHA-256</a>
+      </div>
+      <svg class="devices" viewBox="0 0 480 300" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="metal" x1="0" x2=".8" y1="0" y2="1">
+            <stop stop-color="#f0ebff"/><stop offset=".44" stop-color="#9789b9"/><stop offset="1" stop-color="#504a76"/>
+          </linearGradient>
+          <linearGradient id="screen" x1=".2" y1="0" x2=".8" y2="1">
+            <stop stop-color="#23224f"/><stop offset=".6" stop-color="#6656b3"/><stop offset="1" stop-color="#d6b7ef"/>
+          </linearGradient>
+          <linearGradient id="edge" x2="0" y2="1">
+            <stop stop-color="#e6dcfc"/><stop offset=".55" stop-color="#ada5c8"/><stop offset="1" stop-color="#544c69"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="231" cy="254" rx="217" ry="12" fill="#060510" opacity=".48"/>
+        <rect x="44" y="36" width="338" height="209" rx="15" fill="#100f1c" stroke="url(#metal)" stroke-width="3"/>
+        <rect x="51" y="43" width="324" height="194" rx="9" fill="url(#screen)"/>
+        <path d="M51 201Q137 39 375 132V237H51Z" fill="#e1baff" opacity=".15"/>
+        <path d="M51 157Q187 279 375 83V237H51Z" fill="#1e155e" opacity=".25"/>
+        <path d="M183 43h60v5q0 6-6 6h-48q-6 0-6-6Z" fill="#100f1c"/>
+        <path d="M12 242h402q-2 14-22 14H34q-20 0-22-14" fill="url(#edge)"/>
+        <path d="M180 242h66q0 5-6 5h-54q-6 0-6-5" fill="#746d90"/>
+        <image href="../../assets/bridgey-icon.png" x="177" y="104" width="72" height="72"/>
+        <rect x="350" y="89" width="94" height="182" rx="18" stroke="url(#metal)" stroke-width="3" fill="#111021"/>
+        <rect x="355" y="94" width="84" height="172" rx="13" fill="url(#screen)"/>
+        <circle cx="397" cy="102" r="3" fill="#110d21"/>
+        <image href="../../assets/bridgey-icon.png" x="376" y="159" width="42" height="42"/>
+        <path d="M384 260h26" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M261 140h14c31 0 19 40 52 40h37" stroke="#fff" stroke-dasharray="1 7" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="301" cy="160" r="16" fill="#87f0d7" stroke="#221c4d" stroke-width="3"/>
+        <path d="m295 160 4 4 8-8" stroke="#182341" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </section>
+    <section class="setup" aria-labelledby="pair">
+      <h2 id="pair">Pair over Wi-Fi</h2>
+      <ol>
+        <li><h3>Open both apps</h3>
+          <p>On your Mac, open the DMG, drag Bridgey to Applications and launch it. Click the Bridgey icon in the menu bar. On Android, open the test app. Choose <b>Get started</b> on each welcome screen.</p></li>
+        <li><h3>Select your Mac</h3>
+          <p>Join the same Wi-Fi network on both devices. Allow local network access if asked. On Android, tap your Mac under <b>Nearby</b>. The network must allow devices to connect to each other.</p></li>
+        <li><h3>Check the six digits</h3>
+          <p>Compare the codes on both screens. If they match, click <b>Codes match</b> on the Mac. Otherwise, cancel. On Android, tap <b>Ping</b> and look for <b>Ping delivered</b>.</p></li>
+      </ol>
+    </section>
+    <section class="more-info" aria-labelledby="testing">
+      <h2 id="testing">Testing notes</h2>
+      <details id="verify" open>
+        <summary>Installing this test build</summary>
+        <p>Bridgey 0.7.0-alpha.10 (47) uses an ad hoc signature and has no Apple notarization. If your Mac cannot verify the developer, check the download and follow <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> only if you trust the source and your device policy allows it.</p>
+        <p>In Terminal, run this command from the folder containing the DMG. If the SHA-256 value differs, discard the download.</p>
+        <code>shasum -a 256 Bridgey-macOS-47.dmg</code>
+        <samp>d55cb7f5d05ffde00d05342bfd5d359b1c329f85b51c322a0cbd6db12e1b6024</samp>
+      </details>
+      <details>
+        <summary>Files, clipboard and optional permissions</summary>
+        <p>On Wi-Fi, tap <b>File</b> on Android and choose a small test file. Accept the transfer if prompted. Copy sample text and tap <b>Clipboard</b> to send it. Use test data on both devices.</p>
+        <p>In Settings, check which features are enabled on both devices. Notification forwarding needs notification access on Android. Call controls need phone permissions and a phone with cellular service. To test media controls, play a local track in Music on the Mac and allow Automation if prompted.</p>
+      </details>
+      <details>
+        <summary>If your Mac does not appear</summary>
+        <p>Check local network permissions and use a network without client isolation. In the Mac menu, click <b>Show QR code</b>. Keep the menu open. On Android, tap the <b>QR</b> scanner, allow camera access and scan the Mac screen. For first pairing, compare the codes and confirm on both devices only if they match.</p>
+        <p>The QR code is an optional invitation generated on your Mac. You can repeat setup from <b>Settings → Paired devices → Forget device</b> on both devices.</p>
+      </details>
+      <details>
+        <summary>Bluetooth without shared Wi-Fi</summary>
+        <p>Use Android 12 or later. Turn on Bluetooth on both devices and disconnect the phone from Wi-Fi. Once the local connection ends, choose <b>Bluetooth</b> in the Mac menu, then on Android within 90 seconds. Allow Bluetooth or Nearby devices access and compare codes if prompted. Try <b>Ping</b>, battery, clipboard or media controls.</p>
+      </details>
+      <details>
+        <summary>Optional self-hosted relay</summary>
+        <p>The relay connects one paired phone and Mac on separate networks. It supports Ping, battery and clipboard text. You can test all three on Wi-Fi without a server.</p>
+        <p>For a relay test, point a public DNS name directly at your Linux server with Docker Compose and TCP port 443 available. Download the <a href="https://github.com/singeol/bridgey/tree/8c8c8e7ec3fb653ff275bf8040881df346b378e0/relay">relay source for build 47</a>. From the repository’s <b>relay</b> directory, run the following command with your own hostname. Review the certificate terms before proceeding.</p>
+        <code>./setup.sh relay.example.org</code>
+        <p>While paired over Wi-Fi, open <b>Settings → Paired devices</b> on the Mac. Expand the phone, choose <b>Use my own relay</b>, paste the private setup code and click <b>Send to phone</b>. Clear the clipboard. Verify your hostname on Android before tapping <b>Allow</b>. Switch the phone to mobile data and wait for the relay hostname before testing Ping. Keep your setup code private.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="../index.html">Android testing</a>
+    <a href="https://github.com/singeol/bridgey/tree/8c8c8e7ec3fb653ff275bf8040881df346b378e0">Build 47 source</a>
+  </footer>
+</body>
+</html>
