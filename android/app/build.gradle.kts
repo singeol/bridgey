@@ -62,8 +62,18 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     testImplementation("junit:junit:4.13.2")
+    // The local JVM's android.jar only contains throwing stubs for JSONObject.
+    testImplementation("org.json:json:20260814")
 }
 
+val macTestPeer = providers.gradleProperty("bridgey.macTestPeer")
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("bridgey.repoRoot", rootProject.projectDir.parentFile.absolutePath)
+    if (macTestPeer.isPresent) {
+        inputs.file(macTestPeer.get())
+        systemProperty("bridgey.macTestPeer", macTestPeer.get())
+        testLogging.events("passed", "failed", "skipped")
+    } else {
+        exclude("**/MacInteropTest*")
+    }
 }

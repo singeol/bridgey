@@ -72,6 +72,14 @@ jobs:
       - name: Swift tests with warnings as errors
         run: swift test -Xswiftc -warnings-as-errors
         working-directory: macos
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Android and Mac interoperability over loopback
+        timeout-minutes: 12
+        run: ./ci/test-interop.sh
       - name: Validate scripts, Python, and app metadata
         run: |
           sh -n build-app.sh

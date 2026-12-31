@@ -125,7 +125,7 @@ private struct FindDevicePayload: Codable {
     let alertId: String
 }
 
-private struct PingPayload: Codable {
+struct PingPayload: Codable {
     let version: Int
 }
 
@@ -2466,7 +2466,7 @@ final class PairingCoordinator: ObservableObject {
 
 }
 
-private final class Session {
+final class Session {
     let connection: NWConnection?
     let bluetooth: BluetoothLink?
     let relay: RelayConfiguration?

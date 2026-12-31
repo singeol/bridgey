@@ -5,6 +5,32 @@ clearing storage to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
 
+## Automated Android and Mac checks
+
+Run `./ci/test-interop.sh` from the repository root on a Mac with the Swift
+toolchain, JDK 17+ and Android SDK 36. Use `--offline` if Gradle has already
+cached the dependencies. The macOS job in Build runs the same command on
+pushes and pull requests before packaging. The log shows each scenario by name.
+
+The JVM runs Android's session code and launches a headless Swift peer.
+Both use temporary ports on 127.0.0.1 and synthetic data. The tests never
+start the installed app, access the system clipboard or read saved pairings.
+
+| Test | What a passing result establishes |
+| --- | --- |
+| Mac reconnect | After a real TCP close, a simulated fresh discovery result lets the Mac open another socket and exchange data in a new session. |
+| Android reconnect | With no new phone advertisement on Mac, the phone uses its delayed reverse connection to the interrupted peer. |
+| QR | ZXing decodes the rendered Mac QR pixels. Both Android parsers agree. The Mac accepts the token before expiry and rejects expiry, a changed network and reuse. |
+| Relay | Android reads a generated Mac profile. The two session implementations exchange encrypted relay frames over loopback. |
+| Capabilities | Android recognizes the Mac Bluetooth service UUID. Both clients agree on supported features and message kinds for Bluetooth and Relay. |
+
+The socket tests exchange ephemeral keys, Ping and heartbeat acknowledgments,
+and formatted clipboard data with Unicode. Direct connections also check a
+24 KiB binary chunk and its acknowledgment. The harness supplies discovery
+results and drives the protocol below the UI and trust coordinators. Keep
+device checks for permissions, first pairing, real Wi-Fi loss, background
+behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
+
 ## Privacy and updates
 
 - Start on a test network with no previous pairing. Verify that only neutral device

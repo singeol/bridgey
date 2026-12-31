@@ -1,0 +1,200 @@
+import CoreGraphics
+import CryptoKit
+import Foundation
+import Network
+
+// Headless peer for MacInteropTest. Exercise the app's actual Session framing
+// and network callbacks without starting the app, Keychain or Bonjour.
+@main
+final class MacInteropPeer {
+    enum Scenario: String { case mac, reverse, qr, relay, capabilities }
+    let scenario: Scenario
+    let phonePort: NWEndpoint.Port
+    var listener: NWListener?
+    var active: Session?
+    var reconnecting = false
+    var invitation: LocalInvitation?
+    var relay: RelayConfiguration?
+    let qrHosts = ["192.168.10.2", "10.0.0.3"]
+
+    init(_ scenario: Scenario, port: NWEndpoint.Port) {
+        self.scenario = scenario
+        phonePort = port
+    }
+
+    static func main() {
+        let args = CommandLine.arguments
+        guard args.count == 3, let scenario = Scenario(rawValue: args[1]),
+              let port = NWEndpoint.Port(args[2]) else { fail("arguments") }
+        let peer = MacInteropPeer(scenario, port: port)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { fail("timeout") }
+        DispatchQueue.main.async { peer.start() }
+        dispatchMain()
+    }
+
+    static func fail(_ stage: String) -> Never {
+        FileHandle.standardError.write(Data("Mac interop failed at \(stage)\n".utf8))
+        exit(1)
+    }
+
+    // Only the parent JVM reads this pipe. Never log the invitation or key.
+    func publish(_ value: String) {
+        FileHandle.standardOutput.write(Data((value + "\n").utf8))
+    }
+
+    func start() {
+        if scenario == .capabilities {
+            publish(BluetoothListener.servicePrefix + "00a3")
+            publish(BluetoothListener.features.map(\.rawValue).sorted().joined(separator: ","))
+            publish(BluetoothListener.kinds.sorted().joined(separator: ","))
+            publish(RelayConfiguration.features.map(\.rawValue).sorted().joined(separator: ","))
+            publish(RelayConfiguration.kinds.sorted().joined(separator: ","))
+            exit(0)
+        }
+        if scenario == .qr {
+            // Pass the actual QR pixels, not the underlying URL, to ZXing.
+            invitation = LocalInvitation(addresses: qrHosts, now: 0)
+            guard let image = invitation?.image, image.width == image.height,
+                  let context = CGContext(data: nil, width: image.width, height: image.height,
+                                          bitsPerComponent: 8, bytesPerRow: image.width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+            else { Self.fail("QR rendering") }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            guard let pixels = context.data else { Self.fail("QR pixels") }
+            publish(Data(bytes: pixels, count: image.width * image.height).base64EncodedString())
+            listen()
+        } else {
+            if scenario == .relay {
+                let code = "bridgey1:relay.example.org:" + String(repeating: "a", count: 64)
+                guard let config = RelayConfiguration(code: code, peer: "phone") else { Self.fail("relay profile") }
+                relay = config
+                publish(String(decoding: config.invitation, as: UTF8.self))
+            }
+            dial()
+        }
+    }
+
+    func dial() {
+        connect(NWConnection(host: "127.0.0.1", port: phonePort, using: .tcp), outgoing: true)
+    }
+
+    func listen() {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        guard let server = try? NWListener(using: parameters) else { Self.fail("listen") }
+        listener = server
+        server.stateUpdateHandler = { [weak server] state in
+            if case .ready = state, let port = server?.port { self.publish(String(port.rawValue)) }
+            if case .failed = state { Self.fail("listener") }
+        }
+        server.newConnectionHandler = { connection in
+            self.listener?.cancel()
+            self.connect(connection, outgoing: false)
+        }
+        server.start(queue: .main)
+    }
+
+    func disconnected() {
+        if reconnecting || scenario == .qr || scenario == .relay { exit(0) }
+        reconnecting = true
+        let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
+                                   platformHint: "android", protocolVersionHint: 2, host: "phone.local.", port: 42458)
+        // Simulate fresh Bonjour results (or a missing phone advertisement).
+        // Real traffic stays on loopback, even if a LAN device has this name.
+        let peers = scenario == .mac ? [phone] : []
+        if LANReconnect.candidate(peers, localID: "mac", trusted: ["phone"], target: "phone") != nil {
+            dial()
+        } else {
+            listen()
+        }
+    }
+
+    func connect(_ connection: NWConnection, outgoing: Bool) {
+        let session = Session(connection: connection, peerName: "Test", relay: relay)
+        active = session
+        let key = P256.KeyAgreement.PrivateKey()
+        let pub = key.publicKey.x963Representation.base64EncodedString()
+        var finished = false
+        session.onFailure = { [weak session] in
+            guard let session, self.active === session else { return }
+            guard finished else { Self.fail("unexpected disconnect") }
+            self.active = nil
+            session.close()
+            self.disconnected()
+        }
+        session.onMessage = { [weak session] message in
+            guard let session, self.active === session else { return }
+            do {
+                if session.channel == nil {
+                    guard message.kind == (outgoing ? "pairing.answer" : "pairing.offer"),
+                          !outgoing || message.sessionId == session.id, let remote = message.publicKey,
+                          message.deviceId == nil, message.deviceName == nil else { Self.fail("hello") }
+                    session.id = message.sessionId
+                    let material = try pairingMaterial(privateKey: key, remoteKey: remote, sessionID: session.id)
+                    if !outgoing {
+                        session.send(PairingMessage(kind: "pairing.answer", sessionId: session.id, publicKey: pub))
+                    }
+                    session.pairingKey = material.key
+                    session.channel = PrivateChannel(sessionKey: material.key, initiator: outgoing)
+                    return
+                }
+                guard message.sessionId == session.id else { Self.fail("session") }
+                if message.kind == "pairing.intro" {
+                    guard let invite = self.invitation, let id = message.messageId,
+                          let channel = session.channel,
+                          message.deviceId == channel.tag(id: "phone", publicKey: "test-phone", local: false),
+                          invite.accepts(id, on: self.qrHosts, now: 89),
+                          !invite.accepts(id, on: self.qrHosts, now: 90),
+                          !invite.accepts(id, on: [], now: 1) else { Self.fail("QR validity") }
+                    self.invitation = nil
+                    guard !LocalInvitation.allowsOffer(id, invitation: nil) else { Self.fail("QR reuse") }
+                    let tag = channel.tag(id: "mac", publicKey: "test-mac", local: true)
+                    session.send(PairingMessage(kind: "pairing.intro", sessionId: session.id, deviceId: tag, messageId: id))
+                    return
+                }
+                guard let id = message.messageId, session.acceptMessageID(id) else { Self.fail("missing or duplicate ID") }
+                switch message.kind {
+                case "ping.request", "clipboard.rich", "files.chunk":
+                    guard self.invitation == nil, let nonce = message.nonce, let ciphertext = message.ciphertext,
+                          let secret = session.pairingKey else { Self.fail("missing payload") }
+                    let data = try decrypt(nonce: nonce, ciphertext: ciphertext, key: secret)
+                    if message.kind == "ping.request" {
+                        guard try JSONDecoder().decode(PingPayload.self, from: data).version == 1
+                        else { Self.fail("ping") }
+                        session.send(PairingMessage(kind: "ping.ack", sessionId: session.id, messageId: id))
+                    } else if message.kind == "clipboard.rich" {
+                        guard let item = try JSONDecoder().decode(RichClipboardContent.self, from: data).validated(),
+                              item.text == "Привет 🌉\nBridgey" else { Self.fail("clipboard") }
+                        let box = try encrypt(JSONEncoder().encode(item), key: secret)
+                        session.send(PairingMessage(kind: "clipboard.ack", sessionId: session.id, messageId: id))
+                        session.send(PairingMessage(kind: "clipboard.rich", sessionId: session.id,
+                                                    messageId: UUID().uuidString.lowercased(),
+                                                    nonce: box.nonce, ciphertext: box.ciphertext))
+                    } else {
+                        guard message.sequence == 0, message.transferId != nil,
+                              data == Data((0..<(24 * 1024)).map { UInt8(truncatingIfNeeded: $0) })
+                        else { Self.fail("chunk") }
+                        session.send(PairingMessage(kind: "files.chunk.ack", sessionId: session.id,
+                                                    transferId: message.transferId, sequence: message.sequence))
+                    }
+                case "heartbeat.ping":
+                    finished = true
+                    session.send(PairingMessage(kind: "heartbeat.pong", sessionId: session.id, messageId: id))
+                default: Self.fail("unexpected frame")
+                }
+            } catch { Self.fail("decode") }
+        }
+        connection.stateUpdateHandler = { [weak session] state in
+            guard let session, self.active === session else { return }
+            if case .failed = state { Self.fail("connect") }
+            if case .ready = state {
+                session.receive()
+                if outgoing {
+                    session.id = UUID().uuidString.lowercased()
+                    session.send(PairingMessage(kind: "pairing.offer", sessionId: session.id, publicKey: pub))
+                }
+            }
+        }
+        connection.start(queue: .main)
+    }
+}

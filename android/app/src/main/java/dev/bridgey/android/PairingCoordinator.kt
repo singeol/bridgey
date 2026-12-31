@@ -1256,14 +1256,8 @@ class PairingCoordinator(
         val result = runCatching {
             while (true) {
                 try {
-                    val line = current.input.readProtocolLine(
-                        if (relay == null) PrivateChannel.WIRE_LIMIT else RelayProfile.WIRE_LIMIT,
-                    ) ?: break
-                    if (session !== current) break
-                    current.lastReceivedAtMillis = SystemClock.elapsedRealtime()
-                    val frame = relay?.open(line) ?: current.channel?.open(line) ?: line
-                    require(frame.toByteArray().size <= MAX_PROTOCOL_FRAME_BYTES)
-                    receive(current, Message.decode(frame))
+                    val message = current.readMessage { session === current } ?: break
+                    receive(current, message)
                 } catch (_: SocketTimeoutException) {
                     if (session !== current || current.remoteTag == null) break
                     if (mutableState.value is PairingState.Connected) {
@@ -1959,15 +1953,16 @@ class PairingCoordinator(
         const val HEARTBEAT_INTERVAL_MILLIS = 10_000L
     }
 
-    private class Session(
+    internal class Session(
         private val socket: Closeable,
         source: InputStream,
         sink: OutputStream,
         val invitationID: String?,
         val relay: RelayProfile?,
+        private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     ) {
         val bluetooth = socket is BluetoothSocket
-        val input = BufferedInputStream(source)
+        private val input = BufferedInputStream(source)
         private val writer = BufferedWriter(OutputStreamWriter(sink, Charsets.UTF_8))
         var id = ""
         var returningPeer: String? = null
@@ -1986,9 +1981,20 @@ class PairingCoordinator(
         var pairingKey: ByteArray? = null
         var localConfirmed = false
         var remoteConfirmed = false
-        @Volatile var lastReceivedAtMillis = SystemClock.elapsedRealtime()
+        @Volatile var lastReceivedAtMillis = elapsed()
         @Volatile var heartbeatSupported = false
         private val seenMessageIds = LinkedHashSet<String>()
+
+        fun readMessage(isCurrent: () -> Boolean = { true }): Message? {
+            val line = input.readProtocolLine(
+                if (relay == null) PrivateChannel.WIRE_LIMIT else RelayProfile.WIRE_LIMIT,
+            ) ?: return null
+            if (!isCurrent()) return null
+            lastReceivedAtMillis = elapsed()
+            val frame = relay?.open(line) ?: channel?.open(line) ?: line
+            require(frame.toByteArray().size <= MAX_PROTOCOL_FRAME_BYTES)
+            return Message.decode(frame)
+        }
 
         @Synchronized fun send(message: Message): Boolean {
             val result = runCatching {
@@ -2133,7 +2139,7 @@ private class IncomingFileTransfer(
     }
 }
 
-private data class Message(
+internal data class Message(
     val kind: String,
     val sessionId: String,
     val deviceId: String? = null,
