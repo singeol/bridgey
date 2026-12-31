@@ -34,6 +34,7 @@ class MacInteropTest {
     @Test fun macReconnectsAndExchangesDataAfterSocketLoss() = scenario("mac")
     @Test fun androidRecoversWhenOnlyThePhoneSeesTheMac() = scenario("reverse")
     @Test fun macQrPixelsProduceAnAcceptedExpiringInvitation() = scenario("qr")
+    @Test fun sameQrWorksAfterAnUnrelatedLanReconnect() = scenario("qrRetry")
     @Test fun relayProfileAndFramesWorkInBothDirections() = scenario("relay")
     @Test fun bluetoothAdvertisementAndRouteCapabilitiesAgree() = scenario("capabilities")
 
@@ -46,7 +47,7 @@ class MacInteropTest {
             try {
                 val pipe = process.inputStream.bufferedReader()
                 fun line() = checkNotNull(pipe.readLine()) { "Swift peer stopped during $mode" }
-                fun dial() = Socket().apply { connect(InetSocketAddress(loopback, line().toInt()), 5_000) }
+                fun dial(port: Int = line().toInt()) = Socket().apply { connect(InetSocketAddress(loopback, port), 5_000) }
                 when (mode) {
                     "capabilities" -> {
                         assertEquals(0xa3, BluetoothService.advertisedPort(true, sequenceOf(UUID.fromString(line()))))
@@ -55,9 +56,14 @@ class MacInteropTest {
                         assertEquals(RelayProfile.features.map { it.key }.sorted(), line().split(','))
                         assertEquals(RelayProfile.kinds.sorted(), line().split(','))
                     }
-                    "qr" -> {
+                    "qr", "qrRetry" -> {
                         val invitation = decodeQR(line())
-                        dial().use { exchange(it, outgoing = true, invitation = invitation) }
+                        val port = line().toInt()
+                        if (mode == "qrRetry") {
+                            // An automatic reconnection reaches the listener before the user scans.
+                            dial(port).use { exchange(it, outgoing = true, backgroundRetry = true) }
+                        }
+                        dial(port).use { exchange(it, outgoing = true, invitation = invitation) }
                     }
                     "relay" -> {
                         val profile = requireNotNull(RelayProfile.parse("mac", line()))
@@ -111,6 +117,7 @@ class MacInteropTest {
 
     private fun exchange(
         socket: Socket, outgoing: Boolean = false, invitation: LocalInvitation? = null, relay: RelayProfile? = null,
+        backgroundRetry: Boolean = false,
     ): String {
         socket.soTimeout = 5_000
         val session = PairingCoordinator.Session(socket, socket.getInputStream(), socket.getOutputStream(),
@@ -140,11 +147,15 @@ class MacInteropTest {
         val key = Crypto.pairingMaterial(pair, requireNotNull(remote.publicKey), session.id).key
         val channel = PrivateChannel(key, initiator = outgoing)
         session.channel = channel
-        if (invitation != null) {
+        if (invitation != null || backgroundRetry) {
             val tag = channel.tag("phone", "test-phone", local = true)
-            assertTrue(session.send(Message("pairing.intro", session.id, deviceId = tag, messageId = invitation.id)))
+            assertTrue(session.send(Message("pairing.intro", session.id, deviceId = tag, messageId = invitation?.id)))
+            if (backgroundRetry) {
+                assertNull("An unrelated reconnect must be closed before confirmation", session.readMessage())
+                return session.id
+            }
             val intro = read("pairing.intro")
-            assertEquals(invitation.id, intro.messageId)
+            assertEquals(requireNotNull(invitation).id, intro.messageId)
             assertEquals(channel.tag("mac", "test-mac", local = false), intro.deviceId)
         }
 

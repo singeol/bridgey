@@ -7,13 +7,14 @@ import Network
 // and network callbacks without starting the app, Keychain or Bonjour.
 @main
 final class MacInteropPeer {
-    enum Scenario: String { case mac, reverse, qr, relay, capabilities }
+    enum Scenario: String { case mac, reverse, qr, qrRetry, relay, capabilities }
     let scenario: Scenario
     let phonePort: NWEndpoint.Port
     var listener: NWListener?
     var active: Session?
     var reconnecting = false
     var invitation: LocalInvitation?
+    let issuedAt = ProcessInfo.processInfo.systemUptime
     var relay: RelayConfiguration?
     let qrHosts = ["192.168.10.2", "10.0.0.3"]
 
@@ -51,9 +52,9 @@ final class MacInteropPeer {
             publish(RelayConfiguration.kinds.sorted().joined(separator: ","))
             exit(0)
         }
-        if scenario == .qr {
+        if scenario == .qr || scenario == .qrRetry {
             // Pass the actual QR pixels, not the underlying URL, to ZXing.
-            invitation = LocalInvitation(addresses: qrHosts, now: 0)
+            invitation = LocalInvitation(addresses: qrHosts, now: issuedAt)
             guard let image = invitation?.image, image.width == image.height,
                   let context = CGContext(data: nil, width: image.width, height: image.height,
                                           bitsPerComponent: 8, bytesPerRow: image.width,
@@ -88,7 +89,8 @@ final class MacInteropPeer {
             if case .failed = state { Self.fail("listener") }
         }
         server.newConnectionHandler = { connection in
-            self.listener?.cancel()
+            guard self.active == nil else { Self.fail("previous connection still active") }
+            if self.scenario != .qrRetry || self.reconnecting { self.listener?.cancel() }
             self.connect(connection, outgoing: false)
         }
         server.start(queue: .main)
@@ -140,12 +142,21 @@ final class MacInteropPeer {
                 }
                 guard message.sessionId == session.id else { Self.fail("session") }
                 if message.kind == "pairing.intro" {
-                    guard let invite = self.invitation, let id = message.messageId,
+                    guard let invite = self.invitation,
                           let channel = session.channel,
-                          message.deviceId == channel.tag(id: "phone", publicKey: "test-phone", local: false),
-                          invite.accepts(id, on: self.qrHosts, now: 89),
-                          !invite.accepts(id, on: self.qrHosts, now: 90),
-                          !invite.accepts(id, on: [], now: 1) else { Self.fail("QR validity") }
+                          message.deviceId == channel.tag(id: "phone", publicKey: "test-phone", local: false)
+                    else { Self.fail("QR intro") }
+                    guard session.acceptIncomingIntro(message.messageId, invitation: invite, addresses: { self.qrHosts }) else {
+                        guard self.scenario == .qrRetry, !self.reconnecting, message.messageId == nil,
+                              session.invitationID == nil else { Self.fail("unexpected rejection") }
+                        self.active = nil
+                        self.reconnecting = true
+                        return
+                    }
+                    guard let id = session.invitationID, self.scenario != .qrRetry || self.reconnecting,
+                          invite.accepts(id, on: self.qrHosts, now: self.issuedAt + 89),
+                          !invite.accepts(id, on: self.qrHosts, now: self.issuedAt + 90),
+                          !invite.accepts(id, on: [], now: self.issuedAt + 1) else { Self.fail("QR validity") }
                     self.invitation = nil
                     guard !LocalInvitation.allowsOffer(id, invitation: nil) else { Self.fail("QR reuse") }
                     let tag = channel.tag(id: "mac", publicKey: "test-mac", local: true)

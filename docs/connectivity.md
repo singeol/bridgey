@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android and Mac 49.** Complete connectivity before work on remote
+**Connectivity preview · Android 49 and Mac 50.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -24,8 +24,7 @@ the alternatives available to that pair.
 
 Select a new nearby device on either screen. Compare the six digits on both
 screens and confirm on the other device. Cancel if the codes differ. A
-selection expires after 90 seconds of waiting for confirmation. Use build 49
-on both devices to test reconnection. After an interrupted LAN session, the
+selection expires after 90 seconds of waiting for confirmation. After an interrupted LAN session, the
 phone can initiate a connection to the same trusted Mac if the Mac's attempt
 has not succeeded. The Mac checks for the phone's current address before retrying.
 
@@ -39,6 +38,8 @@ On the Mac, **Show QR code** and **Bluetooth** stay available during a
 reconnect. Choosing either stops the pending attempt and pauses automatic
 connections. Cancel Bluetooth or close the code to resume discovery.
 While a code is visible, the Mac only accepts an offer for that code.
+An automatic retry from the phone leaves the displayed code available
+for the rest of its original 90 seconds.
 
 Opening the menu or losing the phone from the nearby list triggers a silent
 check on direct LAN sessions with heartbeat support. After two seconds

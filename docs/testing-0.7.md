@@ -1,7 +1,7 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.12 (49)** on both platforms. Upgrade from build 48 without
-clearing storage to check saved pairings and preferences.
+Use **Android 0.7.0-alpha.12 (49)** with **Mac 0.7.0-alpha.13 (50)**.
+Keep existing app data to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
 
@@ -21,6 +21,7 @@ start the installed app, access the system clipboard or read saved pairings.
 | Mac reconnect | After a real TCP close, a simulated fresh discovery result lets the Mac open another socket and exchange data in a new session. |
 | Android reconnect | With no new phone advertisement on Mac, the phone uses its delayed reverse connection to the interrupted peer. |
 | QR | ZXing decodes the rendered Mac QR pixels. Both Android parsers agree. The Mac accepts the token before expiry and rejects expiry, a changed network and reuse. |
+| QR during reconnect | The Mac closes a background connection without a QR token, then accepts the original code over a new connection on the same listener. |
 | Relay | Android reads a generated Mac profile. The two session implementations exchange encrypted relay frames over loopback. |
 | Capabilities | Android recognizes the Mac Bluetooth service UUID. Both clients agree on supported features and message kinds for Bluetooth and Relay. |
 
@@ -49,8 +50,8 @@ behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
 
 ## Install without losing an existing pairing
 
-1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   49 and the **Build** artifact for Mac 49 from the same commit.
+1. Keep Android 49 if installed, or use the signed **Verify Android Release**
+   artifact for build 49. Use the **Build** artifact for Mac 50 on `release/0.7`.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
 2. Check the APK package `dev.bridgey.android`, build 49, and signing
@@ -66,6 +67,7 @@ behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
 
 | Check | Expected result |
 | --- | --- |
+| Disconnect a paired phone from the Mac menu. Immediately choose **Show QR code**, leave it open for 10 seconds, then scan. | The automatic retry does not show **Couldn’t connect** or consume the code. The same code works without **Dismiss**. Verify LAN and Ping. |
 | Fresh pair using nearby discovery, once from each platform | Tap the desired device. Compare the code on both screens. Only the receiving device asks for confirmation. Check Ping and reconnect without another prompt. |
 | Cancel on either side or leave the request unanswered for 90 seconds | Neither device saves trust. A later selection requires a new comparison. |
 | Scan a fresh Mac QR with the Samsung camera | Tap the link, then approve in Bridgey. If a browser opens, tap **Open Bridgey**. No connection should start from the link alone. Try cancelling and opening a link while already connected. |

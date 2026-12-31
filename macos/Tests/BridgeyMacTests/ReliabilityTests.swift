@@ -52,6 +52,45 @@ final class ReliabilityTests: XCTestCase {
         XCTAssertFalse(LocalInvitation.allowsOffer(id, invitation: nil))
     }
 
+    func testRejectedIntroLeavesDisplayedCodeForTheNextConnection() throws {
+        let invite = try XCTUnwrap(LocalInvitation(addresses: ["10.0.0.1"]))
+        let id = "qr:" + invite.token
+        func incoming() -> Session {
+            let session = Session(connection: NWConnection(host: "127.0.0.1", port: 42458, using: .tcp),
+                                  peerName: "Phone")
+            session.id = UUID().uuidString.lowercased()
+            return session
+        }
+        for token in [nil, "qr:stale"] {
+            let retry = incoming()
+            var failed = false
+            retry.onFailure = { failed = true }
+            XCTAssertFalse(retry.acceptIncomingIntro(token, invitation: invite) { invite.addresses })
+            XCTAssertFalse(failed)
+            XCTAssertNil(retry.invitationID)
+        }
+        XCTAssertFalse(incoming().acceptIncomingIntro(id, invitation: invite) { ["10.0.0.2"] })
+        let scan = incoming()
+        XCTAssertTrue(scan.acceptIncomingIntro(id, invitation: invite) { invite.addresses })
+        XCTAssertEqual(scan.invitationID, id)
+        XCTAssertFalse(scan.awaitingLANIntro)
+        XCTAssertFalse(incoming().acceptIncomingIntro(id, invitation: nil))
+        XCTAssertTrue(incoming().acceptIncomingIntro(nil, invitation: nil))
+    }
+
+    func testClosingQRCanDropAnIncomingOfferUntilItsIntroArrives() {
+        let offer = Session(connection: NWConnection(host: "127.0.0.1", port: 42458, using: .tcp),
+                            peerName: "Phone")
+        XCTAssertTrue(offer.awaitingLANIntro)
+        offer.id = UUID().uuidString.lowercased()
+        XCTAssertTrue(offer.awaitingLANIntro)
+        offer.initiatedLocally = true
+        XCTAssertFalse(offer.awaitingLANIntro)
+        offer.initiatedLocally = false
+        offer.remoteTag = "recognized"
+        XCTAssertFalse(offer.awaitingLANIntro)
+    }
+
     func testLANProbeNeedsTwoUnansweredChecksAndReopeningCannotExtendIt() {
         var probe = LANResponseProbe()
         XCTAssertTrue(probe.begin(direct: true, supported: true, transferring: false))

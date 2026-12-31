@@ -270,7 +270,8 @@ final class PairingCoordinator: ObservableObject {
     func closeInvitation() {
         guard invitation != nil else { return }
         invitation = nil
-        if session?.id.isEmpty == true { dismiss() }
+        // An offer already has a session ID before it presents the QR token.
+        if session?.awaitingLANIntro == true { dismiss() }
         resumeDiscovery()
     }
 
@@ -1399,6 +1400,11 @@ final class PairingCoordinator: ObservableObject {
         }
         current.onFailure = { [weak self, weak current] in
             guard let self, let current, self.session === current else { return }
+            if self.invitation != nil, current.awaitingLANIntro {
+                self.session = nil
+                current.close()
+                return
+            }
             if self.retryLocalAddress(current) { return }
             current.close()
             self.connectionTimeoutWorkItem?.cancel()
@@ -1573,14 +1579,13 @@ final class PairingCoordinator: ObservableObject {
                       let tag = message.deviceId, tag.utf8.count == 44, Data(base64Encoded: tag)?.count == 32
                 else { throw PairingError.invalidMessage }
                 if !current.initiatedLocally {
-                    guard LocalInvitation.allowsOffer(message.messageId, invitation: invitation) else {
-                        current.onFailure?()
+                    guard current.acceptIncomingIntro(message.messageId, invitation: invitation) else {
+                        // Keep the QR panel idle. A late cancellation must not fail the next scan.
+                        session = nil
+                        diagnostics.record(category: "pairing", event: "invitation_mismatch")
                         return
                     }
-                    if invitation != nil {
-                        current.invitationID = message.messageId
-                        invitation = nil
-                    }
+                    if current.invitationID != nil { invitation = nil }
                 } else if message.messageId != nil { throw PairingError.invalidMessage }
                 current.remoteTag = tag
                 let known = trustRegistry.devices.first {
@@ -1962,8 +1967,11 @@ final class PairingCoordinator: ObservableObject {
                 break
             }
         } catch {
+            if current.relay != nil || (invitation != nil && current.awaitingLANIntro) {
+                current.onFailure?()
+                return
+            }
             current.close()
-            if current.relay != nil { current.onFailure?(); return }
             state = .failed("Invalid pairing message")
             diagnostics.record(category: "protocol", event: "message_rejected", outcome: "session_closed")
         }
@@ -2510,6 +2518,22 @@ final class Session {
         self.connection = nil
         self.relay = nil
         self.peerName = "Android"
+    }
+
+    var awaitingLANIntro: Bool {
+        !initiatedLocally && bluetooth == nil && relay == nil && remoteTag == nil && invitationID == nil
+    }
+
+    // QR and background reconnects share the same listener. Only the encrypted
+    // intro distinguishes them. Reject just this socket, not the displayed code.
+    func acceptIncomingIntro(_ id: String?, invitation: LocalInvitation?,
+                             addresses: () -> [String] = LocalInvitation.localAddresses) -> Bool {
+        guard LocalInvitation.allowsOffer(id, invitation: invitation, addresses: addresses) else {
+            close()
+            return false
+        }
+        if invitation != nil { invitationID = id }
+        return true
     }
 
     func sendHeartbeat() {
