@@ -97,7 +97,11 @@ private struct BridgeyPanel: View {
                     } else {
                         connectedCard(name: name)
                     }
-                case let .connecting(name): statusCard(title: L10n.format("ui.connecting_peer", fallback: "Connecting to %@…", name), detail: L10n.text("ui.mac.secure", fallback: "Establishing a secure session…"), progress: true)
+                case let .connecting(name):
+                    statusCard(title: L10n.format("ui.connecting_peer", fallback: "Connecting to %@…", name),
+                               detail: pairing.waitingForLAN ? checkingConnection :
+                                   L10n.text("ui.mac.secure", fallback: "Establishing a secure session…"),
+                               progress: true)
                 case let .verification(name, code): verificationCard(name: name, code: code)
                 case let .failed(message): failureCard(message)
                 case .idle:
@@ -146,6 +150,7 @@ private struct BridgeyPanel: View {
 
     private var headerSubtitle: String {
         if pairing.waitingBluetooth || pairing.usingBluetooth { return "Bluetooth" }
+        if pairing.waitingForLAN { return L10n.text("ui.mac.search", fallback: "Looking for Android devices") }
         if pairing.checkingLAN { return "LAN" }
         if case .connecting = pairing.state {
             return pairing.relayHost.map { "Relay · " + $0 } ?? "LAN"
@@ -293,7 +298,7 @@ private struct BridgeyPanel: View {
                     .foregroundStyle(.secondary)
             }
             if let status = pairing.pingStatus {
-                Label(L10n.status(status), systemImage: status == "Ping delivered" ? "checkmark.circle.fill" : "wave.3.right")
+                Label(L10n.status(status), systemImage: "wave.3.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

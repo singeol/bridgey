@@ -110,7 +110,6 @@
 "ui.mac.area" = "Dateiablagebereich";
 "ui.mac.drag" = "Lege eine Datei ab, um sie an das verbundene Android-Gerät zu senden";
 "status.delivery" = "Zugestellt";
-"status.ping_delivered" = "Ping zugestellt";
 "status.media_sending" = "Wird gesendet…";
 "status.clipboard_off" = "Zwischenablage auf einem Gerät deaktiviert";
 "status.clipboard_big" = "Mehr als 32 KiB. Sende den Text oder die Diagnose als Datei.";
@@ -132,7 +131,6 @@
 "status.calling" = "Anruf wird angefordert…";
 "status.copyOff" = "Zwischenablage auf Android deaktiviert";
 "status.copyEmpty" = "Zwischenablage leer oder nicht verfügbar";
-"status.pingAndroid" = "Ping an Android…";
 "status.linkSending" = "Link wird gesendet…";
 "status.linkReady" = "Link empfangen. Unten öffnen";
 "ui.scan_help" = "Scanne den Code innerhalb von 90 Sekunden mit der Handykamera oder mit Bridgey.";

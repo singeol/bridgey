@@ -14,8 +14,6 @@ enum L10n {
         switch value {
         case "Delivered":
             text("status.delivery", fallback: value)
-        case "Ping delivered":
-            text("status.ping_delivered", fallback: value)
         case "Sending…":
             text("status.media_sending", fallback: value)
         case "Clipboard is turned off on one of your devices":
@@ -58,8 +56,6 @@ enum L10n {
             text("status.copyOff", fallback: value)
         case "Clipboard is empty or unavailable":
             text("status.copyEmpty", fallback: value)
-        case "Pinging Android…":
-            text("status.pingAndroid", fallback: value)
         case "Sending link…":
             text("status.linkSending", fallback: value)
         case "Link received — open it below":

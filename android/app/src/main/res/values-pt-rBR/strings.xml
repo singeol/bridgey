@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Volume do player · %1$d%%</string>
     <string name="media_sending">Enviando…</string>
-    <string name="media_accepted">O Mac aceitou o comando.</string>
-    <string name="yandex_press_accepted">O Mac aceitou o toque. O Bridgey não consegue verificar o resultado no Yandex Music.</string>
-    <string name="yandex_press_caption">Toque aceito pelo Mac</string>
     <string name="yandex_foreground_hint">Se os botões não responderem, deixe o Yandex Music em primeiro plano no Mac.</string>
-    <string name="media_rejected">O Mac recusou o comando. Verifique o player e as permissões.</string>
-    <string name="media_rejected_caption">Comando recusado pelo Mac</string>
+    <string name="media_rejected">Comando recusado pelo Mac</string>
     <string name="media_timeout">Sem resposta do Mac</string>
     <string name="media_offline">Comando não enviado</string>
     <string name="media_disabled">Controles indisponíveis</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Copie um link http ou https válido primeiro</string>
     <string name="no_browser">Nenhum navegador disponível</string>
     <string name="delivery">Entregue</string>
-    <string name="ping_delivered">Ping entregue</string>
     <string name="clipboard_off">Área de transferência desativada em um dispositivo</string>
     <string name="clipboard_empty">Área de transferência vazia</string>
     <string name="clipboard_big">Mais de 32 KiB. Envie o texto ou diagnóstico como arquivo.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">Entrega não confirmada</string>
     <string name="mac_disconnected">Mac desconectado</string>
     <string name="ping_version">O ping exige Bridgey 0.6 nos dois dispositivos</string>
-    <string name="ping_mac">Enviando ping ao Mac…</string>
     <string name="ping_error">Falha ao enviar ping</string>
     <string name="ping_failed">O Mac não respondeu ao ping</string>
     <string name="clipboard_mac_off">Área de transferência desativada no Mac</string>

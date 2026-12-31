@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Player volume · %1$d%%</string>
     <string name="media_sending">Sending…</string>
-    <string name="media_accepted">Mac accepted the command.</string>
-    <string name="yandex_press_accepted">Mac accepted the button press. Bridgey cannot verify the result in Yandex Music.</string>
-    <string name="yandex_press_caption">Mac accepted the press</string>
     <string name="yandex_foreground_hint">If the buttons do not respond, bring Yandex Music to the front on your Mac.</string>
-    <string name="media_rejected">Mac declined the command. Check the selected player and its permissions.</string>
-    <string name="media_rejected_caption">Mac declined the command</string>
+    <string name="media_rejected">Mac declined the command</string>
     <string name="media_timeout">No response from Mac</string>
     <string name="media_offline">Command not sent</string>
     <string name="media_disabled">Media controls unavailable</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Copy a valid http or https link first</string>
     <string name="no_browser">No browser available</string>
     <string name="delivery">Delivered</string>
-    <string name="ping_delivered">Ping delivered</string>
     <string name="clipboard_off">Clipboard is turned off on one of your devices</string>
     <string name="clipboard_empty">Clipboard is empty</string>
     <string name="clipboard_big">Clipboard exceeds 32 KiB. Send large text or diagnostics as a file.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">No delivery acknowledgement</string>
     <string name="mac_disconnected">Mac is not connected</string>
     <string name="ping_version">Ping requires Bridgey 0.6 on both devices</string>
-    <string name="ping_mac">Pinging Mac…</string>
     <string name="ping_error">Ping could not be sent</string>
     <string name="ping_failed">Mac did not acknowledge the ping</string>
     <string name="clipboard_mac_off">Clipboard is turned off on Mac</string>

@@ -201,7 +201,7 @@ internal class MacMediaSession(
         val builder = buttons ?: return
         if (current()?.buttonsOnly != true) return
         val feedback = pairing.quickActions.mediaFeedback.value
-        val caption = feedback?.let { context.getString(it.caption) } ?: "Mac"
+        val caption = feedback?.let { context.getString(it.message) } ?: "Mac"
         manager.notify(ID, builder.setSubText(caption).build())
     }
 

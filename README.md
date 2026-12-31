@@ -61,10 +61,11 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android and Mac 48)**
+**Connectivity preview (Android and Mac 49)**
 
-Update both devices together. Build 48 uses private discovery and a new connection
-handshake. Nearby devices see a temporary label such as Mac · 86be. Check the
+Update both devices together to test Wi-Fi recovery, Bluetooth retries and
+playback controls. Build 49 keeps the private discovery and connection
+handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
 after authentication. Saved pairs can reconnect when both sides upgrade.
 Settings has a manual update check. Google Play installs use Play. Direct installs

@@ -90,23 +90,16 @@ data class MacMediaState(
     }
 }
 
-// For the three-button remote, an acknowledgement confirms only that macOS
-// accepted the press. The background player may ignore it or expose old state.
-internal enum class MediaFeedback(val message: Int, val caption: Int = message) {
-    SENDING(R.string.media_sending),
-    ACCEPTED(R.string.media_accepted),
-    PRESS_ACCEPTED(R.string.yandex_press_accepted, R.string.yandex_press_caption),
-    REJECTED(R.string.media_rejected, R.string.media_rejected_caption),
+// Successful acknowledgements still drive the slider queue, without adding UI text.
+internal enum class MediaFeedback(val message: Int) {
+    REJECTED(R.string.media_rejected),
     TIMEOUT(R.string.media_timeout),
     OFFLINE(R.string.media_offline),
     DISABLED(R.string.media_disabled),
 }
 
-internal fun MacMediaState.commandFeedback(accepted: Boolean) = when {
-    !accepted -> MediaFeedback.REJECTED
-    buttonsOnly -> MediaFeedback.PRESS_ACCEPTED
-    else -> MediaFeedback.ACCEPTED
-}
+internal fun commandFeedback(accepted: Boolean): MediaFeedback? =
+    if (accepted) null else MediaFeedback.REJECTED
 
 class QuickActions(
     private val context: Context,
@@ -190,7 +183,7 @@ class QuickActions(
         }
         pending[feature.key] = Pending(id, action, expiry)
         sequence += 1
-        if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = MediaFeedback.SENDING
+        if (feature == BridgeyFeature.MEDIA) mutableMediaFeedback.value = null
         else mutableStatus.value = context.getString(R.string.media_sending)
         val payload = JSONObject().put("version", 1).put("requestId", id)
             .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence)
@@ -234,7 +227,7 @@ class QuickActions(
                     mutableStatus.value = if (accepted) context.getString(R.string.link_sent)
                         else context.getString(R.string.link_declined)
                 } else if (feature == "media") {
-                    mutableMediaFeedback.value = mutableMedia.value.commandFeedback(accepted)
+                    mutableMediaFeedback.value = commandFeedback(accepted)
                     if (command.action !in queuedSliders) {
                         val expire = sliders.result(command.action, accepted)
                         mutableMedia.value = sliders.displayed

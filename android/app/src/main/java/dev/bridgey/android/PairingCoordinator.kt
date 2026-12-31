@@ -1,6 +1,8 @@
 package dev.bridgey.android
 
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
+import android.bluetooth.BluetoothSocketException
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.RequiresApi
@@ -196,31 +198,55 @@ class PairingCoordinator(
                 discovered = true
                 diagnostics.record("bluetooth", "scan", "matched")
                 android.util.Log.i("Bridgey", "BLUETOOTH service found")
-                check(appContext.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
-                    PackageManager.PERMISSION_GRANTED)
-                val socket = peer.device.createL2capChannel(peer.psm)
-                socket.use {
-                    ensureActive()
-                    pendingBluetooth = socket
-                    val deadline = scope.launch {
-                        delay(30_000)
-                        if (pendingBluetooth === socket) runCatching { socket.close() }
-                    }
-                    try {
-                        check(appContext.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
-                            PackageManager.PERMISSION_GRANTED)
+                fun requireConnectPermission() {
+                    if (appContext.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) throw SecurityException()
+                }
+                requireConnectPermission()
+                val bonded = peer.device.bondState == BluetoothDevice.BOND_BONDED
+                withBluetoothChannel(
+                    isCurrent = { mutableState.value === attempt && session == null && acceptJob != null },
+                    create = {
+                        requireConnectPermission()
+                        peer.device.createL2capChannel(peer.psm)
+                    },
+                    connect = { socket, remaining ->
                         ensureActive()
-                        socket.connect()
-                    } finally {
-                        deadline.cancel()
-                        if (pendingBluetooth === socket) pendingBluetooth = null
-                    }
-                    ensureActive()
-                    if (mutableState.value === attempt) {
-                        diagnostics.record("bluetooth", "channel", "opened")
-                        android.util.Log.i("Bridgey", "BLUETOOTH channel opened")
-                        handle(socket, initiatedLocally = true, peerHint = "Mac")
-                    }
+                        pendingBluetooth = socket
+                        val deadline = scope.launch {
+                            delay(remaining)
+                            if (pendingBluetooth === socket) runCatching { socket.close() }
+                        }
+                        try {
+                            requireConnectPermission()
+                            ensureActive()
+                            socket.connect()
+                        } finally {
+                            deadline.cancel()
+                            if (pendingBluetooth === socket) pendingBluetooth = null
+                        }
+                    },
+                    classify = { error ->
+                        if (Build.VERSION.SDK_INT >= 34 && error is BluetoothSocketException) {
+                            BluetoothChannelFailure.platform(error.errorCode)
+                        } else {
+                            requireConnectPermission()
+                            BluetoothChannelFailure.io(
+                                error, bonded && peer.device.bondState == BluetoothDevice.BOND_BONDED,
+                            )
+                        }
+                    },
+                    report = { reason, retry ->
+                        val event = if (retry) "channel_retry" else "channel_error"
+                        diagnostics.record("bluetooth", event, reason)
+                        android.util.Log.i("Bridgey", "BLUETOOTH $event $reason")
+                    },
+                    now = SystemClock::elapsedRealtime,
+                ) { socket ->
+                    diagnostics.record("bluetooth", "channel", "opened")
+                    android.util.Log.i("Bridgey", "BLUETOOTH channel opened")
+                    handle(socket, initiatedLocally = true, peerHint = "Mac")
                 }
             }.onFailure {
                 if (isActive && session == null && mutableState.value === attempt) {
@@ -362,7 +388,20 @@ class PairingCoordinator(
     // the relay handoff if we actually left a working route to try LAN.
     @Volatile private var relayReturnAfter = 0L
 
-    internal fun canAutoConnect(): Boolean = SystemClock.elapsedRealtime() >= automaticRetryAfter
+    @Volatile internal var interruptedLan: String? = null
+        private set
+
+    internal fun autoConnectDelay(): Long =
+        (automaticRetryAfter - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+
+    internal fun reconnect(route: LanReconnect) {
+        val peer = route.peer
+        val id = peer.deviceIdHint ?: return
+        if (autoConnectDelay() > 0 || (route.reverse && interruptedLan != id) ||
+            id !in trustedDeviceIds.value || resolveNearby(peer) != peer || peer.port != port) return
+        diagnostics.record("transport", "lan_retry", if (route.reverse) "reverse" else "primary")
+        pair(peer.host ?: return, port, peer.deviceNameHint, returningPeer = id, automatic = true)
+    }
 
     internal suspend fun returnToLan(candidate: DiscoveredPeer, fromRelay: Boolean) {
         val current = session ?: return
@@ -401,9 +440,10 @@ class PairingCoordinator(
             selection = NearbySelection.fromTap(peer, trustedDeviceIds.value))
     }
 
-    internal fun pair(
+    @Synchronized
+    private fun pair(
         host: String, port: Int, peerName: String, returningPeer: String? = null,
-        selection: NearbySelection? = null,
+        selection: NearbySelection? = null, automatic: Boolean = false,
     ) {
         if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
         diagnostics.record("pairing", "connection_started")
@@ -411,7 +451,7 @@ class PairingCoordinator(
         val attempt = PairingState.Connecting(peerName)
         mutableState.value = attempt
         scope.launch {
-            if (returningPeer != null) delay(900)
+            if (returningPeer != null && !automatic) delay(900)
             if (mutableState.value !== attempt) return@launch
             runCatching {
                 val socket = Socket()
@@ -425,14 +465,17 @@ class PairingCoordinator(
             }
                 .onSuccess {
                     if (mutableState.value !== attempt) it.close()
-                    else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer,
+                    else if (returningPeer != null && trust.identityKey(returningPeer) == null) {
+                        it.close()
+                        mutableState.compareAndSet(attempt, PairingState.Idle)
+                    } else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer,
                         selection = selection)
                 }
                 .onFailure {
                     if (session == null && mutableState.value === attempt) {
-                        if (configuredRelay.value == null) fail("Could not connect to $peerName")
+                        if (!automatic && configuredRelay.value == null) fail("Could not connect to $peerName")
                         else {
-                            automaticRetryAfter = SystemClock.elapsedRealtime() + 30_000
+                            automaticRetryAfter = SystemClock.elapsedRealtime() + if (automatic) 12_000 else 30_000
                             mutableState.value = PairingState.Idle
                         }
                     }
@@ -474,6 +517,7 @@ class PairingCoordinator(
     }
 
     fun cancel() {
+        interruptedLan = null
         val current = session
         session = null
         if (current != null) scope.launch {
@@ -490,6 +534,7 @@ class PairingCoordinator(
     }
 
     fun dismiss() {
+        interruptedLan = null
         val current = session
         session = null
         current?.close()
@@ -503,6 +548,7 @@ class PairingCoordinator(
     }
 
     fun forget(deviceId: String) {
+        if (interruptedLan == deviceId) interruptedLan = null
         if (configuredRelay.value?.peer == deviceId) removeRelay()
         if (session?.returningPeer == deviceId || session?.remoteDeviceId == deviceId) dismiss()
         trust.remove(deviceId)
@@ -646,7 +692,7 @@ class PairingCoordinator(
         val messageId = UUID.randomUUID().toString()
         val encrypted = Crypto.encrypt(current.pairingKey!!, JSONObject().put("version", 1).toString().toByteArray())
         pendingPingId = messageId
-        mutablePingStatus.value = appContext.getString(R.string.ping_mac)
+        mutablePingStatus.value = null
         scope.launch {
             if (session !== current || !current.send(
                     Message(
@@ -1100,6 +1146,7 @@ class PairingCoordinator(
     }
 
     fun pause() {
+        interruptedLan = null
         cancelBluetooth()
         val current = session
         session = null
@@ -1175,6 +1222,9 @@ class PairingCoordinator(
         clearPingStatus()
         quickActions.reset()
         mutableRemoteFeatures.value = defaultFeatureState()
+        if (relay == null && !current.bluetooth) {
+            diagnostics.record("transport", "lan_ready", if (initiatedLocally) "outgoing" else "incoming")
+        }
         if (initiatedLocally) {
             current.peerName = peerHint ?: "Mac"
             current.keyPair = Crypto.generateKeyPair()
@@ -1240,6 +1290,11 @@ class PairingCoordinator(
         current.close()
         if (session === current && (mutableState.value is PairingState.Connected || relay != null || returningPeer != null ||
                 (!initiatedLocally && current.id.isEmpty()))) {
+            if (mutableState.value is PairingState.Connected && relay == null && !current.bluetooth) {
+                interruptedLan = current.remoteDeviceId
+            } else if (returningPeer != null) {
+                automaticRetryAfter = SystemClock.elapsedRealtime() + 12_000
+            }
             session = null
             cancelIncomingFiles()
             stopPhoneRinging()
@@ -1413,10 +1468,7 @@ class PairingCoordinator(
             "ping.ack" -> {
                 if (session !== current || message.sessionId != current.id || mutableState.value !is PairingState.Connected) return
                 val messageId = message.messageId ?: return
-                if (pendingPingId == messageId) {
-                    pendingPingId = null
-                    mutablePingStatus.value = appContext.getString(R.string.ping_delivered)
-                }
+                if (pendingPingId == messageId) pendingPingId = null
             }
             "battery.update" -> receiveBattery(current, message)
             "files.accept" -> message.transferId?.let { pendingFileAccepts.remove(it)?.complete(true) }
@@ -1772,6 +1824,7 @@ class PairingCoordinator(
     private fun completeIfConfirmed(current: Session) {
         if (current.localConfirmed && current.remoteConfirmed) {
             if (session !== current) return
+            interruptedLan = null
             if (current.relay == null && !current.bluetooth) {
                 automaticRetryAfter = 0
                 relayReturnAfter = 0

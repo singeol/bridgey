@@ -13,12 +13,8 @@
     <string name="yandex_music">Яндекс Музыка</string>
     <string name="media_volume">Громкость плеера · %1$d%%</string>
     <string name="media_sending">Отправка…</string>
-    <string name="media_accepted">Mac принял команду.</string>
-    <string name="yandex_press_accepted">Mac принял нажатие. Bridgey не может проверить результат в Яндекс Музыке.</string>
-    <string name="yandex_press_caption">Mac принял нажатие</string>
     <string name="yandex_foreground_hint">Если кнопки не работают, выведите Яндекс Музыку на передний план на Mac.</string>
-    <string name="media_rejected">Mac отклонил команду. Проверьте выбор плеера и разрешения на Mac.</string>
-    <string name="media_rejected_caption">Mac отклонил команду</string>
+    <string name="media_rejected">Mac отклонил команду</string>
     <string name="media_timeout">Нет ответа от Mac</string>
     <string name="media_offline">Команда не отправлена</string>
     <string name="media_disabled">Управление недоступно</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Сначала скопируйте ссылку http или https</string>
     <string name="no_browser">Нет доступного браузера</string>
     <string name="delivery">Доставлено</string>
-    <string name="ping_delivered">Пинг доставлен</string>
     <string name="clipboard_off">Буфер обмена отключён на одном из устройств</string>
     <string name="clipboard_empty">Буфер обмена пуст</string>
     <string name="clipboard_big">В буфере больше 32 КиБ. Отправьте текст или отчёт файлом.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">Нет подтверждения доставки</string>
     <string name="mac_disconnected">Mac не подключён</string>
     <string name="ping_version">Для пинга нужен Bridgey 0.6 на обоих устройствах</string>
-    <string name="ping_mac">Пинг Mac…</string>
     <string name="ping_error">Пинг не отправлен</string>
     <string name="ping_failed">Mac не ответил на пинг</string>
     <string name="clipboard_mac_off">Буфер обмена отключён на Mac</string>

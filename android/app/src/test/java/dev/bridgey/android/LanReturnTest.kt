@@ -18,6 +18,60 @@ class LanReturnTest {
     private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 1, "192.168.10.2", 42458)
     private val trusted = setOf("mac", "other")
 
+    @Test fun reverseDialIsOnlyForTheInterruptedTrustedSession() {
+        val peer = mac.copy(protocolVersionHint = 2)
+        assertNull(lanReconnectCandidate(listOf(peer), trusted, "phone", null))
+        assertEquals(LanReconnect(peer, reverse = true),
+            lanReconnectCandidate(listOf(peer), trusted, "phone", "mac"))
+        assertEquals(LanReconnect(peer, reverse = false),
+            lanReconnectCandidate(listOf(peer), trusted, "android", null))
+        assertNull(lanReconnectCandidate(listOf(peer), trusted, "android", "other"))
+        assertNull(lanReconnectCandidate(listOf(peer), emptySet(), "phone", "mac"))
+        for (invalid in listOf(mac, peer.copy(host = null), peer.copy(host = ""), peer.copy(port = 443),
+            peer.copy(platformHint = "android"), peer.copy(deviceIdHint = "other"))) {
+            assertNull(lanReconnectCandidate(listOf(invalid), trusted, "phone", "mac"))
+        }
+    }
+
+    @Test fun delayedReverseDialIsCancelledOrUsesOnlyTheUpdatedAddress() = runBlocking {
+        withTimeout(5_000) {
+            val first = LanReconnect(mac.copy(protocolVersionHint = 2), reverse = true)
+            val routes = MutableStateFlow<LanReconnect?>(first)
+            val waits = Channel<Long>(Channel.UNLIMITED)
+            val advance = Channel<Unit>()
+            val cancelled = Channel<Unit>(Channel.UNLIMITED)
+            val attempts = Channel<LanReconnect>(Channel.UNLIMITED)
+            var remaining = 0L
+            val watcher = launch {
+                routes.watchIdleLan(cooldown = { remaining }, wait = { ms ->
+                    waits.send(ms)
+                    try { advance.receive() } finally { cancelled.trySend(Unit) }
+                }) { attempts.trySend(it) }
+            }
+            assertEquals(4_000L, waits.receive())
+            routes.value = null
+            cancelled.receive()
+            assertFalse(advance.trySend(Unit).isSuccess)
+            assertFalse(attempts.tryReceive().isSuccess)
+            remaining = 12_000L
+            routes.value = first
+            assertEquals(12_000L, waits.receive())
+            val latest = first.copy(peer = first.peer.copy(host = "192.168.10.5"))
+            routes.value = latest
+            cancelled.receive()
+            assertEquals(12_000L, waits.receive())
+            remaining = 0L
+            advance.send(Unit)
+            cancelled.receive()
+            assertEquals(latest, attempts.receive())
+            assertEquals(15_000L, waits.receive())
+            routes.value = null
+            cancelled.receive()
+            assertFalse(advance.trySend(Unit).isSuccess)
+            watcher.cancelAndJoin()
+        }
+    }
+
     @Test fun wifiReturnAfterBluetoothUsesOnlyTheNewlyResolvedTrustedMac() {
         assertNull(tracker.update(listOf(mac), "mac", trusted, false))
         assertNull(tracker.update(emptyList(), null, trusted, false))

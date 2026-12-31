@@ -110,7 +110,6 @@
 "ui.mac.area" = "Área para soltar arquivos";
 "ui.mac.drag" = "Solte um arquivo para enviar ao dispositivo Android conectado";
 "status.delivery" = "Entregue";
-"status.ping_delivered" = "Ping entregue";
 "status.media_sending" = "Enviando…";
 "status.clipboard_off" = "Área de transferência desativada em um dispositivo";
 "status.clipboard_big" = "Mais de 32 KiB. Envie o texto ou diagnóstico como arquivo.";
@@ -132,7 +131,6 @@
 "status.calling" = "Solicitando ligação…";
 "status.copyOff" = "Área de transferência desativada no Android";
 "status.copyEmpty" = "Área de transferência vazia ou indisponível";
-"status.pingAndroid" = "Enviando ping ao Android…";
 "status.linkSending" = "Enviando link…";
 "status.linkReady" = "Link recebido. Abra abaixo";
 "ui.scan_help" = "Leia o código com a câmera do celular ou com o Bridgey em até 90 segundos.";

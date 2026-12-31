@@ -190,6 +190,13 @@ final class BonjourDiscovery: NSObject, ObservableObject {
         publishedService = service
     }
 
+    func localAddress(for peer: DiscoveredPeer) -> String? {
+        guard isRunning, LANReconnect.matches(peer, in: peers),
+              let service = services[peer.serviceName], service.port == Int(Self.defaultPort),
+              service.hostName == peer.host, let addresses = service.addresses else { return nil }
+        return LANReconnect.privateIPv4(addresses)
+    }
+
     private func accept(_ service: NetService) {
         guard isRunning, service.name != ownServiceName, services[service.name] === service else { return }
         let attributes = service.txtRecordData().map(NetService.dictionary(fromTXTRecord:)) ?? [:]

@@ -8,6 +8,51 @@ final class LANReturnTests: XCTestCase {
                                        platformHint: "android", protocolVersionHint: 1,
                                        host: "phone.local.", port: 42_458)
 
+    func testReconnectRequiresCurrentTrustedAdvertisementAndDesignatedInitiator() {
+        let current = DiscoveredPeer(serviceName: "fresh", deviceIDHint: "phone", deviceNameHint: "Phone",
+                                     platformHint: "android", protocolVersionHint: 2, host: "new.local.", port: 42_458)
+        XCTAssertEqual(LANReconnect.candidate([current], localID: "mac", trusted: ["phone"]), current)
+        XCTAssertNil(LANReconnect.candidate([], localID: "mac", trusted: ["phone"], target: "phone"))
+        XCTAssertNil(LANReconnect.candidate([current], localID: "mac", trusted: ["phone"], target: "other"))
+        XCTAssertNil(LANReconnect.candidate([current], localID: "z", trusted: ["phone"]))
+        XCTAssertNil(LANReconnect.candidate([current], localID: "mac", trusted: []))
+        XCTAssertNil(LANReconnect.candidate([phone], localID: "mac", trusted: ["phone"]))
+        var bad = current
+        bad.port = 443
+        XCTAssertNil(LANReconnect.candidate([bad], localID: "mac", trusted: ["phone"]))
+        bad = current
+        bad.host = "phone.example.org"
+        XCTAssertNil(LANReconnect.candidate([bad], localID: "mac", trusted: ["phone"]))
+    }
+
+    func testLocalFallbackOnlyAcceptsPrivateIPv4SocketAddresses() {
+        func record(_ octets: [UInt8]) -> Data {
+            var bytes = Data(repeating: 0, count: MemoryLayout<sockaddr_in>.size)
+            bytes[0] = UInt8(bytes.count)
+            bytes[1] = UInt8(AF_INET)
+            bytes.replaceSubrange(4...7, with: octets)
+            return bytes
+        }
+        var ipv6 = record([10, 0, 0, 1])
+        ipv6[1] = UInt8(AF_INET6)
+        let invalid = [Data(), Data([16, 2]), ipv6, record([127, 0, 0, 1]), record([8, 8, 8, 8]),
+                       record([172, 32, 0, 1]), record([169, 254, 1, 1])]
+        XCTAssertNil(LANReconnect.privateIPv4(invalid))
+        XCTAssertEqual(LANReconnect.privateIPv4(invalid + [record([192, 168, 1, 10])]), "192.168.1.10")
+        XCTAssertEqual(LANReconnect.privateIPv4([record([10, 2, 0, 5])]), "10.2.0.5")
+        XCTAssertEqual(LANReconnect.privateIPv4([record([172, 16, 0, 5])]), "172.16.0.5")
+    }
+
+    func testReconnectDiscardsOldEndpointOnLossOrChange() {
+        var changed = phone
+        changed.host = "new.local."
+        XCTAssertFalse(LANReconnect.matches(phone, in: []))
+        XCTAssertFalse(LANReconnect.matches(phone, in: [changed]))
+        XCTAssertTrue(LANReconnect.matches(changed, in: [changed]))
+        changed.deviceIDHint = "other"
+        XCTAssertFalse(LANReconnect.matches(changed, in: [phone]))
+    }
+
     func testOnlyNewlyResolvedBluetoothPeerCanTriggerReturn() {
         var tracker = LANReturnTracker()
         XCTAssertNil(tracker.update([phone], fallbackPeer: nil))

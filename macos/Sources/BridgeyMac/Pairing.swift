@@ -354,10 +354,12 @@ final class PairingCoordinator: ObservableObject {
     private var session: Session? {
         didSet {
             stopLANProbe()
+            waitingForLAN = session?.initiatedLocally == true && session?.connection != nil && session?.relay == nil
             incomingLANCheck.stop()
             outgoingLANCheck.stop()
             if waitingRelayApproval { finishOffer(failed: true) }
             if session != nil {
+                reconnectWorkItem?.cancel()
                 if waitingBluetooth {
                     waitingBluetooth = false
                     bluetoothListener.stop()
@@ -376,7 +378,7 @@ final class PairingCoordinator: ObservableObject {
     private var lanProbe = LANResponseProbe()
     private var lanProbeWorkItem: DispatchWorkItem?
     @Published private(set) var checkingLAN = false
-    private var lastTrustedEndpoint: (host: String, port: Int, name: String)?
+    @Published private(set) var waitingForLAN = false
     private var reconnectAttempt = 0
     private var callRequestID: String?
     private var callTimeoutWorkItem: DispatchWorkItem?
@@ -557,6 +559,14 @@ final class PairingCoordinator: ObservableObject {
                 self.checkLANConnection()
             }
             self.discoveredPeers = peers
+            // A phone can change its advertised host while an old dial is still waiting.
+            // Never interrupt an established TCP connection or a user-selected route.
+            if self.waitingForLAN, let attempt = self.session?.automaticLANPeer,
+               !LANReconnect.matches(attempt, in: peers) {
+                self.dismiss()
+                self.reconnectAttempt = 0
+                self.scheduleRelay()
+            }
             self.observeLANReturn(peers)
             self.connectTrustedPeerIfNeeded(peers)
         }
@@ -589,7 +599,6 @@ final class PairingCoordinator: ObservableObject {
               lanReturn.contains(peer), trustedIdentityKey(id) == pinned else { return }
         diagnostics.record(category: current.relay == nil ? "bluetooth" : "relay", event: "lan_return", outcome: "reachable")
         cancel()
-        lastTrustedEndpoint = nil
         reconnectWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.state == .idle, self.session == nil, !self.waitingBluetooth,
@@ -603,29 +612,48 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func selectNearby(_ peer: DiscoveredPeer) {
-        guard let host = peer.host, let port = peer.port else { return }
-        pair(host: host, port: port, peerName: peer.deviceNameHint,
-             selection: NearbySelection(tap: peer, trusted: trustedDeviceIDs))
+        pair(peer, automatic: false)
     }
 
-    private func pair(host: String, port: Int, peerName: String, selection: NearbySelection? = nil) {
-        guard invitation == nil, !waitingBluetooth, state == .idle, session == nil else { return }
+    private func pair(_ peer: DiscoveredPeer, automatic: Bool) {
+        guard invitation == nil, !waitingBluetooth, state == .idle, session == nil,
+              let host = peer.host, peer.port == 42_458 else { return }
+        let target = peer.deviceIDHint.flatMap { trustedDeviceIDs.contains($0) ? $0 : nil }
+        guard !automatic || target != nil else { return }
         diagnostics.record(category: "pairing", event: "connection_started")
-        guard let raw = UInt16(exactly: port), raw > 0, let endpointPort = NWEndpoint.Port(rawValue: raw) else {
-            state = .failed("Invalid peer port")
-            return
-        }
-        lastTrustedEndpoint = (host, port, peerName)
         NSLog("PAIRING started")
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: endpointPort, using: .tcp)
-        beginOutgoing(connection, peerName: peerName, selection: selection)
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
+        beginOutgoing(connection, peerName: peer.deviceNameHint, returningPeer: target,
+                      selection: automatic ? nil : NearbySelection(tap: peer, trusted: trustedDeviceIDs),
+                      automaticPeer: automatic ? peer : nil)
+        guard target != nil, let current = session else { return }
+        current.addressRetry = peer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self, weak current] in
+            guard let self, let current else { return }
+            _ = self.retryLocalAddress(current)
+        }
+    }
+
+    // Only switch before TCP is ready. The replacement session must still
+    // authenticate the same paired phone. Never replay a handshake or command.
+    private func retryLocalAddress(_ current: Session) -> Bool {
+        guard session === current, waitingForLAN, let peer = current.addressRetry,
+              let id = current.returningPeer, trustedIdentityKey(id) != nil,
+              let host = discovery?.localAddress(for: peer) else { return false }
+        diagnostics.record(category: "transport", event: "lan_ipv4_retry")
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
+        beginOutgoing(connection, peerName: peer.deviceNameHint, returningPeer: id,
+                      automaticPeer: current.automaticLANPeer)
+        return true
     }
 
     private func beginOutgoing(_ connection: NWConnection, peerName: String, relay: RelayConfiguration? = nil,
-                               returningPeer: String? = nil, selection: NearbySelection? = nil) {
+                               returningPeer: String? = nil, selection: NearbySelection? = nil,
+                               automaticPeer: DiscoveredPeer? = nil) {
         state = .connecting(peerName)
         let current = Session(connection: connection, peerName: peerName, relay: relay)
         current.returningPeer = returningPeer
+        current.automaticLANPeer = automaticPeer
         current.selection = selection
         current.initiatedLocally = true
         current.id = UUID().uuidString.lowercased()
@@ -929,9 +957,8 @@ final class PairingCoordinator: ObservableObject {
             return
         }
         let messageID = UUID().uuidString.lowercased()
+        clearPingStatus()
         pingRequestID = messageID
-        pingStatusClearWorkItem?.cancel()
-        pingStatus = "Pinging Android…"
         current.send(PairingMessage(
             kind: "ping.request",
             sessionId: current.id,
@@ -939,13 +966,12 @@ final class PairingCoordinator: ObservableObject {
             nonce: encrypted.nonce,
             ciphertext: encrypted.ciphertext
         ))
-        let timeout = DispatchWorkItem { [weak self] in
+        // An incoming ping can display its own status while we wait for this ack.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
             guard self?.pingRequestID == messageID else { return }
             self?.pingRequestID = nil
             self?.setTransientPingStatus("Android did not acknowledge the ping")
         }
-        pingStatusClearWorkItem = timeout
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: timeout)
     }
 
     private func receivePing(_ message: PairingMessage, in current: Session) throws {
@@ -1341,6 +1367,8 @@ final class PairingCoordinator: ObservableObject {
             incomingLANCheck.start(connection)
             return
         }
+        // The phone may have a working reverse path while our own TCP dial is stuck.
+        if waitingForLAN, session?.automaticLANPeer != nil { dismiss() }
         guard !waitingBluetooth, state == .idle, session == nil else { connection.cancel(); return }
         beginIncoming(Session(connection: connection, peerName: "Android device"))
     }
@@ -1371,6 +1399,7 @@ final class PairingCoordinator: ObservableObject {
         }
         current.onFailure = { [weak self, weak current] in
             guard let self, let current, self.session === current else { return }
+            if self.retryLocalAddress(current) { return }
             current.close()
             self.connectionTimeoutWorkItem?.cancel()
             self.heartbeatWorkItem?.cancel()
@@ -1393,10 +1422,13 @@ final class PairingCoordinator: ObservableObject {
                 self.remoteFeatures = defaultRemoteFeatureState()
                 self.remoteFeatureStateReceived = false
                 self.state = .idle
-                if current.bluetooth != nil { self.lastTrustedEndpoint = nil }
                 NSLog("TRANSPORT disconnected")
                 self.diagnostics.record(category: "transport", event: "disconnected", outcome: "reconnecting")
-                self.scheduleReconnect()
+                self.scheduleReconnect(to: current.remoteDeviceID)
+            } else if let id = current.automaticLANPeer?.deviceIDHint {
+                self.session = nil
+                self.state = .idle
+                self.scheduleReconnect(to: id)
             } else if current.relay != nil || current.id.isEmpty || (self.relay != nil && current.code == nil) {
                 self.session = nil
                 self.state = .idle
@@ -1424,6 +1456,9 @@ final class PairingCoordinator: ObservableObject {
                 guard let self, let current, self.session === current else { return }
                 switch newState {
                 case .ready:
+                    self.waitingForLAN = false
+                    self.diagnostics.record(category: "transport", event: "lan_ready",
+                                            outcome: current.initiatedLocally ? "outgoing" : "incoming")
                     NSLog("TRANSPORT connected")
                     current.receive()
                     onReady()
@@ -1642,7 +1677,6 @@ final class PairingCoordinator: ObservableObject {
                 guard message.sessionId == current.id,
                       message.messageId == pingRequestID else { return }
                 pingRequestID = nil
-                setTransientPingStatus("Ping delivered")
             case "clipboard.update", "clipboard.rich":
                 guard featureEnabled(.clipboard, current: current) else {
                     current.send(PairingMessage(
@@ -2067,24 +2101,25 @@ final class PairingCoordinator: ObservableObject {
         return publicKey.isValidSignature(signature, for: data)
     }
 
-    func connectTrustedPeerIfNeeded(_ peers: [DiscoveredPeer]) {
-        guard state == .idle, invitation == nil, !waitingBluetooth, session == nil else { return }
-        guard let peer = peers.first(where: {
-            guard let id = $0.deviceIDHint else { return false }
-            return trustedDeviceIDs.contains(id) && deviceID < id
-        }), let host = peer.host, let port = peer.port else { return }
-        pair(host: host, port: port, peerName: peer.deviceNameHint)
+    private func connectTrustedPeerIfNeeded(_ peers: [DiscoveredPeer], target: String? = nil) {
+        guard state == .idle, invitation == nil, !waitingBluetooth, session == nil,
+              let peer = LANReconnect.candidate(peers, localID: deviceID, trusted: trustedDeviceIDs, target: target)
+        else { return }
+        pair(peer, automatic: true)
     }
 
-    private func scheduleReconnect() {
-        if relay != nil { scheduleRelay(); return }
-        guard let endpoint = lastTrustedEndpoint else { return }
+    private func scheduleReconnect(to target: String?) {
         reconnectWorkItem?.cancel()
-        let delay = reconnectDelay(attempt: reconnectAttempt)
+        scheduleRelay()
+        guard let target, LANReconnect.candidate(discoveredPeers, localID: deviceID, trusted: trustedDeviceIDs,
+                                                 target: target) != nil else { return }
+        // Give a configured relay a chance after the first local retry. An
+        // unreachable relay must never suppress all subsequent LAN attempts.
+        let delay = max(reconnectDelay(attempt: reconnectAttempt), relay != nil && reconnectAttempt > 0 ? 12 : 0)
         reconnectAttempt += 1
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.state == .idle, self.invitation == nil, !self.waitingBluetooth else { return }
-            self.pair(host: endpoint.host, port: endpoint.port, peerName: endpoint.name)
+            guard let self else { return }
+            self.connectTrustedPeerIfNeeded(self.discoveredPeers, target: target)
         }
         reconnectWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
@@ -2095,11 +2130,13 @@ final class PairingCoordinator: ObservableObject {
         let timeout = DispatchWorkItem { [weak self, weak current] in
             guard let self, let current, self.session === current else { return }
             guard case .connecting = self.state else { return }
+            self.diagnostics.record(category: "transport", event: "connect_timeout",
+                                    outcome: self.waitingForLAN ? "tcp" : "handshake")
             self.session = nil
             current.close()
             self.state = .idle
             NSLog("TRANSPORT connection timed out")
-            self.scheduleReconnect()
+            self.scheduleReconnect(to: current.returningPeer)
         }
         connectionTimeoutWorkItem = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: timeout)
@@ -2436,6 +2473,8 @@ private final class Session {
     var peerName: String
     var invitationID: String?
     var returningPeer: String?
+    var automaticLANPeer: DiscoveredPeer?
+    var addressRetry: DiscoveredPeer?
     var selection: NearbySelection?
     var channel: PrivateChannel?
     var localTag = ""

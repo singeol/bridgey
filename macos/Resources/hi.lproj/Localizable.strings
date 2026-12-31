@@ -110,7 +110,6 @@
 "ui.mac.area" = "फ़ाइल छोड़ने की जगह";
 "ui.mac.drag" = "जुड़े हुए Android डिवाइस पर भेजने के लिए एक फ़ाइल छोड़ें";
 "status.delivery" = "पहुँच गया";
-"status.ping_delivered" = "पिंग पहुँच गया";
 "status.media_sending" = "भेजा जा रहा है…";
 "status.clipboard_off" = "एक डिवाइस पर क्लिपबोर्ड बंद है";
 "status.clipboard_big" = "32 KiB से ज़्यादा है। टेक्स्ट या जाँच रिपोर्ट फ़ाइल के तौर पर भेजें।";
@@ -132,7 +131,6 @@
 "status.calling" = "कॉल का अनुरोध भेज रहे हैं…";
 "status.copyOff" = "Android पर क्लिपबोर्ड बंद है";
 "status.copyEmpty" = "क्लिपबोर्ड खाली या अनुपलब्ध है";
-"status.pingAndroid" = "Android को पिंग भेज रहे हैं…";
 "status.linkSending" = "लिंक भेज रहे हैं…";
 "status.linkReady" = "लिंक मिला। नीचे खोलें";
 "ui.scan_help" = "90 सेकंड में फ़ोन के कैमरे या Bridgey से कोड स्कैन करें।";

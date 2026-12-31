@@ -145,7 +145,7 @@ private func smallMediaArtwork(_ descriptor: String) -> String? {
 }
 
 @MainActor
-final class MediaController: ObservableObject {
+final class MediaController: NSObject, ObservableObject {
     @Published var player: MediaPlayer {
         didSet {
             UserDefaults.standard.set(player.rawValue, forKey: "media.player")
@@ -160,16 +160,50 @@ final class MediaController: ObservableObject {
     var onState: ([String: Any]) -> Void = { _ in }
     var allowed: () -> Bool = { false }
     private var busy = false
+    private var refreshPending = false
     private var generation = 0
     private var followUp: DispatchWorkItem?
     private var deferredCommand: (MediaCommand, (Bool) -> Void)?
     private var callActive = false
     private var pendingPause = false
     private let queue = DispatchQueue(label: "dev.bridgey.media")
+    private let artworkQueue = DispatchQueue(label: "dev.bridgey.media.artwork", qos: .utility)
 
-    init() {
+    override init() {
         player = MediaPlayer(rawValue: UserDefaults.standard.string(forKey: "media.player") ?? "") ?? .off
         pauseForCalls = UserDefaults.standard.bool(forKey: "media.pauseForCalls")
+        super.init()
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+                     NSWorkspace.didActivateApplicationNotification] {
+            workspace.addObserver(self, selector: #selector(applicationChanged), name: name, object: nil)
+        }
+        for name in MediaPlayer.allCases.compactMap(\.playbackNotification) {
+            DistributedNotificationCenter.default().addObserver(self, selector: #selector(playbackChanged),
+                                                                 name: name, object: nil)
+        }
+    }
+
+    @objc private func applicationChanged(_ notification: Notification) {
+        guard player.supportsPlaybackState, allowed(),
+              let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.bundleIdentifier == player.bundleID else { return }
+        if notification.name == NSWorkspace.didTerminateApplicationNotification {
+            // Invalidate queued commands, reads and artwork for the old process.
+            reset()
+            snapshot = MediaSnapshot(detail: "Open \(player.title) on your Mac")
+            onState(snapshot.payload(player: player))
+        } else if notification.name == NSWorkspace.didLaunchApplicationNotification ||
+                    (!busy && followUp == nil && snapshot.title.isEmpty) {
+            refresh()
+        }
+    }
+
+    @objc private func playbackChanged(_ notification: Notification) {
+        guard notification.name == player.playbackNotification, allowed(), followUp == nil else { return }
+        // Coalesce bursts. The normal heartbeat is still a fallback for players
+        // that don't send a notification or were already open when we connected.
+        scheduleRead(after: 0.25)
     }
 
     func refresh() { perform(nil, completion: { _ in }) }
@@ -190,6 +224,7 @@ final class MediaController: ObservableObject {
         generation += 1
         followUp?.cancel()
         followUp = nil
+        refreshPending = false
         let pending = deferredCommand
         deferredCommand = nil
         pending?.1(false)
@@ -197,13 +232,14 @@ final class MediaController: ObservableObject {
         snapshot = MediaSnapshot()
     }
 
-    private func perform(_ command: MediaCommand?, completion: @escaping (Bool) -> Void) {
+    private func perform(_ command: MediaCommand?, attempt: Int = 0, completion: @escaping (Bool) -> Void) {
         guard allowed() else { snapshot = MediaSnapshot(); completion(false); return }
         guard let bundleID = player.bundleID else {
             snapshot = MediaSnapshot(detail: "Select a player in Mac Settings → Media")
             onState(snapshot.payload(player: .off)); completion(false); return
         }
         if busy {
+            if command == nil { refreshPending = true }
             if let command, deferredCommand == nil {
                 deferredCommand = (command, completion)
             } else {
@@ -213,8 +249,9 @@ final class MediaController: ObservableObject {
         }
         followUp?.cancel()
         followUp = nil
+        refreshPending = false
         let selected = player
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first(where: { !$0.isTerminated }) else {
             snapshot = MediaSnapshot(detail: "Open \(selected.title) on your Mac")
             onState(snapshot.payload(player: selected)); completion(false); return
         }
@@ -238,9 +275,10 @@ final class MediaController: ObservableObject {
                 }
                 return
             }
-            guard stillSelected() else {
+            guard stillSelected(), let source = selected.playbackScript else {
+                let read = PlaybackRead(output: nil, previous: previous, attempt: attempt)
                 DispatchQueue.main.async {
-                    self.finish(MediaSnapshot(detail: "Refresh the selected player on your Mac"), selected: selected, epoch: epoch)
+                    self.finish(read.snapshot, selected: selected, epoch: epoch, retryAfter: read.retryAfter, attempt: attempt)
                     completion(false)
                 }
                 return
@@ -253,71 +291,81 @@ final class MediaController: ObservableObject {
                     completion(success && epoch == self.generation && self.allowed() && self.player == selected)
                 }
             }
-            let duration = selected == .spotify ? "(duration of current track) / 1000" : "duration of current track"
-            let source = prefix + """
-                set sep to ASCII character 31
-                set t to ""
-                set a to ""
-                set d to 0
-                set p to 0
-                try
-                    set t to name of current track
-                    set a to artist of current track
-                    set d to \(duration)
-                    set p to player position
-                end try
-                if (count t) > 256 then set t to text 1 thru 256 of t
-                if (count a) > 256 then set a to text 1 thru 256 of a
-                return t & sep & a & sep & (player state as text) & sep & (p as integer) & sep & (d as integer) & sep & sound volume
-                """ + suffix
             let output = stillSelected() ? runMediaScript(source) : nil
-            let fields = output?.components(separatedBy: "\u{1f}") ?? []
-            var result = MediaSnapshot(detail: "Allow Bridgey in System Settings → Privacy & Security → Automation")
-            if fields.count == 6 {
-                result = MediaSnapshot(title: String(fields[0].prefix(256)), artist: String(fields[1].prefix(256)),
-                    playing: fields[2] == "playing", position: min(max(Int(fields[3]) ?? 0, 0), 604800),
-                    duration: min(max(Int(fields[4]) ?? 0, 0), 604800), volume: min(max(Int(fields[5]) ?? 0, 0), 100))
-                if selected == .music && !result.title.isEmpty {
-                    if previous.title == result.title && previous.artist == result.artist &&
-                        previous.duration == result.duration && (previous.artwork != nil || command == nil) {
-                        result.artwork = previous.artwork
-                    } else if stillSelected(), let art = runMediaScript(prefix + "return raw data of artwork 1 of current track" + suffix, limit: 2_100_000) {
-                        result.artwork = smallMediaArtwork(art)
-                    }
-                }
-            }
-            let snapshot = result
+            let read = PlaybackRead(output: output, previous: previous, attempt: attempt)
             DispatchQueue.main.async {
-                self.finish(snapshot, selected: selected, epoch: epoch, confirm: command != nil && success)
-                if command == nil { completion(output != nil && epoch == self.generation && self.allowed()) }
+                var state = read.snapshot
+                if let track = state, track.sameTrack(as: self.snapshot) {
+                    state?.artwork = self.snapshot.artwork
+                }
+                self.finish(state, selected: selected, epoch: epoch, retryAfter: read.retryAfter,
+                            attempt: attempt, confirm: command != nil && success)
+                if selected == .music, let track = state, !track.title.isEmpty, !track.sameTrack(as: previous) {
+                    self.loadArtwork(for: track, pid: pid, epoch: epoch,
+                                     source: prefix + "return raw data of artwork 1 of current track" + suffix)
+                }
             }
         }
     }
 
-    private func finish(_ result: MediaSnapshot, selected: MediaPlayer, epoch: Int, confirm: Bool = false) {
+    // Artwork is optional. Neither the first set of controls nor the next
+    // command should wait for a separate, potentially slow Apple event.
+    private func loadArtwork(for track: MediaSnapshot, pid: pid_t, epoch: Int, source: String) {
+        let isCurrent = {
+            self.generation == epoch && self.player == .music && self.allowed() &&
+            self.snapshot.sameTrack(as: track) &&
+            NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == MediaPlayer.music.bundleID
+        }
+        artworkQueue.async {
+            guard DispatchQueue.main.sync(execute: isCurrent),
+                  let data = runMediaScript(source, limit: 2_100_000),
+                  let artwork = smallMediaArtwork(data) else { return }
+            DispatchQueue.main.async {
+                guard isCurrent() else { return }
+                self.snapshot.artwork = artwork
+                self.onState(self.snapshot.payload(player: .music))
+            }
+        }
+    }
+
+    private func scheduleRead(after delay: TimeInterval, attempt: Int = 0) {
+        followUp?.cancel()
+        let epoch = generation
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.generation == epoch else { return }
+            self.followUp = nil
+            guard self.allowed() else { return }
+            self.perform(nil, attempt: attempt, completion: { _ in })
+        }
+        followUp = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func finish(_ result: MediaSnapshot?, selected: MediaPlayer, epoch: Int,
+                        retryAfter: TimeInterval? = nil, attempt: Int = 0, confirm: Bool = false) {
         busy = false
         guard allowed() else { return }
         guard generation == epoch, player == selected else {
             refresh()
             return
         }
-        snapshot = result
-        onState(snapshot.payload(player: selected))
+        if let result {
+            snapshot = result
+            onState(snapshot.payload(player: selected))
+        }
         if pendingPause && callActive && pauseForCalls && selected.supportsCallPause {
             pendingPause = false
             command(action: "pause", value: "", completion: { _ in })
         } else if let pending = deferredCommand {
             deferredCommand = nil
             perform(pending.0, completion: pending.1)
-        } else if confirm && selected.supportsPlaybackState && result.detail.isEmpty {
+        } else if let retryAfter {
+            scheduleRead(after: retryAfter, attempt: attempt + 1)
+        } else if confirm && selected.supportsPlaybackState && result?.detail.isEmpty == true {
             // A successful Apple event may return before the player switches tracks.
-            // Sample once more, without repeating the command.
-            let work = DispatchWorkItem { [weak self] in
-                guard let self, self.generation == epoch, self.player == selected, self.allowed() else { return }
-                self.refresh()
-            }
-            followUp = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65, execute: work)
+            scheduleRead(after: 0.65)
+        } else if refreshPending {
+            refresh()
         }
     }
 }

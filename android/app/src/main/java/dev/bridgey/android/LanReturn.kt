@@ -11,6 +11,41 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 
+// Only the usual initiator dials on first discovery. After a live LAN session
+// breaks, allow the phone to reach that same Mac if its reverse path is down.
+internal data class LanReconnect(val peer: DiscoveredPeer, val reverse: Boolean)
+
+internal fun lanReconnectCandidate(
+    peers: List<DiscoveredPeer>, trusted: Set<String>, localId: String, interrupted: String?,
+): LanReconnect? {
+    for (peer in peers) {
+        val id = peer.deviceIdHint ?: continue
+        if (id == localId || id !in trusted || peer.platformHint != "macos" || peer.protocolVersionHint != 2 ||
+            peer.port != 42_458 || peer.host.isNullOrBlank()) continue
+        if (interrupted != null && id != interrupted) continue
+        if (id == interrupted || localId < id) return LanReconnect(peer, reverse = localId > id)
+    }
+    return null
+}
+
+internal suspend fun Flow<LanReconnect?>.watchIdleLan(
+    cooldown: () -> Long,
+    wait: suspend (Long) -> Unit = { delay(it) },
+    attempt: (LanReconnect) -> Unit,
+) {
+    distinctUntilChanged().collectLatest { route ->
+        if (route == null) return@collectLatest
+        // A successful incoming connection or a lost advertisement cancels this wait.
+        wait(maxOf(if (route.reverse) 4_000L else 0L, cooldown()))
+        while (currentCoroutineContext().isActive) {
+            attempt(route)
+            // Normally Connecting cancels this block. An incoming socket that
+            // closes before the handshake may leave us Idle without a new event.
+            wait(maxOf(15_000L, cooldown()))
+        }
+    }
+}
+
 // Track all snapshots, including idle and direct sessions. A state change
 // alone must never tear down a manually selected Bluetooth connection.
 internal class LanReturnTracker {

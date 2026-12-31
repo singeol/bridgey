@@ -44,6 +44,41 @@ final class LANAvailabilityCheck {
     }
 }
 
+// Keep the device identity across retries, never the address. A stale Bonjour
+// record cannot authenticate a session, even if its old host is now reachable.
+enum LANReconnect {
+    static func candidate(_ peers: [DiscoveredPeer], localID: String, trusted: Set<String>,
+                          target: String? = nil) -> DiscoveredPeer? {
+        peers.first { peer in
+            guard let id = peer.deviceIDHint, trusted.contains(id), localID < id,
+                  target == nil || id == target, peer.platformHint == "android",
+                  peer.protocolVersionHint == 2, peer.port == 42_458,
+                  let host = peer.host?.lowercased() else { return false }
+            return host.hasSuffix(".local.") || host.hasSuffix(".local")
+        }
+    }
+
+    // NetService returns sockaddr records. A second path may use only a private
+    // IPv4 address from this service, never a host or port from its TXT data.
+    static func privateIPv4(_ addresses: [Data]) -> String? {
+        for data in addresses where data.count >= MemoryLayout<sockaddr_in>.size {
+            let address = data.withUnsafeBytes { $0.loadUnaligned(as: sockaddr_in.self) }
+            guard address.sin_family == AF_INET, address.sin_len == MemoryLayout<sockaddr_in>.size else { continue }
+            let bytes = withUnsafeBytes(of: address.sin_addr) { Array($0) }
+            if bytes[0] == 10 || bytes[0] == 192 && bytes[1] == 168 ||
+                bytes[0] == 172 && (16...31).contains(bytes[1]) {
+                return bytes.map(String.init).joined(separator: ".")
+            }
+        }
+        return nil
+    }
+
+    static func matches(_ attempt: DiscoveredPeer, in peers: [DiscoveredPeer]) -> Bool {
+        peers.contains { $0.serviceName == attempt.serviceName && $0.deviceIDHint == attempt.deviceIDHint &&
+            $0.host == attempt.host && $0.port == attempt.port }
+    }
+}
+
 struct LANReturnTracker {
     private var previous: [DiscoveredPeer] = []
 

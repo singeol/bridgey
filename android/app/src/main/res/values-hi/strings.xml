@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">प्लेयर की आवाज़ · %1$d%%</string>
     <string name="media_sending">भेजा जा रहा है…</string>
-    <string name="media_accepted">Mac ने कमांड स्वीकार कर ली।</string>
-    <string name="yandex_press_accepted">Mac ने बटन दबाने का अनुरोध स्वीकार कर लिया। Bridgey, Yandex Music में नतीजे की पुष्टि नहीं कर सकता।</string>
-    <string name="yandex_press_caption">Mac ने अनुरोध स्वीकार किया</string>
     <string name="yandex_foreground_hint">अगर बटन काम न करें तो Mac पर Yandex Music की विंडो सामने लाएँ।</string>
-    <string name="media_rejected">Mac ने कमांड अस्वीकार की। चुना गया प्लेयर और उसकी अनुमतियाँ जाँचें।</string>
-    <string name="media_rejected_caption">Mac ने कमांड अस्वीकार की</string>
+    <string name="media_rejected">Mac ने कमांड अस्वीकार की</string>
     <string name="media_timeout">Mac से कोई जवाब नहीं</string>
     <string name="media_offline">कमांड नहीं भेजी गई</string>
     <string name="media_disabled">मीडिया नियंत्रण उपलब्ध नहीं हैं</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">पहले सही http या https लिंक कॉपी करें</string>
     <string name="no_browser">ब्राउज़र उपलब्ध नहीं है</string>
     <string name="delivery">पहुँच गया</string>
-    <string name="ping_delivered">पिंग पहुँच गया</string>
     <string name="clipboard_off">एक डिवाइस पर क्लिपबोर्ड बंद है</string>
     <string name="clipboard_empty">क्लिपबोर्ड खाली है</string>
     <string name="clipboard_big">32 KiB से ज़्यादा है। टेक्स्ट या जाँच रिपोर्ट फ़ाइल के तौर पर भेजें।</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">डिलीवरी की पुष्टि नहीं हुई</string>
     <string name="mac_disconnected">Mac कनेक्ट नहीं है</string>
     <string name="ping_version">पिंग के लिए दोनों डिवाइस पर Bridgey 0.6 चाहिए</string>
-    <string name="ping_mac">Mac को पिंग भेज रहे हैं…</string>
     <string name="ping_error">पिंग नहीं भेजा गया</string>
     <string name="ping_failed">Mac से पिंग का जवाब नहीं मिला</string>
     <string name="clipboard_mac_off">Mac पर क्लिपबोर्ड बंद है</string>

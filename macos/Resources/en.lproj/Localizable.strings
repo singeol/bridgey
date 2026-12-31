@@ -110,7 +110,6 @@
 "ui.mac.area" = "File drop area";
 "ui.mac.drag" = "Drop one file to send it to the connected Android device";
 "status.delivery" = "Delivered";
-"status.ping_delivered" = "Ping delivered";
 "status.media_sending" = "Sending…";
 "status.clipboard_off" = "Clipboard is turned off on one of your devices";
 "status.clipboard_big" = "Clipboard exceeds 32 KiB. Send large text or diagnostics as a file.";
@@ -132,7 +131,6 @@
 "status.calling" = "Sending call request…";
 "status.copyOff" = "Clipboard is turned off on Android";
 "status.copyEmpty" = "Clipboard is empty or unavailable";
-"status.pingAndroid" = "Pinging Android…";
 "status.linkSending" = "Sending link…";
 "status.linkReady" = "Link received — open it below";
 "ui.scan_help" = "Scan with your phone’s camera or Bridgey within 90 seconds.";

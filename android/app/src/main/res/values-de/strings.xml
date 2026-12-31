@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Lautstärke · %1$d %%</string>
     <string name="media_sending">Wird gesendet…</string>
-    <string name="media_accepted">Der Mac hat den Befehl angenommen.</string>
-    <string name="yandex_press_accepted">Der Mac hat den Tastendruck angenommen. Bridgey kann das Ergebnis in Yandex Music nicht prüfen.</string>
-    <string name="yandex_press_caption">Tastendruck vom Mac angenommen</string>
     <string name="yandex_foreground_hint">Wenn die Tasten nicht reagieren, hole Yandex Music auf dem Mac in den Vordergrund.</string>
-    <string name="media_rejected">Der Mac hat den Befehl abgelehnt. Prüfe den gewählten Player und seine Berechtigungen.</string>
-    <string name="media_rejected_caption">Befehl vom Mac abgelehnt</string>
+    <string name="media_rejected">Befehl vom Mac abgelehnt</string>
     <string name="media_timeout">Keine Antwort vom Mac</string>
     <string name="media_offline">Befehl nicht gesendet</string>
     <string name="media_disabled">Mediensteuerung nicht verfügbar</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Kopiere zuerst einen gültigen HTTP- oder HTTPS-Link</string>
     <string name="no_browser">Kein Browser verfügbar</string>
     <string name="delivery">Zugestellt</string>
-    <string name="ping_delivered">Ping zugestellt</string>
     <string name="clipboard_off">Zwischenablage auf einem Gerät deaktiviert</string>
     <string name="clipboard_empty">Zwischenablage leer</string>
     <string name="clipboard_big">Mehr als 32 KiB. Sende den Text oder die Diagnose als Datei.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">Keine Empfangsbestätigung</string>
     <string name="mac_disconnected">Mac nicht verbunden</string>
     <string name="ping_version">Ping benötigt Bridgey 0.6 auf beiden Geräten</string>
-    <string name="ping_mac">Ping an Mac…</string>
     <string name="ping_error">Ping nicht gesendet</string>
     <string name="ping_failed">Keine Ping-Antwort vom Mac</string>
     <string name="clipboard_mac_off">Zwischenablage am Mac deaktiviert</string>

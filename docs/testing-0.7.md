@@ -1,7 +1,7 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.11 (48)** on both platforms. This build requires a matching
-peer. Check saved pairings by upgrading both devices without clearing storage.
+Use **0.7.0-alpha.12 (49)** on both platforms. Upgrade from build 48 without
+clearing storage to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
 
@@ -24,16 +24,15 @@ checks do not count as physical device checks.
 ## Install without losing an existing pairing
 
 1. On `release/0.7`, use the **Verify Android Release** artifact for Android
-   48 and the **Build** artifact for Mac 48 from the same commit.
+   49 and the **Build** artifact for Mac 49 from the same commit.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 48, and signing
+2. Check the APK package `dev.bridgey.android`, build 49, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
    and its data.
-3. Expect the previous Mac app to remain disconnected until updated.
-   Quit Bridgey on Mac and replace it with the candidate.
+3. Quit Bridgey on Mac and replace it with the candidate.
    Mac test packages use ad hoc signing. Check that the existing pairing,
    device names and feature switches survive on both sides.
 
@@ -65,6 +64,41 @@ checks do not count as physical device checks.
 Use an additional test profile for fresh-pairing tests if the original pair
 is still needed. Protect pairing codes, relay codes, device addresses and
 personal content in logs and screenshots.
+
+## Wi-Fi recovery checks for builds after 48
+
+1. Start with a verified LAN session and a successful Ping. Keep the Mac
+   online. Disable Wi-Fi on Android for 30 seconds. The Mac may check the
+   connection. It should only show a secure session being established once
+   TCP connects. QR and Bluetooth must stay available during a retry.
+2. Restore Wi-Fi without pressing Reconnect. Check LAN and Ping within 30
+   seconds and repeat the cycle. Test with and without a configured but
+   unreachable relay. Check for duplicate sessions and unexpected codes.
+3. On a test network where only the phone can initiate a connection, check
+   that the phone tries the interrupted trusted Mac after discovery. A
+   working session, a lost advertisement or revoking trust must stop retries.
+4. Separately test a manual reconnect from each device. In diagnostics,
+   compare the LAN connection direction, any IPv4 retry, and whether a
+   timeout occurred before TCP connected or during the handshake. Omit
+   addresses, names and pairing material.
+
+## Media and Ping regression checks for builds after 48
+
+- On a connected pair, choose Music on the Mac and quit Music completely.
+  Launch it again and start playback. Check how long it takes for controls
+  to appear on Android, including when artwork is slow. Repeat with Spotify.
+  Opening the other player must leave the selected player in control.
+- Seek and adjust volume in quick succession. Check both the app and the
+  Android media panel. The latest values should settle without a permission
+  prompt, disappearing controls or duplicate commands. Quit the player
+  while the phone is updating and verify that the controls stay gone.
+- With Automation denied for a test player, check that the Mac permissions
+  hint appears. Restore access and refresh. A temporary read failure should
+  leave the current controls visible while Bridgey retries the read.
+- Try Ping in each direction and change playback. Successful sends and
+  acknowledgements should stay silent on the sender. Check the incoming
+  ping on the receiver and verify that rejected commands and timeouts are
+  still reported.
 
 ## Relay pass
 

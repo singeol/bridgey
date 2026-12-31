@@ -110,7 +110,6 @@
 "ui.mac.area" = "Zone de dépôt";
 "ui.mac.drag" = "Déposez un fichier pour l’envoyer à l’appareil Android connecté";
 "status.delivery" = "Livré";
-"status.ping_delivered" = "Ping reçu";
 "status.media_sending" = "Envoi…";
 "status.clipboard_off" = "Presse-papiers désactivé sur un appareil";
 "status.clipboard_big" = "Plus de 32 Kio. Envoyez le texte ou le diagnostic sous forme de fichier.";
@@ -132,7 +131,6 @@
 "status.calling" = "Demande d’appel…";
 "status.copyOff" = "Presse-papiers désactivé sur Android";
 "status.copyEmpty" = "Presse-papiers vide ou indisponible";
-"status.pingAndroid" = "Ping d’Android…";
 "status.linkSending" = "Envoi du lien…";
 "status.linkReady" = "Lien reçu. Ouvrez-le ci-dessous";
 "ui.scan_help" = "Scannez le code avec la caméra du téléphone ou Bridgey dans les 90 secondes.";

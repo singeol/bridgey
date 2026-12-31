@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Volume · %1$d %%</string>
     <string name="media_sending">Envoi…</string>
-    <string name="media_accepted">Le Mac a accepté la commande.</string>
-    <string name="yandex_press_accepted">Le Mac a accepté l’appui. Bridgey ne peut pas vérifier le résultat dans Yandex Music.</string>
-    <string name="yandex_press_caption">Appui accepté par le Mac</string>
     <string name="yandex_foreground_hint">Si les boutons ne réagissent pas, mettez Yandex Music au premier plan sur le Mac.</string>
-    <string name="media_rejected">Le Mac a refusé la commande. Vérifiez le lecteur et ses autorisations.</string>
-    <string name="media_rejected_caption">Commande refusée par le Mac</string>
+    <string name="media_rejected">Commande refusée par le Mac</string>
     <string name="media_timeout">Aucune réponse du Mac</string>
     <string name="media_offline">Commande non envoyée</string>
     <string name="media_disabled">Commandes indisponibles</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Copiez d’abord un lien http ou https valide</string>
     <string name="no_browser">Aucun navigateur disponible</string>
     <string name="delivery">Livré</string>
-    <string name="ping_delivered">Ping reçu</string>
     <string name="clipboard_off">Presse-papiers désactivé sur un appareil</string>
     <string name="clipboard_empty">Presse-papiers vide</string>
     <string name="clipboard_big">Plus de 32 Kio. Envoyez le texte ou le diagnostic sous forme de fichier.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">Livraison non confirmée</string>
     <string name="mac_disconnected">Mac déconnecté</string>
     <string name="ping_version">Le ping nécessite Bridgey 0.6 sur les deux appareils</string>
-    <string name="ping_mac">Ping du Mac…</string>
     <string name="ping_error">Échec de l’envoi du ping</string>
     <string name="ping_failed">Le Mac n’a pas répondu au ping</string>
     <string name="clipboard_mac_off">Presse-papiers désactivé sur le Mac</string>

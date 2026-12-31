@@ -60,16 +60,19 @@ class BridgeyApplication : Application() {
                     peers, (state as? PairingState.Connected)?.deviceId, trustedIds,
                     pairing.usingBluetooth,
                 )
-                if (isBridgeyEnabled && state is PairingState.Idle && pairing.canAutoConnect()) {
-                    peers.firstOrNull {
-                        val peerId = it.deviceIdHint
-                        peerId != null && peerId in trustedIds && deviceId < peerId
-                    }?.let { peer ->
-                        peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint) }
-                    }
-                } else if (isBridgeyEnabled && state is PairingState.Connected) {
+                if (isBridgeyEnabled && state is PairingState.Connected) {
                     lastBatteryIntent?.let(::publishBattery)
                     if (fresh != null) pairing.returnToLan(fresh, fromRelay = false)
+                }
+            }
+        }
+        applicationScope.launch {
+            combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trusted, state ->
+                if (!isBridgeyEnabled || state !is PairingState.Idle) null
+                else lanReconnectCandidate(peers.mapNotNull(pairing::resolveNearby), trusted, deviceId, pairing.interruptedLan)
+            }.watchIdleLan(cooldown = pairing::autoConnectDelay) { route ->
+                if (isBridgeyEnabled && discovery.peers.value.any { pairing.resolveNearby(it) == route.peer }) {
+                    pairing.reconnect(route)
                 }
             }
         }

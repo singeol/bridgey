@@ -13,12 +13,8 @@
     <string name="yandex_music">Yandex Music</string>
     <string name="media_volume">Volumen · %1$d%%</string>
     <string name="media_sending">Enviando…</string>
-    <string name="media_accepted">El Mac ha aceptado el comando.</string>
-    <string name="yandex_press_accepted">El Mac ha aceptado la pulsación. Bridgey no puede verificar el resultado en Yandex Music.</string>
-    <string name="yandex_press_caption">El Mac ha aceptado la pulsación</string>
     <string name="yandex_foreground_hint">Si los botones no responden, pon Yandex Music en primer plano en el Mac.</string>
-    <string name="media_rejected">El Mac ha rechazado el comando. Comprueba el reproductor y sus permisos.</string>
-    <string name="media_rejected_caption">El Mac ha rechazado el comando</string>
+    <string name="media_rejected">El Mac ha rechazado el comando</string>
     <string name="media_timeout">El Mac no responde</string>
     <string name="media_offline">Comando no enviado</string>
     <string name="media_disabled">Controles no disponibles</string>
@@ -145,7 +141,6 @@
     <string name="valid_url">Copia primero un enlace http o https válido</string>
     <string name="no_browser">No hay ningún navegador</string>
     <string name="delivery">Entregado</string>
-    <string name="ping_delivered">Ping entregado</string>
     <string name="clipboard_off">Portapapeles desactivado en un dispositivo</string>
     <string name="clipboard_empty">Portapapeles vacío</string>
     <string name="clipboard_big">El texto supera 32 KiB. Envíalo como archivo.</string>
@@ -155,7 +150,6 @@
     <string name="no_ack">Entrega sin confirmar</string>
     <string name="mac_disconnected">Mac desconectado</string>
     <string name="ping_version">El ping requiere Bridgey 0.6 en ambos dispositivos</string>
-    <string name="ping_mac">Enviando ping al Mac…</string>
     <string name="ping_error">Error al enviar ping</string>
     <string name="ping_failed">El Mac no respondió al ping</string>
     <string name="clipboard_mac_off">Portapapeles desactivado en el Mac</string>

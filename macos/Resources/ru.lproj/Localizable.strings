@@ -110,7 +110,6 @@
 "ui.mac.area" = "Область для перетаскивания файла";
 "ui.mac.drag" = "Перетащите файл для отправки на подключённое устройство Android";
 "status.delivery" = "Доставлено";
-"status.ping_delivered" = "Пинг доставлен";
 "status.media_sending" = "Отправка…";
 "status.clipboard_off" = "Буфер обмена отключён на одном из устройств";
 "status.clipboard_big" = "В буфере больше 32 КиБ. Отправьте текст или отчёт файлом.";
@@ -132,7 +131,6 @@
 "status.calling" = "Отправка запроса на звонок…";
 "status.copyOff" = "Буфер обмена отключён на Android";
 "status.copyEmpty" = "Буфер пуст или недоступен";
-"status.pingAndroid" = "Пинг Android…";
 "status.linkSending" = "Отправка ссылки…";
 "status.linkReady" = "Ссылка получена. Откройте её ниже";
 "ui.scan_help" = "Отсканируй камерой телефона или в Bridgey в течение 90 секунд.";

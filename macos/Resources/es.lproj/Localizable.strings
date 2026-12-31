@@ -110,7 +110,6 @@
 "ui.mac.area" = "Zona para soltar archivos";
 "ui.mac.drag" = "Suelta un archivo para enviarlo a Android";
 "status.delivery" = "Entregado";
-"status.ping_delivered" = "Ping entregado";
 "status.media_sending" = "Enviando…";
 "status.clipboard_off" = "Portapapeles desactivado en un dispositivo";
 "status.clipboard_big" = "El texto supera 32 KiB. Envíalo como archivo.";
@@ -132,7 +131,6 @@
 "status.calling" = "Solicitando llamada…";
 "status.copyOff" = "Portapapeles desactivado en Android";
 "status.copyEmpty" = "Portapapeles vacío o no disponible";
-"status.pingAndroid" = "Enviando ping a Android…";
 "status.linkSending" = "Enviando enlace…";
 "status.linkReady" = "Enlace recibido. Ábrelo abajo";
 "ui.scan_help" = "Escanea el código con la cámara del teléfono o con Bridgey en 90 segundos.";
