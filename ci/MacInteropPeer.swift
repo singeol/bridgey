@@ -8,7 +8,7 @@ import Network
 @main
 final class MacInteropPeer {
     enum Scenario: String {
-        case mac, reverse, qr, qrRetry, relay, relayExtended, capabilities, bluetoothFiles, bluetoothActions
+        case lanFiles, mac, reverse, qr, qrRetry, relay, relayExtended, capabilities, bluetoothFiles, bluetoothActions
         var usesRelay: Bool { self == .relay || self == .relayExtended }
         var bluetooth: Bool { self == .bluetoothFiles || self == .bluetoothActions }
     }
@@ -101,7 +101,7 @@ final class MacInteropPeer {
     }
 
     func disconnected() {
-        if reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
+        if scenario == .lanFiles || reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
         reconnecting = true
         let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
                                    platformHint: "android", protocolVersionHint: 3, host: "phone.local.", port: 42458)
@@ -116,12 +116,13 @@ final class MacInteropPeer {
     }
 
     func connect(_ connection: NWConnection, outgoing: Bool) {
-        let files = scenario == .bluetoothFiles || scenario == .relayExtended ? BluetoothFilePeer() : nil
+        let files = scenario == .lanFiles || scenario == .bluetoothFiles || scenario == .relayExtended ? BluetoothFilePeer() : nil
         let actions = scenario == .bluetoothActions || scenario == .relayExtended ? BluetoothActionPeer() : nil
         let session = scenario.bluetooth ? Session(bluetooth: LoopbackBluetooth(connection))
                                          : Session(connection: connection, peerName: "Test", relay: relay)
         active = session
         session.initiatedLocally = outgoing
+        session.binaryFiles = true
         var finished = false
         session.onFailure = { [weak session] in
             guard let session, self.active === session else { return }

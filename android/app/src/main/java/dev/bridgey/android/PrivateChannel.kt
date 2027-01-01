@@ -20,17 +20,20 @@ internal class PrivateChannel(sessionKey: ByteArray, initiator: Boolean) {
     fun tag(id: String, publicKey: String, local: Boolean): String =
         Base64.getEncoder().encodeToString(derive(if (local) sendKey else receiveKey, "tag\u0000$id\u0000$publicKey"))
 
-    fun seal(frame: String): String {
-        val data = frame.toByteArray()
+    fun seal(frame: String): String = sealBytes(frame.toByteArray())
+
+    fun sealBytes(data: ByteArray): String {
         require(data.size in 1..MAX_PROTOCOL_FRAME_BYTES)
         val box = Crypto.encrypt(sendKey, data)
         return box.nonce + box.ciphertext
     }
 
-    fun open(line: String): String {
+    fun open(line: String): String = openBytes(line).decodeToString(throwOnInvalidSequence = true)
+
+    fun openBytes(line: String): ByteArray {
         require(line.length in 40..WIRE_LIMIT)
         val data = requireNotNull(Crypto.decrypt(receiveKey, line.take(16), line.drop(16)))
         require(data.size in 1..MAX_PROTOCOL_FRAME_BYTES)
-        return data.decodeToString(throwOnInvalidSequence = true)
+        return data
     }
 }

@@ -27,7 +27,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.BufferedWriter
-import java.io.BufferedInputStream
 import java.io.OutputStreamWriter
 import java.io.OutputStream
 import java.math.BigInteger
@@ -1101,7 +1100,12 @@ class PairingCoordinator(
             pendingFileCompletions[transferId] = completed
             val sent = runCatching {
                 resolver.openInputStream(uri)?.use { input ->
-                    val buffer = ByteArray(if (connectedSession.bluetooth) BluetoothService.FILE_CHUNK_SIZE else FILE_CHUNK_SIZE)
+                    val binary = connectedSession.binaryFiles
+                    val buffer = ByteArray(when {
+                        connectedSession.bluetooth -> BluetoothService.FILE_CHUNK_SIZE
+                        binary -> BlockFrame.MAX_BYTES
+                        else -> FILE_CHUNK_SIZE
+                    })
                     var total = 0L
                     var sequence = 0L
                     val progress = TransferProgress(metadata.third)
@@ -1109,15 +1113,18 @@ class PairingCoordinator(
                         coroutineContext.ensureActive()
                         val count = input.read(buffer)
                         if (count < 0) break
-                        val encrypted = Crypto.encrypt(connectedSession.pairingKey!!, buffer.copyOf(count))
+                        if (count == 0) continue
+                        val data = if (count == buffer.size) buffer else buffer.copyOf(count)
+                        val encrypted = if (binary) null else Crypto.encrypt(connectedSession.pairingKey!!, data)
                         check(connectedSession.sendFileChunk(Message(
                             kind = "files.chunk",
                             sessionId = connectedSession.id,
                             messageId = UUID.randomUUID().toString(),
                             transferId = transferId,
                             sequence = sequence++,
-                            nonce = encrypted.nonce,
-                            ciphertext = encrypted.ciphertext,
+                            nonce = encrypted?.nonce,
+                            ciphertext = encrypted?.ciphertext,
+                            block = if (binary) data else null,
                         )))
                         total += count
                         progress.status(total)?.let {
@@ -1716,7 +1723,7 @@ class PairingCoordinator(
             if (transferId in cancelledTransferIds) return
             return fail("Unknown file transfer")
         }
-        val chunk = Crypto.decrypt(
+        val chunk = message.block ?: Crypto.decrypt(
             current.pairingKey!!,
             message.nonce ?: return fail("Invalid encrypted file chunk"),
             message.ciphertext ?: return fail("Invalid encrypted file chunk"),
@@ -1905,6 +1912,7 @@ class PairingCoordinator(
             featureValues.put(feature.key, featureEnabled(feature, current))
         }
         // This is a local grant, independent of outgoing call requests and peer permissions.
+        featureValues.put(BlockFrame.CAPABILITY, true)
         featureValues.put("call_status", offersCallStatus(current))
         current.relay?.let { featureValues.put(RelayProfile.EXTENDED, it.extended) }
         val payload = JSONObject()
@@ -1947,6 +1955,7 @@ class PairingCoordinator(
             mutableState.value = PairingState.Connected(current.remoteDeviceId, name)
         }
         if (session !== current) return
+        current.binaryFiles = values.opt(BlockFrame.CAPABILITY) == true
         // Start with the basic set. Only advertise more after this authenticated Mac acknowledges.
         if (current.relay != null && current.updateRelayAccess(values.opt(RelayProfile.EXTENDED) == true)) {
             mutableExtendedRelay.value = current.extendedRelay
@@ -2055,7 +2064,8 @@ class PairingCoordinator(
         suspend fun sendFileChunk(message: Message): Boolean =
             fileAcks?.sendChunk(message, ::send) ?: send(message)
 
-        private val input = BufferedInputStream(source)
+        @Volatile var binaryFiles = false
+        private val input = ProtocolReader(source)
         private val writer = BufferedWriter(OutputStreamWriter(sink, Charsets.UTF_8))
         var id = ""
         var returningPeer: String? = null
@@ -2117,7 +2127,8 @@ class PairingCoordinator(
             ) ?: return null
             if (!isCurrent()) return null
             lastReceivedAtMillis = elapsed()
-            val frame = channel?.open(line) ?: relay?.open(line) ?: line
+            channel?.let { return BlockFrame.decode(it.openBytes(line)) }
+            val frame = relay?.open(line) ?: line
             require(frame.toByteArray().size <= MAX_PROTOCOL_FRAME_BYTES)
             return Message.decode(frame)
         }
@@ -2126,8 +2137,10 @@ class PairingCoordinator(
             val result = runCatching {
                 if (bluetooth && message.kind !in BluetoothService.kinds) return false
                 if (relay != null && !allowsRelayMessage(message.kind)) return false
-                val frame = message.encode()
-                val wire = channel?.seal(frame) ?: run {
+                val wire = if (message.block != null) {
+                    requireNotNull(channel).sealBytes(BlockFrame.encode(message))
+                } else channel?.seal(message.encode()) ?: run {
+                    val frame = message.encode()
                     require(message.kind == "pairing.offer" || message.kind == "pairing.answer")
                     relay?.seal(frame) ?: frame
                 }
@@ -2235,7 +2248,7 @@ private class IncomingFileTransfer(
 
     @Synchronized fun append(bytes: ByteArray, sequence: Long) {
         check(sequence == nextSequence)
-        check(bytes.size <= 24 * 1024)
+        check(bytes.size in 1..BlockFrame.MAX_BYTES)
         check(receivedSize + bytes.size <= expectedSize)
         output.write(bytes)
         digest.update(bytes)
@@ -2283,6 +2296,7 @@ internal data class Message(
     val transferId: String? = null,
     val sequence: Long? = null,
     val manualPairing: Boolean = false,
+    val block: ByteArray? = null,
 ) {
     fun encode(): String = JSONObject().apply {
         put("kind", kind)

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridgey · File transfer benchmarks</title>
+<meta name="description" content="Measured file throughput and protocol overhead between the Bridgey Kotlin and Swift clients on loopback.">
+<link rel="canonical" href="https://bridgey.ai/benchmarks/">
+<link rel="icon" href="../assets/bridgey-icon.png">
+<link rel="stylesheet" href="../home.css">
+<style>
+main{width:min(1060px,91vw);margin:auto;padding:32px 0 64px}nav,.brand,.row{display:flex;align-items:center;gap:12px}
+nav{justify-content:space-between;margin-bottom:56px}h1{font-size:clamp(2rem,6vw,4.2rem);line-height:1.04;letter-spacing:-.05em;margin:12px 0 18px;max-width:18ch}
+p{max-width:67ch;color:var(--muted);font-size:1.06rem}a,small,.cap{color:var(--aqua)}.cap{letter-spacing:.11em;text-transform:uppercase;font-size:.78rem;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:18px;margin:26px 0 36px}
+article{background:#0b1936;padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:20px}
+h2{font-size:1.4rem;margin:6px 0 22px}.row,.range{font-variant-numeric:tabular-nums}.row{font-size:.98rem}
+.row b{width:3.3rem;text-align:right}.rail{background:#182949;border-radius:8px;flex:1}i{display:block;height:12px;background:#8396c1;border-radius:8px}
+.row~.row i{background:var(--aqua)}.range{font-size:.84rem;color:var(--muted);margin:3px 0 16px 31px}small{font-size:.94rem}
+</style>
+</head>
+<body><main>
+<nav><a class="brand" href="../index.html"><img src="../assets/bridgey-icon.png" width="32" height="32" alt="">Bridgey</a><a href="loopback.csv" download>Download CSV ↓</a></nav>
+<div class="cap">Developer builds · Loopback</div>
+<h1>Encrypted file transfers</h1>
+<p>How much work does each transfer take? We sent the same 2 MiB file through two Bridgey builds on one Mac. Each profile uses its own framing and acknowledgement rules. Real Wi-Fi, radio and internet speeds will differ.</p>
+<p><strong>Median speed in MiB/s</strong> · Five runs per direction · One scale across all charts</p>
+<div class="grid"><!-- charts --></div>
+<h2>How to read the results</h2>
+<p>Build 56 uses nested JSON and Base64. Build 57 places binary chunks directly in the authenticated session and reads incoming lines in batches. Each run ends with a SHA-256 check. The byte counts cover the sending side of the measured application stream. The two directions have different timing boundaries, so compare builds within each chart.</p>
+<a href="https://github.com/singeol/bridgey/blob/release/0.9/docs/benchmarks.md">Read the method and reproduce the test ↗</a>
+</main></body></html>

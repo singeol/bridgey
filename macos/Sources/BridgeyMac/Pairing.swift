@@ -1696,6 +1696,7 @@ final class PairingCoordinator: ObservableObject {
                     saveTrust(current)
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
+                current.binaryFiles = payload.features[BlockFrame.capability] == true
                 // Only an authenticated Android feature update can unlock this relay session.
                 // Acknowledge it before starting any producers such as media state.
                 if current.updateRelayAccess(payload) { sendFeatureState() }
@@ -1889,12 +1890,13 @@ final class PairingCoordinator: ObservableObject {
                       current.acceptMessageID(messageID),
                       let transferID = message.transferId,
                       let sequence = message.sequence,
-                      let transfer = incomingFiles[transferID],
-                      let nonce = message.nonce,
-                      let ciphertext = message.ciphertext,
-                      let chunk = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: current.pairingKey!) else {
-                    throw PairingError.invalidMessage
-                }
+                      let transfer = incomingFiles[transferID] else { throw PairingError.invalidMessage }
+                let chunk: Data
+                if let data = message.block {
+                    chunk = data
+                } else if let nonce = message.nonce, let body = message.ciphertext, let key = current.pairingKey {
+                    chunk = try decrypt(nonce: nonce, ciphertext: body, key: key)
+                } else { throw PairingError.invalidMessage }
                 if current.bluetooth != nil && chunk.count > BluetoothListener.fileChunkSize {
                     throw PairingError.invalidMessage
                 }
@@ -2063,6 +2065,7 @@ final class PairingCoordinator: ObservableObject {
         var features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, featureEnabled($0, current: current))
         })
+        features[BlockFrame.capability] = true
         if current.relay != nil { features[RelayConfiguration.extendedFlag] = current.extendedRelay }
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),
               let encrypted = try? encrypt(payload, key: key) else { return }
@@ -2549,6 +2552,11 @@ final class Session {
     // The background file sender also consults the session grant.
     private let relayLock = NSLock()
     private var relayGrant = false
+    private var binaryGrant = false
+    var binaryFiles: Bool {
+        get { relayLock.withLock { binaryGrant } }
+        set { relayLock.withLock { binaryGrant = newValue } }
+    }
     var extendedRelay: Bool { relayLock.withLock { relayGrant } }
 
     func updateRelayAccess(_ update: FeatureStatePayload) -> Bool {
@@ -2667,8 +2675,12 @@ final class Session {
     }
 
     private func encode(_ message: PairingMessage) throws -> Data {
-        let data = try JSONEncoder().encode(message)
         if relay != nil && !allowsRelayMessage(message.kind) { throw PairingError.invalidMessage }
+        if message.block != nil {
+            guard let channel else { throw PairingError.invalidMessage }
+            return try channel.seal(BlockFrame.encode(message))
+        }
+        let data = try JSONEncoder().encode(message)
         if let channel { return try channel.seal(data) }
         guard message.kind == "pairing.offer" || message.kind == "pairing.answer" else {
             throw PairingError.invalidMessage
@@ -2730,7 +2742,7 @@ final class Session {
                 buffer.removeSubrange(...newline)
                 guard line.count <= limit else { throw PairingError.invalidMessage }
                 let frame = try channel?.open(line) ?? relay?.open(line) ?? line
-                let message = try decodeProtocolMessage(frame)
+                let message = try channel == nil ? decodeProtocolMessage(frame) : BlockFrame.decode(frame)
                 lastReceivedAt = Date()
                 onMessage?(message)
             }
@@ -2771,6 +2783,7 @@ struct PairingMessage: Codable {
     var transferId: String? = nil
     var sequence: Int64? = nil
     var manualPairing: Bool? = nil
+    var block: Data? = nil
 }
 
 enum PairingError: Error { case invalidMessage, cancelled }
@@ -2851,7 +2864,8 @@ final class OutgoingFileTransfer {
     ) {
         started = true
         let bluetooth = session.bluetooth != nil
-        let chunkSize = bluetooth ? BluetoothListener.fileChunkSize : Self.chunkSize
+        let binary = session.binaryFiles
+        let chunkSize = bluetooth ? BluetoothListener.fileChunkSize : (binary ? BlockFrame.maximum : Self.chunkSize)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let handle = try FileHandle(forReadingFrom: self.url)
@@ -2861,16 +2875,17 @@ final class OutgoingFileTransfer {
                 let progress = MacTransferProgress(totalBytes: self.offer.size)
                 while let chunk = try handle.read(upToCount: chunkSize), !chunk.isEmpty {
                     guard !self.isCancelled else { throw PairingError.cancelled }
-                    let sealed = try Self.encrypt(chunk, key: key)
+                    let sealed = binary ? nil : try Self.encrypt(chunk, key: key)
                     self.acknowledgement.withLock { self.submittedSequence = sequence }
                     guard session.sendFileChunk(PairingMessage(
                         kind: "files.chunk",
                         sessionId: session.id,
                         messageId: UUID().uuidString.lowercased(),
-                        nonce: sealed.nonce,
-                        ciphertext: sealed.ciphertext,
+                        nonce: sealed?.nonce,
+                        ciphertext: sealed?.ciphertext,
                         transferId: self.transferID,
-                        sequence: sequence
+                        sequence: sequence,
+                        block: binary ? chunk : nil
                     )) else { throw PairingError.invalidMessage }
                     if bluetooth {
                         try self.waitForAcknowledgement(sequence: sequence, timeout: BluetoothListener.fileTimeout)
@@ -2972,7 +2987,7 @@ final class IncomingFileTransfer {
 
     func append(_ data: Data, sequence: Int64) throws {
         guard sequence == nextSequence,
-              data.count <= 24 * 1024,
+              (1...BlockFrame.maximum).contains(data.count),
               receivedSize + Int64(data.count) <= expectedSize else { throw PairingError.invalidMessage }
         try handle.write(contentsOf: data)
         hasher.update(data: data)

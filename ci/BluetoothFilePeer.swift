@@ -55,9 +55,8 @@ final class BluetoothFilePeer {
             incoming = try IncomingFileTransfer(offer: offer, directoryAccess: ReceiveDirectoryAccess(url: directory, scoped: false))
             reply("files.accept")
         case "files.chunk":
-            let chunk = try payload()
-            guard let incoming, let sequence = message.sequence, incomingID == message.transferId,
-                  chunk.count <= (session.relay == nil ? BluetoothListener.fileChunkSize : 24 * 1024) else { MacInteropPeer.fail("chunk") }
+            guard let chunk = message.block, let incoming, let sequence = message.sequence, incomingID == message.transferId,
+                  chunk.count <= (session.bluetooth != nil ? BluetoothListener.fileChunkSize : BlockFrame.maximum) else { MacInteropPeer.fail("chunk") }
             try incoming.append(chunk, sequence: sequence)
             if session.bluetooth != nil { reply("files.chunk.ack", sequence: sequence) }
         case "files.complete":

@@ -58,7 +58,7 @@ func decodeProtocolMessage(_ data: Data) throws -> PairingMessage {
         throw PairingError.invalidMessage
     }
     let message = try JSONDecoder().decode(PairingMessage.self, from: data)
-    guard !message.kind.isEmpty, message.kind.utf8.count <= 64,
+    guard message.block == nil, !message.kind.isEmpty, message.kind.utf8.count <= 64,
           !message.sessionId.isEmpty, message.sessionId.utf8.count <= 128 else {
         throw PairingError.invalidMessage
     }

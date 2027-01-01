@@ -11,6 +11,34 @@ internal const val MAX_TRANSFER_HISTORY = 20
 
 internal class ProtocolFrameTooLargeException : IllegalArgumentException("Protocol frame is too large")
 
+// Buffer complete spans instead of synchronizing once per byte. Preserve
+// lookahead and an incomplete frame across socket heartbeat timeouts.
+internal class ProtocolReader(private val source: InputStream) {
+    private val buf = ByteArray(16 * 1024)
+    private var start = 0
+    private var end = 0
+    private val partial = ByteArrayOutputStream(1024)
+
+    fun readProtocolLine(maxBytes: Int): String? {
+        while (true) {
+            if (start == end) {
+                val n = source.read(buf)
+                if (n < 0) return if (partial.size() == 0) null else finish()
+                start = 0
+                end = n
+            }
+            val first = start
+            while (start < end && buf[start] != 10.toByte() && buf[start] != 13.toByte()) start++
+            val count = start - first
+            if (partial.size() + count > maxBytes) throw ProtocolFrameTooLargeException()
+            partial.write(buf, first, count)
+            if (start < end && buf[start++] == 10.toByte()) return finish()
+        }
+    }
+
+    private fun finish(): String = partial.toUtf8String().also { partial.reset() }
+}
+
 internal fun InputStream.readProtocolLine(maxBytes: Int = MAX_PROTOCOL_FRAME_BYTES): String? {
     val value = ByteArrayOutputStream(min(maxBytes, 1024))
     while (true) {

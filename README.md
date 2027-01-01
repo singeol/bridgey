@@ -185,7 +185,25 @@ retain their signing identities. The public 0.7 release still uses v2.
 - [ ] Reduce bytes sent per file and time spent waiting for acknowledgements. Profile encoding, chunk sizes, buffering and memory use with encryption enabled.
 - [ ] Verify each received file against its SHA-256 digest. Test cancellation, partial-file cleanup, reconnects and multi-gigabyte transfers. An interrupted LAN transfer must never resume on mobile data without consent.
 
-Generate the website charts and README comparison from one versioned dataset.
+<!-- loopback:start -->
+#### Encrypted transfers on one Mac · 2 MiB per sample
+
+Median useful MiB/s over five runs. These are localhost protocol profiles.
+The measurements exclude physical Wi-Fi, Bluetooth radio and internet latency.
+
+| Profile | Direction | Build 56 | Build 57 | Sender bytes saved |
+| --- | --- | ---: | ---: | ---: |
+| LAN | Android → Mac | 37.8 | 44.1 | 25.4% |
+| LAN | Mac → Android | 40.1 | 149.7 | 26.5% |
+| Bluetooth | Android → Mac | 4.1 | 6.5 | 24.9% |
+| Bluetooth | Mac → Android | 17.5 | 30.3 | 26.0% |
+| Relay | Android → Mac | 30.1 | 41.4 | 25.4% |
+| Relay | Mac → Android | 21.9 | 63.8 | 26.5% |
+
+[Measurements](website/benchmarks/loopback.csv) · [Method and reproduction](docs/benchmarks.md)
+<!-- loopback:end -->
+
+Use one versioned dataset for both the website and README.
 
 | Where | What readers will get |
 | --- | --- |

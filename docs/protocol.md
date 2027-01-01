@@ -1,5 +1,16 @@
 # Bridgey native protocol
 
+## Binary file blocks from build 57
+
+An authenticated features.update advertises binary_chunks_v1. Without that
+flag, retain the previous encrypted JSON chunks. With it, seal a byte 0x01,
+a compact JSON files.chunk header of at most 512 bytes, LF and 1 to 61440
+raw bytes as one directional AES-GCM record. Bluetooth retains its 4096-byte
+limit and per-block acknowledgement. The header includes session, message,
+transfer and sequence identifiers. Reject payloads with nested ciphertext.
+The existing offer, length, sequence, final SHA-256 and completion checks
+are unchanged. Relay still requires the extended grant.
+
 ## Hybrid handshake in development builds from 56
 
 Upgrade both peers together. DNS-SD advertises version 3 and excludes older

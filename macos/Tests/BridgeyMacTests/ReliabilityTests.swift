@@ -4,6 +4,21 @@ import XCTest
 @testable import BridgeyMac
 
 final class ReliabilityTests: XCTestCase {
+    func testBinaryBlockLimitsAndMetadata() throws {
+        let data = Data(repeating: 10, count: BlockFrame.maximum)
+        var message = PairingMessage(kind: "files.chunk", sessionId: "s", messageId: "m",
+                                     transferId: "t", sequence: 3, block: data)
+        let wire = try BlockFrame.encode(message)
+        let result = try BlockFrame.decode(wire)
+        XCTAssertEqual(result.block, data)
+        XCTAssertEqual(result.sequence, 3)
+        XCTAssertThrowsError(try decodeProtocolMessage(JSONEncoder().encode(message)))
+        message.block = data + Data([1])
+        XCTAssertThrowsError(try BlockFrame.encode(message))
+        message.block = Data()
+        XCTAssertThrowsError(try BlockFrame.encode(message))
+    }
+
     func testMalformedAndOversizedFramesAreRejected() throws {
         XCTAssertThrowsError(try decodeProtocolMessage(Data("{}".utf8)))
         XCTAssertThrowsError(try decodeProtocolMessage(Data(repeating: 0x78, count: maximumProtocolFrameBytes + 1)))
