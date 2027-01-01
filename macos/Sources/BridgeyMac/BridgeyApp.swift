@@ -37,6 +37,8 @@ struct BridgeyApp: App {
                 settings: settings,
                 onOpenSettings: settingsWindow.show
             )
+            .environment(\.locale, L10n.locale)
+            .id(settings.preferredLanguage)
         }
         .menuBarExtraStyle(.window)
     }
@@ -199,7 +201,7 @@ private struct BridgeyPanel: View {
 
             if let call = pairing.remoteCall {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label(remoteCallStatusTitle(call.type), systemImage: "phone.arrow.down.left.fill")
+                    Label(L10n.callLabel(remoteCallStatusTitle(call.type)), systemImage: "phone.arrow.down.left.fill")
                         .font(.headline)
                         .foregroundStyle(Color.accentColor)
                     Text(call.caller.isEmpty ? call.applicationName : call.caller)
@@ -210,7 +212,7 @@ private struct BridgeyPanel: View {
                     if !call.actions.isEmpty {
                         HStack(spacing: 6) {
                             ForEach(visibleCallActions(call.actions, limit: 3)) { action in
-                                Button(action.title) { pairing.performRemoteCallAction(action) }
+                                Button(L10n.callLabel(action.title)) { pairing.performRemoteCallAction(action) }
                                     .buttonStyle(.bordered)
                                     .lineLimit(1)
                                     .frame(maxWidth: .infinity)
@@ -429,7 +431,7 @@ private struct BridgeyPanel: View {
     private func failureCard(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(L10n.text("ui.failed", fallback: "Couldn’t connect"), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-            Text(message).font(.caption).foregroundStyle(.secondary)
+            Text(L10n.status(message)).font(.caption).foregroundStyle(.secondary)
             HStack {
                 if message.contains("Local Network") {
                     Button(L10n.text("ui.mac.networkSettings", fallback: "Open Local Network Settings")) {
@@ -474,6 +476,9 @@ private final class SettingsWindowController {
     func show() {
         if window == nil {
             let content = SettingsView(discovery: discovery, pairing: pairing, settings: settings)
+                .onReceive(settings.$preferredLanguage) { [weak self] _ in
+                    self?.window?.title = L10n.text("ui.mac.settings", fallback: "Bridgey Settings")
+                }
             let created = NSWindow(contentViewController: NSHostingController(rootView: content))
             created.title = L10n.text("ui.mac.settings", fallback: "Bridgey Settings")
             created.styleMask = [.titled, .closable, .miniaturizable]
@@ -494,138 +499,53 @@ private struct SettingsView: View {
     @ObservedObject var settings: BridgeySettings
     @State private var editedName = ""
     @State private var phoneLinkStatus: String?
+    @State private var phoneLinkFailed = false
+    @State private var page: SettingsDestination = .main
+    @State private var search = ""
 
     var body: some View {
-        Form {
-            Section("Bridgey") {
-                HStack {
-                    TextField(L10n.text("ui.device_name", fallback: "Device name"), text: $editedName)
-                    Button(L10n.text("ui.mac.save", fallback: "Save")) {
-                        settings.setDeviceName(editedName)
-                        pairing.updateDeviceName(settings.deviceName)
+        VStack(spacing: 0) {
+            if page != .main {
+                HStack(spacing: 12) {
+                    Button {
+                        page = .main
+                        search = ""
+                    } label: {
+                        Label(L10n.text("ui.settings_back", fallback: "Back"), systemImage: "chevron.left")
                     }
-                    .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedName == settings.deviceName)
-                }
-                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
-                let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-                LabeledContent(L10n.text("ui.mac.version", fallback: "Version"), value: version + (build.map { " (\($0))" } ?? ""))
-                UpdateCheck(installed: version)
-                let policySection = Bundle.main.preferredLocalizations.first ?? "en"
-                if let policyURL = URL(string: "https://bridgey.ai/privacy/#\(policySection)") {
-                    Link(L10n.text("ui.privacy_policy", fallback: "Privacy policy"), destination: policyURL)
-                }
-                Toggle(L10n.text("ui.mac.autostart", fallback: "Launch at login"), isOn: Binding(
-                    get: { settings.launchAtLogin },
-                    set: { settings.setLaunchAtLogin($0) }
-                ))
-                if let message = settings.loginItemMessage { Text(message).font(.caption).foregroundStyle(.red) }
-                HStack {
-                    LabeledContent(L10n.text("ui.received_files", fallback: "Received files"), value: settings.receiveFolderPath)
-                    Button(L10n.text("ui.mac.choose", fallback: "Choose") + "…") { settings.chooseReceiveFolder() }
-                }
-            }
-            Section(L10n.text("ui.mac.features", fallback: "Features")) {
-                Text(L10n.text("ui.mac.featuresDesc", fallback: "These switches control what this Mac shares with every paired device. Changes appear on a connected device immediately."))
-                    .font(.caption).foregroundStyle(.secondary)
-                ForEach(BridgeyFeature.allCases) { feature in
-                    Toggle(feature.title, isOn: Binding(
-                        get: { settings.globalFeatures[feature] != false },
-                        set: {
-                            settings.setGlobal(feature, enabled: $0)
-                            if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
-                            if feature == .findDevice && !$0 { pairing.stopFinding() }
+                    .keyboardShortcut("[", modifiers: .command)
+                    Text(page.title).font(.headline)
+                    Spacer()
+                }.padding(.horizontal, 18).padding(.vertical, 12)
+                if page == .notifications {
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField(L10n.text("ui.search_apps", fallback: "Search apps"), text: $search)
+                            .textFieldStyle(.plain)
+                        if !search.isEmpty {
+                            Button { search = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                            }.buttonStyle(.plain).accessibilityLabel(L10n.text("ui.clearSearch", fallback: "Clear search"))
                         }
-                    ))
-                }
-                if settings.globalFeatures[.notifications] != false && !pairing.notificationsAuthorized {
-                    Button(pairing.notificationPermissionDetermined ? L10n.text("ui.mac.alerts", fallback: "Open notification settings") : L10n.text("ui.mac.allow", fallback: "Enable Mac notifications")) {
-                        pairing.enableNotifications()
                     }
+                    .padding(8).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.horizontal, 18).padding(.bottom, 8)
+                }
+                Divider()
+            }
+            Form {
+                switch page {
+                case .main: general
+                case .devices: devices
+                case .notifications:
+                    NotificationAppList(filters: pairing.notificationApps, query: search)
+                    if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { history }
                 }
             }
-            RemoteControlSettingsView(host: pairing.remoteInput, audit: pairing.remoteInput.audit, settings: settings)
-            Section(L10n.text("ui.mac.tel", fallback: "Phone links")) {
-                Text(L10n.text("ui.mac.telDesc", fallback: "Make Bridgey handle tel: links from browsers and other Mac applications. The browser still asks before opening Bridgey."))
-                    .font(.caption).foregroundStyle(.secondary)
-                Button(L10n.text("ui.mac.telAsk", fallback: "Use Bridgey for phone links")) { makeDefaultPhoneLinkHandler() }
-                if let phoneLinkStatus {
-                    Text(phoneLinkStatus)
-                        .font(.caption)
-                        .foregroundStyle(phoneLinkStatus.hasPrefix("Could not") ? .red : .secondary)
-                }
-            }
-            MediaSettingsView(media: pairing.mediaController, mediaEnabled: settings.isEnabled(.media, for: nil))
-            ShortcutSettingsView(shortcuts: pairing.shortcuts)
-            Section(L10n.text("ui.mac.history", fallback: "Notification history")) {
-                Toggle(L10n.text("ui.mac.local", fallback: "Keep a private local history"), isOn: Binding(
-                    get: { settings.notificationHistoryEnabled },
-                    set: { settings.setNotificationHistoryEnabled($0) }
-                ))
-                Text(L10n.text("ui.mac.historyDesc", fallback: "Off by default. When enabled, Bridgey keeps at most 200 notifications for 7 days on this Mac. Turning it off deletes the history."))
-                    .font(.caption).foregroundStyle(.secondary)
-                if settings.notificationHistoryEnabled {
-                    if pairing.notificationHistory.isEmpty {
-                        Text(L10n.text("ui.mac.empty", fallback: "No forwarded notifications yet.")).foregroundStyle(.secondary)
-                    } else {
-                        ForEach(Array(pairing.notificationHistory.prefix(20))) { item in
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Text(item.applicationName).font(.headline)
-                                    Spacer()
-                                    Text(item.receivedAt, format: .dateTime.day().month().hour().minute())
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                if !item.title.isEmpty { Text(item.title).fontWeight(.medium) }
-                                if !item.text.isEmpty {
-                                    Text(item.text).lineLimit(3).foregroundStyle(.secondary)
-                                }
-                            }
-                            .textSelection(.enabled)
-                        }
-                        Button(L10n.text("ui.mac.clear", fallback: "Clear history"), role: .destructive) { pairing.clearNotificationHistory() }
-                    }
-                }
-            }
-            Section(L10n.text("ui.paired", fallback: "Paired devices")) {
-                if pairing.trustedDevices.isEmpty { Text(L10n.text("ui.no_paired", fallback: "No paired devices")).foregroundStyle(.secondary) }
-                ForEach(pairing.trustedDevices) { device in
-                    DisclosureGroup(device.name) {
-                        Text(L10n.text("ui.peer_hint", fallback: "Choose what this phone may use with this device."))
-                            .font(.caption).foregroundStyle(.secondary)
-                        ForEach(BridgeyFeature.allCases) { feature in
-                            Toggle(isOn: Binding(
-                                get: { settings.isEnabled(feature, for: device.id) },
-                                set: {
-                                    settings.setForDevice(device.id, feature: feature, enabled: $0)
-                                    if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
-                                    if feature == .findDevice && !$0,
-                                       case let .connected(connectedID, _) = pairing.state,
-                                       connectedID == device.id { pairing.stopFinding() }
-                                }
-                            )) {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(feature.title)
-                                    if connectedDeviceID == device.id && pairing.remoteFeatures[feature] == false {
-                                        Text(L10n.format("ui.off_peer", fallback: "Off on %@", device.name)).font(.caption2).foregroundStyle(.orange)
-                                    }
-                                }
-                            }
-                            .disabled(settings.globalFeatures[feature] == false)
-                        }
-                        RelaySetup(pairing: pairing, peer: device.id)
-                        Button(L10n.text("ui.forget", fallback: "Forget device"), role: .destructive) { pairing.forget(deviceID: device.id) }
-                    }
-                }
-            }
-            Section(L10n.text("ui.diagnostics", fallback: "Diagnostics")) {
-                Text(L10n.text("ui.export_hint", fallback: "Export a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers."))
-                    .font(.caption).foregroundStyle(.secondary)
-                Button(L10n.text("ui.mac.diag", fallback: "Export Diagnostics…")) { pairing.exportDiagnostics() }
-            }
-            Text(L10n.text("ui.mac.privacy", fallback: "Bridgey communicates directly over your local network. Clipboard, files, and notification content are encrypted in transit."))
-                .font(.caption).foregroundStyle(.secondary)
+            .formStyle(.grouped)
+            .id(page)
         }
-        .formStyle(.grouped)
+        .environment(\.locale, L10n.locale)
         .padding(10)
         .frame(width: 560, height: 620)
         .onAppear {
@@ -633,6 +553,170 @@ private struct SettingsView: View {
             pairing.refreshNotificationAuthorization()
             settings.refreshLoginItemStatus()
         }
+    }
+
+    private func destination(_ destination: SettingsDestination, symbol: String, count: Int? = nil) -> some View {
+        Button { page = destination } label: {
+            HStack {
+                Label(destination.title, systemImage: symbol)
+                Spacer()
+                if let count { Text(String(count)).foregroundStyle(.secondary) }
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var devices: some View {
+        Section(L10n.text("ui.paired", fallback: "Paired devices")) {
+            if pairing.trustedDevices.isEmpty { Text(L10n.text("ui.no_paired", fallback: "No paired devices")).foregroundStyle(.secondary) }
+            ForEach(pairing.trustedDevices) { device in
+                DisclosureGroup(device.name) {
+                    Text(L10n.text("ui.peer_hint", fallback: "Choose what this phone may use with this device."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    ForEach(BridgeyFeature.allCases) { feature in
+                        Toggle(isOn: Binding(
+                            get: { settings.isEnabled(feature, for: device.id) },
+                            set: {
+                                settings.setForDevice(device.id, feature: feature, enabled: $0)
+                                if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
+                                if feature == .findDevice && !$0,
+                                   case let .connected(connectedID, _) = pairing.state,
+                                   connectedID == device.id { pairing.stopFinding() }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(feature.title)
+                                if connectedDeviceID == device.id && pairing.remoteFeatures[feature] == false {
+                                    Text(L10n.format("ui.off_peer", fallback: "Off on %@", device.name)).font(.caption2).foregroundStyle(.orange)
+                                }
+                            }
+                        }
+                        .disabled(settings.globalFeatures[feature] == false)
+                    }
+                    RelaySetup(pairing: pairing, peer: device.id)
+                    Button(L10n.text("ui.forget", fallback: "Forget device"), role: .destructive) { pairing.forget(deviceID: device.id) }
+                }
+            }
+        }
+
+    }
+
+    @ViewBuilder private var history: some View {
+        Section(L10n.text("ui.mac.history", fallback: "Notification history")) {
+            Toggle(L10n.text("ui.mac.local", fallback: "Keep a private local history"), isOn: Binding(
+                get: { settings.notificationHistoryEnabled },
+                set: { settings.setNotificationHistoryEnabled($0) }
+            ))
+            Text(L10n.text("ui.mac.historyDesc", fallback: "Off by default. When enabled, Bridgey keeps at most 200 notifications for 7 days on this Mac. Turning it off deletes the history."))
+                .font(.caption).foregroundStyle(.secondary)
+            if settings.notificationHistoryEnabled {
+                if pairing.notificationHistory.isEmpty {
+                    Text(L10n.text("ui.mac.empty", fallback: "No forwarded notifications yet.")).foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(pairing.notificationHistory.prefix(20))) { item in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text(item.applicationName).font(.headline)
+                                Spacer()
+                                Text(item.receivedAt, format: .dateTime.day().month().hour().minute())
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            if !item.title.isEmpty { Text(item.title).fontWeight(.medium) }
+                            if !item.text.isEmpty {
+                                Text(item.text).lineLimit(3).foregroundStyle(.secondary)
+                            }
+                        }
+                        .textSelection(.enabled)
+                    }
+                    Button(L10n.text("ui.mac.clear", fallback: "Clear history"), role: .destructive) { pairing.clearNotificationHistory() }
+                }
+            }
+        }
+
+    }
+
+    @ViewBuilder private var general: some View {
+        Section {
+            Picker(selection: Binding(get: { settings.preferredLanguage }, set: settings.selectLanguage)) {
+                Text(L10n.text("ui.language_system", fallback: "System default")).tag("")
+                ForEach(L10n.languages, id: \.0) { tag, name in
+                    Text(verbatim: name).tag(tag)
+                }
+            } label: {
+                Label(L10n.text("ui.language_title", fallback: "Language"), systemImage: "globe")
+            }
+            destination(.notifications, symbol: "bell.badge")
+            destination(.devices, symbol: "laptopcomputer.and.iphone", count: pairing.trustedDevices.count)
+        }
+        Section("Bridgey") {
+            HStack {
+                TextField(L10n.text("ui.device_name", fallback: "Device name"), text: $editedName)
+                Button(L10n.text("ui.mac.save", fallback: "Save")) {
+                    settings.setDeviceName(editedName)
+                    pairing.updateDeviceName(settings.deviceName)
+                }
+                .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedName == settings.deviceName)
+            }
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
+            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+            LabeledContent(L10n.text("ui.mac.version", fallback: "Version"), value: version + (build.map { " (\($0))" } ?? ""))
+            UpdateCheck(installed: version)
+            let policySection = L10n.policyLanguage
+            if let policyURL = URL(string: "https://bridgey.ai/privacy/#\(policySection)") {
+                Link(L10n.text("ui.privacy_policy", fallback: "Privacy policy"), destination: policyURL)
+            }
+            Toggle(L10n.text("ui.mac.autostart", fallback: "Launch at login"), isOn: Binding(
+                get: { settings.launchAtLogin },
+                set: { settings.setLaunchAtLogin($0) }
+            ))
+            if let message = settings.loginItemMessage { Text(message).font(.caption).foregroundStyle(.red) }
+            HStack {
+                LabeledContent(L10n.text("ui.received_files", fallback: "Received files"), value: settings.receiveFolderPath)
+                Button(L10n.text("ui.mac.choose", fallback: "Choose") + "…") { settings.chooseReceiveFolder() }
+            }
+        }
+        Section(L10n.text("ui.mac.features", fallback: "Features")) {
+            Text(L10n.text("ui.mac.featuresDesc", fallback: "These switches control what this Mac shares with every paired device. Changes appear on a connected device immediately."))
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(BridgeyFeature.allCases) { feature in
+                Toggle(feature.title, isOn: Binding(
+                    get: { settings.globalFeatures[feature] != false },
+                    set: {
+                        settings.setGlobal(feature, enabled: $0)
+                        if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
+                        if feature == .findDevice && !$0 { pairing.stopFinding() }
+                    }
+                ))
+            }
+            if settings.globalFeatures[.notifications] != false && !pairing.notificationsAuthorized {
+                Button(pairing.notificationPermissionDetermined ? L10n.text("ui.mac.alerts", fallback: "Open notification settings") : L10n.text("ui.mac.allow", fallback: "Enable Mac notifications")) {
+                    pairing.enableNotifications()
+                }
+            }
+        }
+        RemoteControlSettingsView(host: pairing.remoteInput, audit: pairing.remoteInput.audit, settings: settings)
+        Section(L10n.text("ui.mac.tel", fallback: "Phone links")) {
+            Text(L10n.text("ui.mac.telDesc", fallback: "Make Bridgey handle tel: links from browsers and other Mac applications. The browser still asks before opening Bridgey."))
+                .font(.caption).foregroundStyle(.secondary)
+            Button(L10n.text("ui.mac.telAsk", fallback: "Use Bridgey for phone links")) { makeDefaultPhoneLinkHandler() }
+            if let phoneLinkStatus {
+                Text(phoneLinkStatus)
+                    .font(.caption)
+                    .foregroundStyle(phoneLinkFailed ? .red : .secondary)
+            }
+        }
+        MediaSettingsView(media: pairing.mediaController, mediaEnabled: settings.isEnabled(.media, for: nil))
+        ShortcutSettingsView(shortcuts: pairing.shortcuts)
+        Section(L10n.text("ui.diagnostics", fallback: "Diagnostics")) {
+            Text(L10n.text("ui.export_hint", fallback: "Export a bounded event log without clipboard text, notification content, file names, addresses, or device identifiers."))
+                .font(.caption).foregroundStyle(.secondary)
+            Button(L10n.text("ui.mac.diag", fallback: "Export Diagnostics…")) { pairing.exportDiagnostics() }
+        }
+        Text(L10n.text("ui.mac.privacy", fallback: "Bridgey communicates directly over your local network. Clipboard, files, and notification content are encrypted in transit."))
+            .font(.caption).foregroundStyle(.secondary)
+
     }
 
     private var connectedDeviceID: String? {
@@ -650,7 +734,8 @@ private struct SettingsView: View {
     private func makeDefaultPhoneLinkHandler() {
         let applicationURL = Bundle.main.bundleURL
         guard applicationURL.pathExtension == "app" else {
-            phoneLinkStatus = "Could not register: run the installed Bridgey.app bundle."
+            phoneLinkFailed = true
+            phoneLinkStatus = L10n.text("ui.bundleOnly", fallback: "Open the installed Bridgey app to handle phone links.")
             return
         }
         NSWorkspace.shared.setDefaultApplication(
@@ -658,7 +743,8 @@ private struct SettingsView: View {
             toOpenURLsWithScheme: "tel"
         ) { error in
             DispatchQueue.main.async {
-                phoneLinkStatus = error.map { "Could not register Bridgey: \($0.localizedDescription)" }
+                phoneLinkFailed = error != nil
+                phoneLinkStatus = error.map { L10n.format("ui.registerFailed", fallback: "Could not register Bridgey. %@", $0.localizedDescription) }
                     ?? L10n.text("ui.mac.telDone", fallback: "Bridgey will now open phone links.")
             }
         }

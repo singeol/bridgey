@@ -65,6 +65,15 @@ final class ReceiveDirectoryAccess {
 
 @MainActor
 final class BridgeySettings: ObservableObject {
+    @Published private(set) var preferredLanguage = L10n.language
+
+    func selectLanguage(_ value: String) {
+        let tag = L10n.supported(value)
+        if tag.isEmpty { defaults.removeObject(forKey: L10n.preferenceKey) }
+        else { defaults.set(tag, forKey: L10n.preferenceKey) }
+        preferredLanguage = tag
+    }
+
     @Published private(set) var deviceName: String
     @Published private(set) var globalFeatures: [BridgeyFeature: Bool]
     @Published private(set) var deviceFeatures: [String: [BridgeyFeature: Bool]]

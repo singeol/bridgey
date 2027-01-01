@@ -140,7 +140,7 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
 
     @Synchronized
     fun setNotificationApplicationEnabled(packageName: String, enabled: Boolean) {
-        if (!mutableState.value.notificationApplications.containsKey(packageName)) return
+        if (packageName.isBlank() || packageName.length > 256) return
         val disabled = if (enabled) {
             mutableState.value.disabledNotificationPackages - packageName
         } else {

@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">Volume keys change slides</string>
     <string name="remote_volume_keys_detail">In the slides remote, volume down goes to the next slide and volume up to the previous one</string>
     <string name="remote_volume_keys_on">Volume down: next slide. Volume up: previous slide.</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">System default</string>
+    <string name="settings_back">Back</string>
+    <string name="search_apps">Search apps</string>
+    <string name="search_empty">No matching apps</string>
 </resources>

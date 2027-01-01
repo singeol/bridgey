@@ -217,6 +217,7 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var androidRinging = false
     @Published private(set) var remoteFeatures = defaultRemoteFeatureState()
     @Published private(set) var notificationHistory: [NotificationHistoryItem] = []
+    let notificationApps = NotificationAppFilters()
     @Published private(set) var remoteCall: RemoteCallStatus?
     @Published private(set) var callStatus: String?
     @Published private(set) var pingStatus: String?
@@ -1053,7 +1054,7 @@ final class PairingCoordinator: ObservableObject {
               let payload = try? JSONDecoder().decode(PingPayload.self, from: plaintext),
               payload.version == 1 else { throw PairingError.invalidMessage }
         NSSound(named: NSSound.Name("Glass"))?.play()
-        setTransientPingStatus("Ping from \(current.peerName)")
+        setTransientPingStatus(L10n.format("status.gotPing", fallback: "Ping from %@", current.peerName))
         current.send(PairingMessage(kind: "ping.ack", sessionId: current.id, messageId: messageID))
         NSLog("PLUGIN ping received")
     }
@@ -1240,7 +1241,7 @@ final class PairingCoordinator: ObservableObject {
             guard let self else { return }
             NSApp.activate(ignoringOtherApps: true)
             let panel = NSOpenPanel()
-            panel.title = "Send File to Android"
+            panel.title = L10n.text("ui.sendToAndroid", fallback: "Send file to Android")
             panel.prompt = "Send"
             panel.canChooseFiles = true
             panel.canChooseDirectories = false
@@ -1289,7 +1290,7 @@ final class PairingCoordinator: ObservableObject {
             remoteFeatures: remoteFeatures
         ) else { return }
         let panel = NSSavePanel()
-        panel.title = "Export Bridgey Diagnostics"
+        panel.title = L10n.text("ui.exportDiagnostics", fallback: "Export Bridgey diagnostics")
         panel.nameFieldStringValue = "Bridgey-Diagnostics.json"
         panel.allowedContentTypes = [.json]
         NSApp.activate(ignoringOtherApps: true)
@@ -1861,6 +1862,8 @@ final class PairingCoordinator: ObservableObject {
                 } else {
                     // A missed-call notification can replace the ringing card under the same ID.
                     removeCallCard(payload.notificationId, deviceID: current.remoteDeviceID)
+                    guard notificationApps.accepts(package: payload.packageName, name: payload.applicationName,
+                                                    icon: payload.applicationIcon) else { return }
                     recordNotificationHistory(payload, deviceID: current.remoteDeviceID)
                 }
                 if shouldUseSystemNotification(callType: payload.callType) {
@@ -2312,7 +2315,7 @@ final class PairingCoordinator: ObservableObject {
     private func postNotification(_ payload: RemoteNotificationPayload, deviceID: String) {
         let identifier = remoteNotificationRequestIdentifier(deviceID: deviceID, notificationID: payload.notificationId)
         let content = UNMutableNotificationContent()
-        content.title = payload.callType == nil ? payload.applicationName : remoteCallStatusTitle(payload.callType)
+        content.title = payload.callType == nil ? payload.applicationName : L10n.callLabel(remoteCallStatusTitle(payload.callType))
         content.subtitle = payload.title
         content.body = payload.callType == nil ? payload.text : remoteCallDetail(payload.text, type: payload.callType)
         content.sound = alertedNotificationIdentifiers.insert(identifier) ? .default : nil

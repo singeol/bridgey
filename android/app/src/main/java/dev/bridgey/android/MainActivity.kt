@@ -40,6 +40,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
@@ -116,6 +120,10 @@ private data class SharedContent(
 )
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase.withBridgeyLanguage())
+    }
+
     private lateinit var discovery: NsdDiscoveryService
     private lateinit var pairing: PairingCoordinator
     private lateinit var bridgeySettings: BridgeySettings
@@ -354,15 +362,27 @@ private fun BridgeyApp(
     var permissionPrompt by remember { mutableStateOf<PermissionPrompt?>(null) }
     var remoteDevice by remember { mutableStateOf<Pair<String, String>?>(null) }
     BackHandler(enabled = remoteDevice != null) { remoteDevice = null }
-    var showingSettings by remember { mutableStateOf(false) }
-    BackHandler(enabled = showingSettings) { showingSettings = false }
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    fun settingsBack() {
+        settingsPage = if (settingsPage == SettingsPage.MAIN) null else SettingsPage.MAIN
+    }
+    BackHandler(enabled = settingsPage != null) { settingsBack() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    if (settingsPage != null) {
+                        ActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.settings_back)) { settingsBack() }
+                    }
+                },
                 title = {
-                    Column {
+                    val current = settingsPage
+                    if (current != null) {
+                        Text(stringResource(current.title), style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Column {
                         Text("Bridgey", fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.tagline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -370,10 +390,8 @@ private fun BridgeyApp(
                 actions = {
                     if (remoteDevice != null) {
                         ActionIcon(Icons.Rounded.Check, stringResource(R.string.done)) { remoteDevice = null }
-                    } else if (showingSettings) {
-                        ActionIcon(Icons.Rounded.Check, stringResource(R.string.done)) { showingSettings = false }
-                    } else {
-                        ActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings)) { showingSettings = true }
+                    } else if (settingsPage == null) {
+                        ActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings)) { settingsPage = SettingsPage.MAIN }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -384,8 +402,10 @@ private fun BridgeyApp(
         if (remote != null) {
             RemoteControlRoute(remote.first, remote.second, remoteInput, settingsState.remotePointerSpeed,
                 settingsState.remoteVolumeKeys, Modifier.padding(padding))
-        } else if (showingSettings) {
+        } else if (settingsPage != null) {
             SettingsScreen(
+                page = requireNotNull(settingsPage),
+                navigate = { settingsPage = it },
                 onRemotePointerSpeedChanged = settings::setRemotePointerSpeed,
                 onRemoteVolumeKeysChanged = settings::setRemoteVolumeKeys,
                 state = settingsState,
@@ -613,6 +633,8 @@ private fun BridgeyApp(
 
 @Composable
 private fun SettingsScreen(
+    page: SettingsPage,
+    navigate: (SettingsPage) -> Unit,
     onRemotePointerSpeedChanged: (Int) -> Unit,
     onRemoteVolumeKeysChanged: (Boolean) -> Unit,
     state: BridgeySettingsState,
@@ -632,12 +654,62 @@ private fun SettingsScreen(
     onExportDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var editedName by remember(state.deviceName) { mutableStateOf(state.deviceName) }
+    var editedName by rememberSaveable(state.deviceName) { mutableStateOf(state.deviceName) }
+    val mainScroll = rememberLazyListState()
+    if (page == SettingsPage.APPS) {
+        NotificationAppsScreen(state, onNotificationApplicationChanged, modifier)
+        return
+    }
+    if (page == SettingsPage.DEVICES) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (trustedDevices.isEmpty()) {
+                item { Text(stringResource(R.string.no_paired), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            items(trustedDevices, key = { it.id }) { device ->
+                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(device.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(device.id.take(8), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.peer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        BridgeyFeature.entries.forEach { feature ->
+                            val globallyEnabled = state.globalFeatures[feature] != false
+                            val disabledRemotely = device.id == connectedDeviceId && remoteFeatures[feature] == false
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(feature.titleRes), color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (disabledRemotely) {
+                                        Text(stringResource(R.string.off_peer, device.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                    }
+                                }
+                                Switch(
+                                    checked = globallyEnabled && state.deviceFeatures[device.id]?.get(feature) != false,
+                                    enabled = globallyEnabled,
+                                    onCheckedChange = { onDeviceFeatureChanged(device.id, feature, it) },
+                                )
+                            }
+                        }
+                        if (relay != null && relay.peer == device.id) {
+                            RelayAccessSwitch(relay, state.calls.directDial, onRelayAccessChanged)
+                            TextButton(onClick = onRemoveRelay) { Text(stringResource(R.string.relay_remove, relay.host)) }
+                        }
+                        TextButton(onClick = { onForget(device.id) }) { Text(stringResource(R.string.forget), color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        }
+        return
+    }
     LazyColumn(
+        state = mainScroll,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item { SettingsLinks(trustedDevices.size, navigate) }
         item { SectionTitle(stringResource(R.string.this_phone)) }
         item {
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -700,80 +772,6 @@ private fun SettingsScreen(
             }
         }
 
-        if (state.globalFeatures[BridgeyFeature.NOTIFICATIONS] != false) {
-            item { SectionTitle(stringResource(R.string.notification_apps)) }
-            item {
-                Text(
-                    if (state.notificationApplications.isEmpty()) {
-                        stringResource(R.string.apps_empty)
-                    } else {
-                        stringResource(R.string.apps_hint)
-                    },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            items(
-                state.notificationApplications.entries.sortedBy { "${it.value.lowercase()}\u0000${it.key}" },
-                key = { "notification.${it.key}" },
-            ) { application ->
-                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(application.value, fontWeight = FontWeight.Medium)
-                            Text(
-                                application.key,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = application.key !in state.disabledNotificationPackages,
-                            onCheckedChange = { onNotificationApplicationChanged(application.key, it) },
-                        )
-                    }
-                }
-            }
-        }
-
-        item { SectionTitle(stringResource(R.string.paired)) }
-        if (trustedDevices.isEmpty()) {
-            item { Text(stringResource(R.string.no_paired), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        items(trustedDevices, key = { it.id }) { device ->
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(device.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(device.id.take(8), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.peer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    BridgeyFeature.entries.forEach { feature ->
-                        val globallyEnabled = state.globalFeatures[feature] != false
-                        val disabledRemotely = device.id == connectedDeviceId && remoteFeatures[feature] == false
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(feature.titleRes), color = if (globallyEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (disabledRemotely) {
-                                    Text(stringResource(R.string.off_peer, device.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-                                }
-                            }
-                            Switch(
-                                checked = globallyEnabled && state.deviceFeatures[device.id]?.get(feature) != false,
-                                enabled = globallyEnabled,
-                                onCheckedChange = { onDeviceFeatureChanged(device.id, feature, it) },
-                            )
-                        }
-                    }
-                    if (relay != null && relay.peer == device.id) {
-                        RelayAccessSwitch(relay, state.calls.directDial, onRelayAccessChanged)
-                        TextButton(onClick = onRemoveRelay) { Text(stringResource(R.string.relay_remove, relay.host)) }
-                    }
-                    TextButton(onClick = { onForget(device.id) }) { Text(stringResource(R.string.forget), color = MaterialTheme.colorScheme.error) }
-                }
-            }
-        }
         item { SectionTitle(stringResource(R.string.diagnostics)) }
         item {
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {

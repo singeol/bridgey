@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">Клавиши громкости листают слайды</string>
     <string name="remote_volume_keys_detail">В пульте слайдов уменьшение громкости открывает следующий слайд, а увеличение открывает предыдущий</string>
     <string name="remote_volume_keys_on">Тише: следующий слайд. Громче: предыдущий.</string>
+    <string name="language_title">Язык</string>
+    <string name="language_system">Как в системе</string>
+    <string name="settings_back">Назад</string>
+    <string name="search_apps">Поиск приложений</string>
+    <string name="search_empty">Приложения не найдены</string>
 </resources>

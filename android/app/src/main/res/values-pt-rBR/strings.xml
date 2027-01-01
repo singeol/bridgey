@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">Mudar slides com os botões de volume</string>
     <string name="remote_volume_keys_detail">Diminua o volume para avançar e aumente para voltar</string>
     <string name="remote_volume_keys_on">Volume − avança · Volume + volta</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_system">Padrão do sistema</string>
+    <string name="settings_back">Voltar</string>
+    <string name="search_apps">Buscar apps</string>
+    <string name="search_empty">Nenhum app encontrado</string>
 </resources>

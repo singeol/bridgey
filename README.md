@@ -45,8 +45,8 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · 0.11.0-alpha.1 (59) includes the four stages
-from 56 to 59. Install matching development builds on both devices for
+**Development snapshot** · 0.11.0-alpha.2 (60) includes the four stages
+from 56 to 59 and the new settings screens. Install matching development builds on both devices for
 [validation](docs/testing-0.11.md). Starting with 56, a 0.7 peer cannot
 establish a new session. The public 0.7 downloads above still work together.
 
@@ -247,6 +247,19 @@ To use the touchpad, enable remote control on both devices, grant the
 individual phone access on the Mac and allow macOS Accessibility.
 On the Mac, Stop or Control-Option-Escape revokes that phone's grant.
 Screen sharing requires separate consent and never enables remote control.
+
+### Settings in build 60
+
+Choose a language or follow the system under Settings on either device.
+Open Paired devices for individual grants and Relay setup. App notifications
+on Android lists launcher apps and known notification sources. Search by
+name or package and turn off forwarding for an app before its first alert.
+
+On the Mac, App notifications lists sources of forwarded alerts seen
+during this run and remembers muted apps across restarts. A local switch
+hides future alerts and keeps them out of notification history on this Mac.
+To prevent forwarding altogether, turn the app off on Android. Live call
+controls have their own permission. No installed-app inventory is exported.
 
 ### Later — file management and multiple devices
 

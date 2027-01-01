@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">वॉल्यूम बटन से स्लाइड बदलें</string>
     <string name="remote_volume_keys_detail">अगली स्लाइड के लिए आवाज़ घटाएँ और पिछली के लिए बढ़ाएँ</string>
     <string name="remote_volume_keys_on">वॉल्यूम − आगे · वॉल्यूम + पीछे</string>
+    <string name="language_title">भाषा</string>
+    <string name="language_system">सिस्टम की भाषा</string>
+    <string name="settings_back">वापस</string>
+    <string name="search_apps">ऐप खोजें</string>
+    <string name="search_empty">कोई ऐप नहीं मिला</string>
 </resources>

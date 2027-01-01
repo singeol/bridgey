@@ -56,7 +56,7 @@ private struct CallOverlayView: View {
                             .frame(width: 42, height: 42)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(remoteCallStatusTitle(call.type))
+                            Text(L10n.callLabel(remoteCallStatusTitle(call.type)))
                                 .font(.headline)
                             Text(call.caller.isEmpty ? call.applicationName : call.caller)
                                 .font(.title3.weight(.semibold))
@@ -81,7 +81,7 @@ private struct CallOverlayView: View {
                     } else {
                         HStack(spacing: 10) {
                             ForEach(visibleCallActions(call.actions, limit: 2)) { action in
-                                Button(action.title) {
+                                Button(L10n.callLabel(action.title)) {
                                     pairing.performRemoteCallAction(action)
                                 }
                                 .buttonStyle(CallActionButtonStyle(color: callActionColor(action.title)))

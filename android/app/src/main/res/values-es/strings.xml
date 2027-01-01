@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">Cambiar diapositivas con el volumen</string>
     <string name="remote_volume_keys_detail">Baja el volumen para avanzar y súbelo para retroceder</string>
     <string name="remote_volume_keys_on">Volumen − avanza · Volumen + retrocede</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_system">Idioma del sistema</string>
+    <string name="settings_back">Atrás</string>
+    <string name="search_apps">Buscar aplicaciones</string>
+    <string name="search_empty">No hay resultados</string>
 </resources>

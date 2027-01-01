@@ -276,4 +276,9 @@
     <string name="remote_volume_keys_title">Changer de diapo avec les touches de volume</string>
     <string name="remote_volume_keys_detail">Baissez le volume pour avancer et augmentez-le pour revenir</string>
     <string name="remote_volume_keys_on">Volume − pour avancer · Volume + pour revenir</string>
+    <string name="language_title">Langue</string>
+    <string name="language_system">Langue du système</string>
+    <string name="settings_back">Retour</string>
+    <string name="search_apps">Rechercher une application</string>
+    <string name="search_empty">Aucun résultat</string>
 </resources>

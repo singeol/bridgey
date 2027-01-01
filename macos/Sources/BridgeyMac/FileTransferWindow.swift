@@ -40,7 +40,7 @@ private struct FileTransferView: View {
                                 if transfer.active { ProgressView().controlSize(.small) }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(transfer.name).fontWeight(.medium)
-                                    Text(transfer.status).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(2)
+                                    Text(L10n.transferStatus(transfer.status, name: transfer.name)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(2)
                                 }
                                 Spacer()
                                 if transfer.active {
