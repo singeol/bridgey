@@ -25,14 +25,14 @@ final class GlobalHotKey {
             Task { @MainActor in owner.action() }
             return noErr
         }
-        InstallEventHandler(
+        guard InstallEventHandler(
             GetApplicationEventTarget(),
             callback,
             1,
             &eventType,
             Unmanaged.passUnretained(self).toOpaque(),
             &handlerRef
-        )
+        ) == noErr else { return }
         let signature = OSType(0x4252_4447) // "BRDG"
         let hotKeyID = EventHotKeyID(signature: signature, id: identifier)
         isRegistered = RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef) == noErr

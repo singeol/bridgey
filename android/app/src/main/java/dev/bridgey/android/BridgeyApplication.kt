@@ -1,5 +1,6 @@
 package dev.bridgey.android
 
+import android.os.SystemClock
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 
 class BridgeyApplication : Application() {
     var isPrimaryUser: Boolean = true
+        private set
+    lateinit var remoteInput: RemoteInputController
         private set
     lateinit var pairing: PairingCoordinator
         private set
@@ -51,6 +54,7 @@ class BridgeyApplication : Application() {
         settings = BridgeySettings(this, systemDeviceName)
         val deviceName = settings.state.value.deviceName
         pairing = PairingCoordinator(this, deviceId, deviceName, settings = settings)
+        startRemoteInput()
         discovery = NsdDiscoveryService(this, pairing::discoveryHint)
         applicationScope.launch {
             val lanReturn = LanReturnTracker()
@@ -108,6 +112,30 @@ class BridgeyApplication : Application() {
         if (preferences.getBoolean(PREFERENCE_ENABLED, true)) enableBridgey()
     }
 
+    private fun startRemoteInput() {
+        remoteInput = RemoteInputController(
+            applicationScope,
+            object : RemoteInputTransport {
+                override fun connectionId() = pairing.remoteInputConnectionId()
+                override fun send(connectionId: String, deviceId: String, kind: String, payload: ByteArray) =
+                    pairing.sendRemoteInput(connectionId, deviceId, kind, payload)
+
+                override fun isAvailable(deviceId: String) =
+                    (pairing.state.value as? PairingState.Connected)?.deviceId == deviceId &&
+                        pairing.isFeatureAvailable(BridgeyFeature.REMOTE_INPUT)
+            },
+            clock = SystemClock::elapsedRealtime,
+        )
+        pairing.remoteInputListener = remoteInput::onHostMessage
+        applicationScope.launch {
+            // A session ends when its Mac disconnects or either side stops allowing it.
+            combine(pairing.state, pairing.remoteFeatures, settings.state) { state, _, _ -> state }.collect { state ->
+                remoteInput.connectionsChanged(setOfNotNull((state as? PairingState.Connected)?.deviceId))
+            }
+        }
+    }
+
+
     fun enableBridgey() {
         if (!isPrimaryUser) return
         getSharedPreferences("bridgey", MODE_PRIVATE).edit().putBoolean(PREFERENCE_ENABLED, true).apply()
@@ -123,6 +151,7 @@ class BridgeyApplication : Application() {
     }
 
     fun disableBridgey() {
+        remoteInput.stop()
         if (!isPrimaryUser) return
         getSharedPreferences("bridgey", MODE_PRIVATE).edit().putBoolean(PREFERENCE_ENABLED, false).commit()
         if (!isBridgeyEnabled) return

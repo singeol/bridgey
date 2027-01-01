@@ -69,7 +69,7 @@ class ConnectionOptionsTest {
     }
 
     @Test fun bluetoothRequiresAnExplicitGrantForEveryFeatureAndKeepsRelaySeparate() {
-        assertEquals(BridgeyFeature.entries.toSet(), BluetoothService.features)
+        assertEquals(BridgeyFeature.entries.toSet() - BridgeyFeature.REMOTE_INPUT, BluetoothService.features)
         assertTrue(defaultFeatureState(bluetooth = true).values.none { it })
         assertTrue(defaultFeatureState().getValue(BridgeyFeature.NOTIFICATIONS))
         val commands = setOf(
@@ -233,7 +233,7 @@ class ConnectionOptionsTest {
         assertFalse(approved.allowsRelayMessage("files.offer"))
         assertTrue(approved.updateRelayAccess(true))
         assertFalse(approved.updateRelayAccess(true))
-        assertEquals(BridgeyFeature.entries.toSet(), BridgeyFeature.entries.filter(approved::allowsRelayFeature).toSet())
+        assertEquals(BridgeyFeature.entries.toSet() - BridgeyFeature.REMOTE_INPUT, BridgeyFeature.entries.filter(approved::allowsRelayFeature).toSet())
         for (kind in BluetoothService.kinds) {
             assertTrue(kind, approved.allowsRelayMessage(kind))
             assertEquals(kind, kind in RelayProfile.kinds, basic.allowsRelayMessage(kind))

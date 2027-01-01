@@ -3,6 +3,23 @@ import XCTest
 @testable import BridgeyMac
 
 final class BridgeySettingsTests: XCTestCase {
+    func testRemoteInputIsOffForLegacyPeersAndNeedsADeviceGrant() {
+        XCTAssertEqual(BridgeyFeature.remoteInput.rawValue, "remote_input")
+        XCTAssertFalse(featureEnabledByLegacyPeer(.remoteInput))
+        XCTAssertTrue(BridgeyFeature.remoteInput.needsDeviceGrant)
+        XCTAssertFalse(BridgeyFeature.clipboard.needsDeviceGrant)
+    }
+
+    func testRemoteInputNeedsTheGlobalSwitchAndAnExplicitDeviceGrant() {
+        XCTAssertFalse(effectiveGrantEnabled(globalEnabled: true, deviceGranted: nil))
+        XCTAssertFalse(effectiveGrantEnabled(globalEnabled: true, deviceGranted: false))
+        XCTAssertFalse(effectiveGrantEnabled(globalEnabled: false, deviceGranted: true))
+        XCTAssertTrue(effectiveGrantEnabled(globalEnabled: true, deviceGranted: true))
+        XCTAssertFalse(remoteControlEffectivelyEnabled(globalEnabled: true, deviceGrants: [:]))
+        XCTAssertFalse(remoteControlEffectivelyEnabled(globalEnabled: false, deviceGrants: ["a": true]))
+        XCTAssertTrue(remoteControlEffectivelyEnabled(globalEnabled: true, deviceGrants: ["a": false, "b": true]))
+    }
+
     func testGlobalSwitchOverridesDeviceSetting() {
         XCTAssertFalse(effectiveFeatureEnabled(globalEnabled: false, deviceEnabled: true))
         XCTAssertFalse(effectiveFeatureEnabled(globalEnabled: false, deviceEnabled: nil))
@@ -22,7 +39,7 @@ final class BridgeySettingsTests: XCTestCase {
 
 
     func testBluetoothWaitsForPeerAndKeepsRelaySeparate() {
-        XCTAssertEqual(BluetoothListener.features, Set(BridgeyFeature.allCases))
+        XCTAssertEqual(BluetoothListener.features, Set(BridgeyFeature.allCases).subtracting([.remoteInput]))
         XCTAssertFalse(defaultRemoteFeatureState(bluetooth: true).values.contains(true))
         XCTAssertEqual(defaultRemoteFeatureState()[.findDevice], true)
         let commands: Set<String> = [
@@ -75,7 +92,8 @@ final class BridgeySettingsTests: XCTestCase {
         flags["relay_extended"] = true
         XCTAssertTrue(update())
         XCTAssertFalse(update())
-        XCTAssertTrue(BridgeyFeature.allCases.allSatisfy(current.allowsRelayFeature))
+        XCTAssertTrue(BluetoothListener.features.allSatisfy(current.allowsRelayFeature))
+        XCTAssertFalse(current.allowsRelayFeature(.remoteInput))
         XCTAssertTrue(BluetoothListener.kinds.allSatisfy(current.allowsRelayMessage))
         XCTAssertFalse(current.allowsRelayMessage("relay.offer"))
         XCTAssertFalse(current.allowsRelayMessage("unknown"))

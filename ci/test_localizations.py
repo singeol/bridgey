@@ -61,7 +61,7 @@ class LanguageTests(unittest.TestCase):
                 with self.subTest(table=table, language=code):
                     self.compare(mac_strings(MAC / f"{code}.lproj" / table), base)
         source = "\n".join(p.read_text() for p in (ROOT / "macos/Sources/BridgeyMac").glob("*.swift"))
-        used = set(re.findall(r'(?:L10n\.(?:text|format)|\btext)\(\s*"((?:ui|status|welcome|drop)\.[^"]+)"', source))
+        used = set(re.findall(r'(?:L10n\.(?:text|format)|\btext)\(\s*"((?:ui|status|welcome|drop|remote|feature)\.[^"]+)"', source))
         self.assertEqual(used, set(dict(mac_strings(MAC / "en.lproj/Localizable.strings"))))
 
 

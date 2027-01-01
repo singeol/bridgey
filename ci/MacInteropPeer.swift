@@ -124,6 +124,8 @@ final class MacInteropPeer {
         session.initiatedLocally = outgoing
         session.binaryFiles = true
         var finished = false
+        var controlID: String?
+        var nextCommand = 1
         session.onFailure = { [weak session] in
             guard let session, self.active === session else { return }
             guard finished else { Self.fail("unexpected disconnect") }
@@ -206,12 +208,35 @@ final class MacInteropPeer {
                         session.send(PairingMessage(kind: "files.chunk.ack", sessionId: session.id,
                                                     transferId: message.transferId, sequence: message.sequence))
                     }
+                case "input.session.start", "input.pointer", "input.text", "input.session.stop":
+                    guard self.scenario == .lanFiles, let nonce = message.nonce, let ciphertext = message.ciphertext,
+                          let secret = session.pairingKey else { Self.fail("input transport") }
+                    let data = try decrypt(nonce: nonce, ciphertext: ciphertext, key: secret)
+                    let expected: [RemoteInputCommand] = [
+                        .start(mode: .touchpad), .pointer(dx: 15, dy: -3), .text("Тест 🌉"), .stop(reason: .user)
+                    ]
+                    guard let input = RemoteInputMessage.parse(kind: message.kind, data: data),
+                          input.sequence == nextCommand, nextCommand <= expected.count,
+                          input.command == expected[nextCommand - 1],
+                          nextCommand == 1 || input.inputSessionID == controlID else { Self.fail("input command") }
+                    controlID = input.inputSessionID
+                    nextCommand += 1
+                    guard input.sequence == 1 || input.sequence == expected.count else { return }
+                    let starting = input.sequence == 1
+                    let reply = starting
+                        ? RemoteInputReply.started(inputSessionID: input.inputSessionID, sequence: 1)
+                        : RemoteInputReply.stop(inputSessionID: input.inputSessionID, sequence: 2, reason: .user)
+                    let box = try encrypt(JSONSerialization.data(withJSONObject: reply), key: secret)
+                    session.send(PairingMessage(kind: starting ? "input.session.started" : "input.session.stop",
+                        sessionId: session.id, messageId: UUID().uuidString.lowercased(),
+                        nonce: box.nonce, ciphertext: box.ciphertext))
                 case "screen.frame":
                     guard self.scenario == .lanFiles, message.sequence == 0,
                           let bytes = message.block, bytes.count == BlockFrame.maximum else { Self.fail("screen block") }
                     session.send(PairingMessage(kind: "screen.frame", sessionId: session.id,
                         messageId: UUID().uuidString.lowercased(), transferId: message.transferId, sequence: 0, block: bytes))
                 case "heartbeat.ping":
+                    if self.scenario == .lanFiles && nextCommand != 5 { Self.fail("input sequence") }
                     if let files, !files.finished { Self.fail("missing file receipt") }
                     if let actions, !actions.finished { Self.fail("missing call confirmation") }
                     finished = true

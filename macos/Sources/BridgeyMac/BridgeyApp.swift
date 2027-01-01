@@ -532,6 +532,7 @@ private struct SettingsView: View {
                         get: { settings.globalFeatures[feature] != false },
                         set: {
                             settings.setGlobal(feature, enabled: $0)
+                            if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
                             if feature == .findDevice && !$0 { pairing.stopFinding() }
                         }
                     ))
@@ -542,6 +543,7 @@ private struct SettingsView: View {
                     }
                 }
             }
+            RemoteControlSettingsView(host: pairing.remoteInput, audit: pairing.remoteInput.audit, settings: settings)
             Section(L10n.text("ui.mac.tel", fallback: "Phone links")) {
                 Text(L10n.text("ui.mac.telDesc", fallback: "Make Bridgey handle tel: links from browsers and other Mac applications. The browser still asks before opening Bridgey."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -592,12 +594,10 @@ private struct SettingsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         ForEach(BridgeyFeature.allCases) { feature in
                             Toggle(isOn: Binding(
-                                get: {
-                                    settings.globalFeatures[feature] != false &&
-                                        settings.deviceFeatures[device.id]?[feature] != false
-                                },
+                                get: { settings.isEnabled(feature, for: device.id) },
                                 set: {
                                     settings.setForDevice(device.id, feature: feature, enabled: $0)
+                                    if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
                                     if feature == .findDevice && !$0,
                                        case let .connected(connectedID, _) = pairing.state,
                                        connectedID == device.id { pairing.stopFinding() }
@@ -639,6 +639,13 @@ private struct SettingsView: View {
         if case let .connected(deviceID, _) = pairing.state { return deviceID }
         return nil
     }
+
+    private func requestAccessibilityIfUsable() {
+        let grants = settings.deviceFeatures.compactMapValues { $0[.remoteInput] }
+        guard remoteControlEffectivelyEnabled(globalEnabled: settings.globalFeatures[.remoteInput] == true, deviceGrants: grants) else { return }
+        pairing.remoteInput.remoteControlEnabled()
+    }
+
 
     private func makeDefaultPhoneLinkHandler() {
         let applicationURL = Bundle.main.bundleURL

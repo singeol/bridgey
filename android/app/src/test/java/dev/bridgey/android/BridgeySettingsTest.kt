@@ -1,10 +1,19 @@
 package dev.bridgey.android
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BridgeySettingsTest {
+    @Test
+    fun remoteInputIsOffByDefaultAndForLegacyPeers() {
+        assertEquals("remote_input", BridgeyFeature.REMOTE_INPUT.key)
+        assertFalse(featureEnabledByLegacyPeer(BridgeyFeature.REMOTE_INPUT))
+        assertFalse(featureOnByDefault(BridgeyFeature.REMOTE_INPUT))
+        assertTrue(featureOnByDefault(BridgeyFeature.CLIPBOARD))
+    }
+
     @Test
     fun migratingBuild52PreservesControlsButNeverGrantsDirectDial() {
         assertTrue(loadCallPreferences(emptyMap<String, Boolean>()) == CallPreferences())

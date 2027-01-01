@@ -188,9 +188,11 @@ private final class NotificationPresenter: NSObject, UNUserNotificationCenterDel
 @MainActor
 final class PairingCoordinator: ObservableObject {
     let screen = ScreenShare()
+    let remoteInput = RemoteInputHost.live()
     @Published private(set) var state: PairingState = .idle {
         didSet {
             if case .connected = state { return }
+            remoteInput.connectionClosed()
             screen.bind(nil)
         }
     }
@@ -388,7 +390,10 @@ final class PairingCoordinator: ObservableObject {
 
     private var session: Session? {
         didSet {
-            if oldValue !== session { screen.bind(nil) }
+            if oldValue !== session {
+                screen.bind(nil)
+                remoteInput.connectionClosed()
+            }
             stopLANProbe()
             waitingForLAN = session?.initiatedLocally == true && session?.connection != nil && session?.relay == nil
             incomingLANCheck.stop()
@@ -498,6 +503,19 @@ final class PairingCoordinator: ObservableObject {
         mediaController.onState = { [weak self] in
             _ = self?.sendQuickPayload(kind: "media.state", payload: $0)
         }
+        remoteInput.isAllowed = { [weak self] deviceID in
+            guard let self, let current = self.session, case .connected = self.state,
+                  current.relay == nil, current.bluetooth == nil, current.remoteDeviceID == deviceID, self.trustedDeviceIDs.contains(deviceID),
+                  self.remoteFeatures[.remoteInput] == true else { return false }
+            return self.isFeatureAvailable(.remoteInput)
+        }
+        remoteInput.revokeGrant = { [weak self] deviceID in
+            self?.settings.setForDevice(deviceID, feature: .remoteInput, enabled: false)
+        }
+        remoteInput.send = { [weak self] deviceID, kind, payload in
+            guard let self, self.session?.remoteDeviceID == deviceID else { return false }
+            return self.sendQuickPayload(kind: kind, payload: payload)
+        }
         shortcuts.perform = { [weak self] action in
             switch action {
             case .clipboard: self?.sendClipboard()
@@ -537,6 +555,7 @@ final class PairingCoordinator: ObservableObject {
                     }
                     self.sendFeatureState()
                     self.mediaController.refresh()
+                    self.remoteInput.policyChanged()
                     self.publishLocalBattery(force: true)
                 }
             }
@@ -1093,6 +1112,16 @@ final class PairingCoordinator: ObservableObject {
             quickActions.receive(message.kind, payload: payload)
         }
     }
+
+    private func receiveRemoteInput(_ message: PairingMessage, in current: Session) {
+        guard current.relay == nil, current.bluetooth == nil, session === current, case .connected = state, message.sessionId == current.id,
+              RemoteInputMessage.kinds.contains(message.kind),
+              let key = current.pairingKey, let nonce = message.nonce, nonce.utf8.count == 16,
+              let ciphertext = message.ciphertext, ciphertext.utf8.count <= RemoteInputLimits.maximumCiphertextLength,
+              let data = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: key) else { return }
+        remoteInput.receive(kind: message.kind, payload: data, deviceID: current.remoteDeviceID, deviceName: current.peerName)
+    }
+
 
     private func publishLocalBattery(force: Bool = false) {
         guard isFeatureAvailable(.battery),
@@ -1710,6 +1739,7 @@ final class PairingCoordinator: ObservableObject {
                 if current.updateRelayAccess(payload) { sendFeatureState() }
                 current.peerSharesCallStatus = payload.sharesCallStatus
                 remoteFeatures = received
+                remoteInput.policyChanged()
                 remoteFeatureStateReceived = true
                 if !isFeatureAvailable(.links) { quickActions.reset() }
                 mediaController.reset()
@@ -1888,6 +1918,8 @@ final class PairingCoordinator: ObservableObject {
                     transferId: offer.transferId
                 ))
                 NSLog("PLUGIN file accepted")
+            case let kind where kind.hasPrefix("input."):
+                receiveRemoteInput(message, in: current)
             case "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop":
                 guard current.relay == nil, current.bluetooth == nil, case .connected = state,
                       let id = message.messageId, current.acceptMessageID(id) else { return }

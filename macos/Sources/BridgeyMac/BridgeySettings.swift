@@ -12,6 +12,9 @@ enum BridgeyFeature: String, CaseIterable, Identifiable {
     case links
     case media
     case calls
+    case remoteInput = "remote_input"
+
+    var needsDeviceGrant: Bool { self == .remoteInput }
 
     var id: String { rawValue }
     var title: String {
@@ -24,13 +27,18 @@ enum BridgeyFeature: String, CaseIterable, Identifiable {
         case .ping: L10n.text("ui.ping", fallback: "Ping")
         case .links: L10n.text("ui.links", fallback: "Web links")
         case .media: L10n.text("ui.mac.mediaCtrl", fallback: "Media controls")
+        case .remoteInput: L10n.text("feature.remoteInput", fallback: "Remote control")
         case .calls: L10n.text("ui.calls", fallback: "Calls from Mac")
         }
     }
 }
 
 func featureEnabledByLegacyPeer(_ feature: BridgeyFeature) -> Bool {
-    ![.calls, .ping, .links, .media].contains(feature)
+    ![.calls, .ping, .links, .media, .remoteInput].contains(feature)
+}
+
+func effectiveGrantEnabled(globalEnabled: Bool, deviceGranted: Bool?) -> Bool {
+    globalEnabled && deviceGranted == true
 }
 
 func effectiveFeatureEnabled(globalEnabled: Bool, deviceEnabled: Bool?) -> Bool {
@@ -75,7 +83,7 @@ final class BridgeySettings: ObservableObject {
         hasCompletedOnboarding = storedDefaults.bool(forKey: "settings.onboarding.completed")
         notificationHistoryEnabled = storedDefaults.bool(forKey: "settings.notificationHistory.enabled")
         globalFeatures = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
-            ($0, storedDefaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ($0 != .media))
+            ($0, storedDefaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ($0 != .media && !$0.needsDeviceGrant))
         })
         var perDevice: [String: [BridgeyFeature: Bool]] = [:]
         for (key, value) in storedDefaults.dictionaryRepresentation() where key.hasPrefix("settings.device.") {
@@ -122,7 +130,11 @@ final class BridgeySettings: ObservableObject {
     }
 
     func isEnabled(_ feature: BridgeyFeature, for deviceID: String?) -> Bool {
-        effectiveFeatureEnabled(
+        if feature.needsDeviceGrant {
+            return effectiveGrantEnabled(globalEnabled: globalFeatures[feature] == true,
+                                         deviceGranted: deviceID.flatMap { deviceFeatures[$0]?[feature] })
+        }
+        return effectiveFeatureEnabled(
             globalEnabled: globalFeatures[feature] != false,
             deviceEnabled: deviceID.flatMap { deviceFeatures[$0]?[feature] }
         )

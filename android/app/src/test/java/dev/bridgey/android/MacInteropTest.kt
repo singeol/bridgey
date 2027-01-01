@@ -237,6 +237,22 @@ class MacInteropTest {
             val echo = read("screen.frame")
             assertEquals(stream, echo.transferId)
             assertArrayEquals(test, echo.block)
+
+            // The headless peer validates the commands without posting OS events.
+            val remoteId = id()
+            fun command(input: RemoteInput, sequence: Long) =
+                send(input.kind, RemoteInputCodec.encode(input, remoteId, sequence))
+            fun reply(kind: String): HostMessage {
+                val message = read(kind)
+                val data = checkNotNull(Crypto.decrypt(key, message.nonce!!, message.ciphertext!!))
+                return checkNotNull(RemoteInputCodec.decodeHostMessage(kind, data))
+            }
+            command(RemoteInput.Start(RemoteMode.TOUCHPAD), 1)
+            assertEquals(HostMessage.Started(remoteId, 1, 2000), reply("input.session.started"))
+            command(RemoteInput.Pointer(15, -3), 2)
+            command(RemoteInput.Text("Тест 🌉"), 3)
+            command(RemoteInput.Stop(RemoteStopReason.USER), 4)
+            assertEquals(HostMessage.Stopped(remoteId, 2, RemoteStopReason.USER), reply("input.session.stop"))
         }
         val heartbeat = id()
         assertTrue(session.send(Message("heartbeat.ping", session.id, messageId = heartbeat)))

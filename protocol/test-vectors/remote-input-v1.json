@@ -1,0 +1,22 @@
+{
+  "controller": [
+    {"version": 1, "kind": "input.session.start", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 1, "mode": "touchpad"},
+    {"version": 1, "kind": "input.pointer", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 2, "dx": 12, "dy": -5},
+    {"version": 1, "kind": "input.button", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 3, "button": "left", "action": "down"},
+    {"version": 1, "kind": "input.button", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 4, "button": "left", "action": "up"},
+    {"version": 1, "kind": "input.drag", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 5, "phase": "start"},
+    {"version": 1, "kind": "input.drag", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 6, "phase": "move", "dx": 4, "dy": 2},
+    {"version": 1, "kind": "input.drag", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 7, "phase": "end"},
+    {"version": 1, "kind": "input.scroll", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 8, "dx": 0, "dy": -5, "unit": "pixel"},
+    {"version": 1, "kind": "input.text", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 9, "text": "Привет 👋"},
+    {"version": 1, "kind": "input.key", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 10, "key": "tab", "modifiers": ["shift"]},
+    {"version": 1, "kind": "input.present", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 11, "action": "laser_on", "x": 5000, "y": 2500},
+    {"version": 1, "kind": "input.present", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 12, "action": "laser_off"},
+    {"version": 1, "kind": "input.session.heartbeat", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 13},
+    {"version": 1, "kind": "input.session.stop", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 14, "reason": "left_screen"}
+  ],
+  "host": [
+    {"version": 1, "kind": "input.session.started", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 1, "heartbeatSeconds": 2, "idleSeconds": 6, "limits": {"motion": 120, "discrete": 20, "text": 256}},
+    {"version": 1, "kind": "input.session.stop", "inputSessionId": "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11", "sequence": 2, "reason": "local_stop"}
+  ]
+}

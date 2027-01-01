@@ -19,6 +19,22 @@ on every route. Upgrade both peers together. Long-term device signatures
 still use P-256. Protect the endpoint and check the first pairing code.
 The hybrid construction needs independent review before a public release.
 
+## Screen sharing and remote control in development
+
+Build 58 adds view-only sharing. Every session requires consent and ends
+when the connection closes. Visible notifications can appear in the stream.
+Build 59 adds a separate, default-off permission for a trusted phone to
+control the Mac over LAN. Both features are unavailable over Bluetooth
+and Relay. A screen-sharing session grants no input privileges.
+
+Remote control can affect the focused app and other windows. Grant access
+only to a phone you trust. Stop on the Mac or press Control-Option-Escape
+to revoke that phone's grant. The Mac keeps a local record of sessions and
+refused starts, including device, times, reason and counts. It excludes
+typed text, key names and pointer positions. The log retains up to 500
+entries and prunes entries older than 30 days when loaded or updated.
+See [device checks](docs/testing-remote-input.md).
+
 ## Historical testing build 48
 
 Both clients must support the new handshake. Discovery hides the configured

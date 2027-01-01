@@ -1,5 +1,138 @@
 # Bridgey native protocol
 
+## Remote input (`remote_input`) from build 59
+
+Development builds let Android control the Mac pointer, type text, send
+named keys and drive presentations. The Mac hosts one visible session at a time.
+Remote input is off by default and requires an explicit grant for each phone.
+Screen sharing grants no input access. Only authenticated direct LAN
+connections may carry these messages. The phone binds the outgoing queue
+to a single connection and rechecks permission before sending input.
+Stop may still be sent after permission is revoked on that connection.
+
+**Negotiation**
+
+`features.update` gains the boolean key `remote_input`. A host sets it when
+the user turned remote control on and granted it to that particular device. A missing per-device
+grant means `false`, even when the global switch is on. A controller sets it when its own remote
+control setting is on for that device. A controller offers remote control only when both peers
+advertise `true`. A missing key means `false`. Peers that cannot inject input (a phone, today)
+answer an `input.session.start` with `input.session.stop`, reason `unsupported`.
+
+**Encryption and replay**
+
+Each message uses the authenticated connection's AES-GCM key.
+The envelope contains `kind`, `sessionId`, a unique `messageId`, `nonce` and `ciphertext`. The
+encrypted UTF-8 JSON payload is at most 2,048 bytes and contains `version: 1`, `kind`,
+`inputSessionId` and `sequence`. The encrypted kind must match the outer kind. The controller
+generates a fresh UUID for each input session. Sequence numbers are positive integers up to
+2^53-1. The controller increases its sequence across **all** input sessions on the same
+connection, including restarts. The host retains the highest controller sequence per device
+until the transport closes, even after Stop. Host replies start at 1 for each fresh UUID.
+Both sides drop repeated and older sequence numbers. Input messages bypass the shared
+256-entry message ID cache so pointer traffic cannot evict other features' entries.
+Malformed, oversized or stale input is discarded without closing the transport.
+
+### Session messages
+
+| Message | Direction | Plaintext fields (besides `version`, `kind`, `inputSessionId`, `sequence`) |
+| --- | --- | --- |
+| `input.session.start` | controller to host | `mode`: `touchpad` or `presentation` (initial layout only, both modes allow all input) |
+| `input.session.started` | host to controller | `heartbeatSeconds` (2), `idleSeconds` (6), `limits`: `{ "motion": 120, "discrete": 20, "text": 256 }` |
+| `input.session.heartbeat` | controller to host | none |
+| `input.session.stop` | either | `reason` (below) |
+
+The controller sends `input.session.heartbeat` after 2 seconds without other input while its screen
+is open. It gives up if `input.session.started` does not arrive within 5 seconds.
+The host ends the session after 6 seconds without a valid input message or heartbeat.
+It processes at most one start per second per device. A fresh start from the active phone
+replaces its session. Another phone receives `busy`.
+
+| `reason` | Sent by | Meaning |
+| --- | --- | --- |
+| `user` | controller | the person tapped Stop |
+| `left_screen` | controller | the remote control screen closed or the app went to the background |
+| `screen_off` | controller | the controller's screen turned off |
+| `local_stop` | host | the host stopped control and revoked the phone’s grant |
+| `timeout` | host | 6 seconds without input or a heartbeat |
+| `disabled` | host | remote control is off on the host, or not granted to this device |
+| `permission_required` | host | the operating system has not allowed the host to inject input (macOS Accessibility) |
+| `stop_unavailable` | host | the host could not show the indicator or register its emergency shortcut |
+| `busy` | host | another device is controlling the host |
+| `invalid` | host | the start was malformed or asked for an unknown mode |
+| `unsupported` | host | this peer cannot be controlled |
+
+A host refuses a start by sending `input.session.stop` with the start's `inputSessionId`. When the
+transport session closes, both sides end the input session locally (reason `disconnected`, never
+sent). Ending a session releases every mouse button the host still holds and hides the laser.
+
+### Input messages (controller to host)
+
+| Message | Fields | Bounds |
+| --- | --- | --- |
+| `input.pointer` | `dx`, `dy` | integers, -512 to 512 each, not both 0. Relative movement in host points, already scaled for the controller's pointer speed. The controller sums movement per frame (at most 60 a second) and splits a larger move into several messages |
+| `input.button` | `button`: `left`, `right` or `middle`; `action`: `down` or `up` | Ignore an unmatched `up`. Release held buttons on session end. |
+| `input.scroll` | `dx`, `dy`, `unit`: `pixel` (precise) or `line` | integers, not both 0. Pixel -1,000 to 1,000, line -10 to 10. How far the content moves, positive right and down, so with natural scrolling the content follows the fingers |
+| `input.drag` | `phase`: `start`, `move` or `end`; `dx`, `dy` with `move` | `start` presses the left button where the pointer is, `move` follows the pointer bounds, `end` releases |
+| `input.text` | `text` | 1 to 256 Unicode scalar values and at most 1,024 UTF-8 bytes, no control characters (Unicode category Cc). Send Return and Tab as keys. Neither client logs or saves the text. |
+| `input.key` | `key` and optional `modifiers` | see the allowlist below |
+| `input.present` | `action` with `x` and `y` for the laser | see below |
+
+**Key allowlist.** The host accepts `left`, `right`, `up`, `down`, `return`, `escape`, `tab`,
+`space`, `backspace`, `page_up`, `page_down`, `home`, `end`, `f5` and `previous_app` (Command-Tab).
+The optional `modifiers` array can be empty or contain only `"shift"`. The host rejects Shift
+with `previous_app`. Each message produces a press and release.
+
+**Presentation actions.** The Mac maps `next` and `previous` to Page Down and Page Up.
+For `start`, the frontmost app determines the shortcut. Keynote uses Option-Command-P,
+PowerPoint and supported browsers use Command-Return, and other apps use Control-Command-F
+for full screen. Check the foreground app before using these shortcuts. The Mac maps
+`end` to Escape and `black` to B.
+
+The laser uses a click-through overlay on the display containing the pointer when
+`laser_on` arrives. Both `laser_on` and `laser_move` carry integer `x` and `y` coordinates
+from 0 to 10,000 relative to that display, with the origin at the top left.
+The pointer stays in place. The Mac hides the overlay on `laser_off` or session end.
+
+**Rate limits.** Each token bucket holds one second of traffic.
+
+| Bucket | Messages per second | Events |
+| --- | --- | --- |
+| Motion | 120 | Pointer, scrolling, drag motion and laser motion |
+| Discrete | 20 | Buttons, keys, text, drag start and end, other slide actions |
+| Control | 10 | Heartbeats |
+
+Stop always works. A release of a held button or drag and turning off the active laser
+remain possible after a burst. The controller discards queued input on session end.
+If its bounded queue fills, it ends the session and queues a stop.
+
+### Host obligations
+
+- Ask the operating system for input injection rights only after the user turns remote control on,
+  explaining why, and refuse sessions with `permission_required` while the right is missing.
+- Show a visible indicator for the whole session, naming the controlling device, with a Stop control
+  that does not need the controller, plus a local keyboard shortcut that the wire cannot send
+  (Control-Option-Escape on macOS). Refuse the session if either is unavailable. Stopping
+  locally on the Mac revokes the per-phone grant. The user must allow the phone again.
+- Log sessions and refused starts locally. Include device, times, end reason and message counts.
+  Exclude text, key names and positions.
+- Clamp the pointer to the union of the displays, so it cannot leave every screen.
+
+### Risk controls
+
+| Risk | Controls |
+| --- | --- |
+| Lost phone | Per-device grant, visible indicator, local revocation and Forget device |
+| Replayed commands | Authenticated payload with matching kind, session UUID and increasing sequence |
+| Unintended shortcuts | Fixed key and slide actions, Shift as the only selectable modifier, separate text path |
+| Exposure of typed text | Session log excludes text, key names and coordinates. Android keeps the draft in memory only. |
+| Stuck button or laser | Release on stop, disconnect, permission loss or timeout |
+| Unattended control | The phone stops when its remote screen closes. The Mac enforces a six-second idle timeout. |
+
+With pointer and text access, a controller can interact with any app on the Mac. Grant access
+only to trusted phones. Key allowlists and rate limits cannot guarantee that a user can react
+before an action takes effect.
+
 ## View-only LAN sharing from build 58
 
 An authenticated screen_v1 feature flag enables the Share screen button

@@ -45,6 +45,11 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
+**Development snapshot** · 0.11.0-alpha.1 (59) includes the four stages
+from 56 to 59. Install matching development builds on both devices for
+[validation](docs/testing-0.11.md). Starting with 56, a 0.7 peer cannot
+establish a new session. The public 0.7 downloads above still work together.
+
 ### v0.7.0 — more ways to connect
 
 See the [connection guide](docs/connectivity.md) and [device checks](docs/testing-0.7.md).
@@ -177,12 +182,14 @@ retain their signing identities. The public 0.7 release still uses v2.
 - [x] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
 - [x] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
 - [ ] Test first pairing on LAN and Bluetooth, then reconnect trusted devices over all three routes. Cover upgrades and mixed versions across Kotlin and Swift. Measure connection time and handshake size.
-- [ ] Document what the negotiated mode protects. Track device signatures separately from session key establishment and review the design before release.
+- [x] Document the hybrid session keys and the separate P-256 device signatures.
+- [ ] Obtain independent review of the handshake and implementation before release.
 
 ### v0.9.0 — faster file transfers and public benchmarks
 
 - [ ] Measure both directions over local Wi-Fi, Bluetooth and a self-hosted relay before tuning the transfer protocol. Repeat the same tests after each change.
-- [ ] Reduce bytes sent per file and time spent waiting for acknowledgements. Profile encoding, chunk sizes, buffering and memory use with encryption enabled.
+- [x] Reduce application bytes per file with authenticated binary blocks. Compare both directions in the [loopback benchmarks](website/benchmarks/index.html).
+- [ ] Profile acknowledgements, encoding, buffers and peak memory on physical devices.
 - [ ] Verify each received file against its SHA-256 digest. Test cancellation, partial-file cleanup, reconnects and multi-gigabyte transfers. An interrupted LAN transfer must never resume on mobile data without consent.
 
 <!-- loopback:start -->
@@ -226,13 +233,20 @@ runs. QR starts a connection, so count the route that carries the file.
 
 ### v0.11.0 — touchpad, keyboard and presentations
 
-- [ ] Use Android as an opt-in macOS touchpad and keyboard
-- [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
-- [ ] Add presentation actions for previous/next, start/full screen, escape, and laser pointer
-- [ ] Gate remote input on its own explicit opt-in even if Accessibility is already granted
-- [ ] Require a visible active-session indicator and an immediate local stop control
-- [ ] Rate-limit remote input and keep a private audit log of remote-control sessions
-- [ ] Grant remote-control capabilities independently for every trusted device
+- [x] Use Android as an opt-in macOS touchpad and keyboard
+- [x] Support pointer movement, clicks, scrolling, dragging, and bounded text input
+- [x] Add presentation actions for previous/next, start/full screen, escape, and laser pointer
+- [x] Gate remote input on its own explicit opt-in even if Accessibility is already granted
+- [x] Require a visible active-session indicator and an immediate local stop control
+- [x] Rate-limit remote input and keep a private audit log of remote-control sessions
+- [x] Grant remote-control capabilities independently for every trusted device
+- [ ] Run the [remote input checks](docs/testing-remote-input.md) on physical devices.
+
+Both screen sharing and remote input require a direct LAN connection.
+To use the touchpad, enable remote control on both devices, grant the
+individual phone access on the Mac and allow macOS Accessibility.
+On the Mac, Stop or Control-Option-Escape revokes that phone's grant.
+Screen sharing requires separate consent and never enables remote control.
 
 ### Later — file management and multiple devices
 
@@ -351,7 +365,7 @@ configured.
 
 ## Automated releases
 
-Pull requests and pushes to `main`, `release/0.6` or `release/0.7` build both clients. Tags matching `v*`
+Pull requests and pushes to `main` and the release branches from 0.6 through 0.11 build both clients. Tags matching `v*`
 attach a signed Android APK, a macOS DMG/ZIP, and SHA-256 checksums to a GitHub
 Release.
 

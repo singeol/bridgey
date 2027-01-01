@@ -18,10 +18,15 @@ enum class BridgeyFeature(val key: String, @androidx.annotation.StringRes val ti
     LINKS("links", R.string.links),
     MEDIA("media", R.string.mac_media),
     CALLS("calls", R.string.calls),
+    REMOTE_INPUT("remote_input", R.string.remote_settings_title),
 }
 
+internal const val DEFAULT_REMOTE_POINTER_SPEED = 3
+internal val REMOTE_POINTER_SPEEDS = 1..5
+internal fun featureOnByDefault(feature: BridgeyFeature): Boolean = feature != BridgeyFeature.REMOTE_INPUT
+
 internal fun featureEnabledByLegacyPeer(feature: BridgeyFeature): Boolean =
-    feature !in setOf(BridgeyFeature.CALLS, BridgeyFeature.PING, BridgeyFeature.LINKS, BridgeyFeature.MEDIA)
+    feature !in setOf(BridgeyFeature.CALLS, BridgeyFeature.PING, BridgeyFeature.LINKS, BridgeyFeature.MEDIA, BridgeyFeature.REMOTE_INPUT)
 
 // Bluetooth peers always send features.update. Never assume the LAN defaults on that route.
 internal fun defaultFeatureState(bluetooth: Boolean = false): Map<BridgeyFeature, Boolean> =
@@ -59,6 +64,8 @@ data class BridgeySettingsState(
     val notificationApplications: Map<String, String>,
     val disabledNotificationPackages: Set<String>,
     val calls: CallPreferences,
+    val remotePointerSpeed: Int = DEFAULT_REMOTE_POINTER_SPEED,
+    val remoteVolumeKeys: Boolean = false,
 )
 
 internal fun effectiveFeatureEnabled(
@@ -73,6 +80,18 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
     private val preferences = context.getSharedPreferences("bridgey.settings", Context.MODE_PRIVATE)
     private val mutableState = MutableStateFlow(load(defaultDeviceName))
     val state: StateFlow<BridgeySettingsState> = mutableState.asStateFlow()
+
+    fun setRemotePointerSpeed(level: Int) {
+        val value = level.coerceIn(REMOTE_POINTER_SPEEDS)
+        preferences.edit().putInt(KEY_REMOTE_POINTER_SPEED, value).apply()
+        mutableState.value = mutableState.value.copy(remotePointerSpeed = value)
+    }
+
+    fun setRemoteVolumeKeys(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_REMOTE_VOLUME_KEYS, enabled).apply()
+        mutableState.value = mutableState.value.copy(remoteVolumeKeys = enabled)
+    }
+
 
     fun setDeviceName(value: String) {
         val name = value.trim().take(64).ifBlank { "Android device" }
@@ -158,7 +177,7 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
 
     private fun load(defaultDeviceName: String): BridgeySettingsState {
         val globals = BridgeyFeature.entries.associateWith {
-            preferences.getBoolean("global.${it.key}", true)
+            preferences.getBoolean("global.${it.key}", featureOnByDefault(it))
         }
         val perDevice = mutableMapOf<String, MutableMap<BridgeyFeature, Boolean>>()
         preferences.all.forEach { (key, value) ->
@@ -183,6 +202,9 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
         return BridgeySettingsState(
             deviceName = preferences.getString(KEY_DEVICE_NAME, null) ?: defaultDeviceName,
             globalFeatures = globals,
+            remotePointerSpeed = preferences.getInt(KEY_REMOTE_POINTER_SPEED, DEFAULT_REMOTE_POINTER_SPEED)
+                .takeIf { it in REMOTE_POINTER_SPEEDS } ?: DEFAULT_REMOTE_POINTER_SPEED,
+            remoteVolumeKeys = preferences.getBoolean(KEY_REMOTE_VOLUME_KEYS, false),
             deviceFeatures = perDevice,
             notificationApplications = notificationApplications,
             disabledNotificationPackages = preferences.getStringSet(KEY_DISABLED_NOTIFICATION_PACKAGES, emptySet()).orEmpty(),
@@ -191,6 +213,8 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
     }
 
     companion object {
+        private const val KEY_REMOTE_POINTER_SPEED = "remote.pointer_speed"
+        private const val KEY_REMOTE_VOLUME_KEYS = "remote.volume_keys_slides"
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_NOTIFICATION_APPLICATION_PREFIX = "notification.application."
         private const val KEY_DISABLED_NOTIFICATION_PACKAGES = "notification.disabled_packages"

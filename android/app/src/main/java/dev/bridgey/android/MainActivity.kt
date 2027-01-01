@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import android.view.KeyEvent
+import androidx.compose.material3.Slider
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -131,6 +133,18 @@ class MainActivity : ComponentActivity() {
         bridgeySettings.setDirectCallsEnabled(granted)
     }
 
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val handler = VolumeKeyRouter.handler
+        if (handler == null || !isVolumeKey(keyCode)) return super.onKeyDown(keyCode, event)
+        if (event.repeatCount == 0) handler(keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        if (VolumeKeyRouter.handler != null && isVolumeKey(keyCode)) true else super.onKeyUp(keyCode, event)
+
+    private fun isVolumeKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bridgey = application as BridgeyApplication
@@ -152,6 +166,7 @@ class MainActivity : ComponentActivity() {
                     discovery = discovery,
                     pairing = pairing,
                     settings = bridgey.settings,
+                    remoteInput = bridgey.remoteInput,
                     onDeviceNameChanged = bridgey::updateDeviceName,
                     appNotificationsEnabled = appNotificationsEnabled,
                     notificationAccessEnabled = notificationAccessEnabled,
@@ -303,6 +318,7 @@ private fun UnsupportedProfile() = Surface(Modifier.fillMaxSize()) {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun BridgeyApp(
+    remoteInput: RemoteInputController,
     discovery: NsdDiscoveryService,
     pairing: PairingCoordinator,
     settings: BridgeySettings,
@@ -336,6 +352,8 @@ private fun BridgeyApp(
     val remoteFeatures by pairing.remoteFeatures.collectAsStateWithLifecycle()
     val settingsState by settings.state.collectAsStateWithLifecycle()
     var permissionPrompt by remember { mutableStateOf<PermissionPrompt?>(null) }
+    var remoteDevice by remember { mutableStateOf<Pair<String, String>?>(null) }
+    BackHandler(enabled = remoteDevice != null) { remoteDevice = null }
     var showingSettings by remember { mutableStateOf(false) }
     BackHandler(enabled = showingSettings) { showingSettings = false }
 
@@ -350,7 +368,9 @@ private fun BridgeyApp(
                     }
                 },
                 actions = {
-                    if (showingSettings) {
+                    if (remoteDevice != null) {
+                        ActionIcon(Icons.Rounded.Check, stringResource(R.string.done)) { remoteDevice = null }
+                    } else if (showingSettings) {
                         ActionIcon(Icons.Rounded.Check, stringResource(R.string.done)) { showingSettings = false }
                     } else {
                         ActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings)) { showingSettings = true }
@@ -360,8 +380,14 @@ private fun BridgeyApp(
             )
         },
     ) { padding ->
-        if (showingSettings) {
+        val remote = remoteDevice
+        if (remote != null) {
+            RemoteControlRoute(remote.first, remote.second, remoteInput, settingsState.remotePointerSpeed,
+                settingsState.remoteVolumeKeys, Modifier.padding(padding))
+        } else if (showingSettings) {
             SettingsScreen(
+                onRemotePointerSpeedChanged = settings::setRemotePointerSpeed,
+                onRemoteVolumeKeysChanged = settings::setRemoteVolumeKeys,
                 state = settingsState,
                 trustedDevices = trustedDevices,
                 connectedDeviceId = (pairingState as? PairingState.Connected)?.deviceId,
@@ -405,6 +431,7 @@ private fun BridgeyApp(
             )
         } else {
             DeviceScreen(
+                onRemoteControl = { (pairingState as? PairingState.Connected)?.let { remoteDevice = it.deviceId to it.peerName } },
                 peers = peers,
                 trustedIds = trustedIds,
                 pairingState = pairingState,
@@ -586,6 +613,8 @@ private fun BridgeyApp(
 
 @Composable
 private fun SettingsScreen(
+    onRemotePointerSpeedChanged: (Int) -> Unit,
+    onRemoteVolumeKeysChanged: (Boolean) -> Unit,
     state: BridgeySettingsState,
     trustedDevices: List<TrustedDevice>,
     connectedDeviceId: String?,
@@ -646,6 +675,12 @@ private fun SettingsScreen(
             )
         }
 
+        if (state.globalFeatures[BridgeyFeature.REMOTE_INPUT] == true) {
+            item {
+                RemoteControlSettingsCard(state.remotePointerSpeed, onRemotePointerSpeedChanged,
+                    state.remoteVolumeKeys, onRemoteVolumeKeysChanged)
+            }
+        }
         if (state.globalFeatures[BridgeyFeature.CALLS] != false) {
             item {
                 FeatureToggle(
@@ -835,6 +870,7 @@ private fun FeatureToggle(title: String, enabled: Boolean, onChanged: (Boolean) 
 
 @Composable
 private fun DeviceScreen(
+    onRemoteControl: () -> Unit,
     peers: List<DiscoveredPeer>,
     trustedIds: Set<String>,
     pairingState: PairingState,
@@ -922,6 +958,13 @@ private fun DeviceScreen(
         }
 
         if (connected != null) {
+            if (enabledFeatures[BridgeyFeature.REMOTE_INPUT] == true && !pairing.usingRelay && !pairing.usingBluetooth) {
+                item {
+                    OutlinedButton(onClick = onRemoteControl, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.remote_entry_title))
+                    }
+                }
+            }
             item { ScreenControls(pairing.screen) }
             item {
                 val host = relay?.host
@@ -1197,3 +1240,50 @@ private fun ServiceCard(enabled: Boolean, title: String, detail: String, action:
 
 @Composable
 private fun SectionTitle(value: String) = Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+
+@Composable
+private fun RemoteControlSettingsCard(
+    pointerSpeed: Int,
+    onPointerSpeedChanged: (Int) -> Unit,
+    volumeKeys: Boolean,
+    onVolumeKeysChanged: (Boolean) -> Unit,
+) {
+    val speedLabels = listOf(
+        R.string.remote_speed_1, R.string.remote_speed_2, R.string.remote_speed_3, R.string.remote_speed_4, R.string.remote_speed_5,
+    )
+    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.remote_settings_title), fontWeight = FontWeight.Medium)
+            Text(
+                stringResource(R.string.remote_settings_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.remote_speed_title), modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(speedLabels[(pointerSpeed - 1).coerceIn(speedLabels.indices)]),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Slider(
+                value = pointerSpeed.toFloat(),
+                onValueChange = { onPointerSpeedChanged(Math.round(it)) },
+                valueRange = REMOTE_POINTER_SPEEDS.first.toFloat()..REMOTE_POINTER_SPEEDS.last.toFloat(),
+                steps = REMOTE_POINTER_SPEEDS.last - REMOTE_POINTER_SPEEDS.first - 1,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(stringResource(R.string.remote_volume_keys_title))
+                    Text(
+                        stringResource(R.string.remote_volume_keys_detail),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = volumeKeys, onCheckedChange = onVolumeKeysChanged)
+            }
+        }
+    }
+}

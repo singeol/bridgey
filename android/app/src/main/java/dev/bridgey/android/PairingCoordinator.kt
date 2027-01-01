@@ -118,6 +118,7 @@ class PairingCoordinator(
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile var remoteInputListener: ((String, String, ByteArray) -> Unit)? = null
     internal val screen = ScreenShare(scope)
     val quickActions = QuickActions(appContext, scope, ::isFeatureAvailable, ::sendQuickPayload)
     private val mutableState = MutableStateFlow<PairingState>(PairingState.Idle)
@@ -613,6 +614,36 @@ class PairingCoordinator(
 
     fun isFeatureAvailable(feature: BridgeyFeature): Boolean =
         effectiveFeatureAvailable(featureEnabled(feature), mutableRemoteFeatures.value[feature] != false)
+
+    fun remoteInputConnectionId(): String? = session?.takeIf {
+        it.relay == null && !it.bluetooth && it.pairingKey != null && mutableState.value is PairingState.Connected
+    }?.id?.takeIf { it.isNotEmpty() }
+
+    fun sendRemoteInput(connectionId: String, deviceId: String, kind: String, payload: ByteArray): Boolean {
+        val current = session ?: return false
+        if (current.relay != null || current.bluetooth || !kind.startsWith("input.")) return false
+        if (connectionId != current.id) return false
+        if (kind != "input.session.stop" && !isFeatureAvailable(BridgeyFeature.REMOTE_INPUT)) return false
+        val key = current.pairingKey ?: return false
+        if (mutableState.value !is PairingState.Connected || current.remoteDeviceId != deviceId) return false
+        val encrypted = Crypto.encrypt(key, payload)
+        return current.send(Message(kind = kind, sessionId = current.id,
+            messageId = UUID.randomUUID().toString(), nonce = encrypted.nonce, ciphertext = encrypted.ciphertext))
+    }
+
+    /**
+     * Remote input from the Mac: session replies and unsupported start requests arrive here. These messages skip the shared
+     * message-ID window (see docs/protocol.md); the controller checks their own sequence.
+     */
+    private fun receiveRemoteInput(current: Session, message: Message) {
+        if (current.bluetooth || current.relay != null || session !== current || mutableState.value !is PairingState.Connected || message.sessionId != current.id) return
+        val key = current.pairingKey ?: return
+        val nonce = message.nonce ?: return
+        val ciphertext = message.ciphertext ?: return
+        if (nonce.length != 16 || ciphertext.length > RemoteInputLimits.MAX_CIPHERTEXT_LENGTH) return
+        val data = Crypto.decrypt(key, nonce, ciphertext) ?: return
+        remoteInputListener?.invoke(current.remoteDeviceId, message.kind, data)
+    }
 
     fun sendClipboard() {
         val clipboard = appContext.getSystemService(ClipboardManager::class.java)
@@ -1554,6 +1585,7 @@ class PairingCoordinator(
             }
             // Once an offer has been accepted, let that transfer finish even if the
             // setting changes. Disabling Files blocks the next offer instead.
+            "input.session.start", "input.session.started", "input.session.stop" -> receiveRemoteInput(current, message)
             "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop" -> {
                 require(!current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
                 if (current.acceptMessageId(requireNotNull(message.messageId))) screen.receive(message)
