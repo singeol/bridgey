@@ -44,6 +44,7 @@ struct RelayConfiguration: Codable, Equatable {
         return try AES.GCM.open(AES.GCM.SealedBox(combined: raw), using: SymmetricKey(data: key))
     }
 
+    static let extendedFlag = "relay_extended"
     static let kinds: Set<String> = [
         "pairing.offer", "pairing.answer", "pairing.intro", "pairing.confirm", "pairing.cancel",
         "heartbeat.ping", "heartbeat.pong", "features.update", "battery.update",
@@ -225,6 +226,10 @@ struct RelaySetup: View {
         if let configured = pairing.relay {
             if configured.peer == peer {
                 LabeledContent("Relay", value: configured.host)
+                Text(pairing.extendedRelayActive
+                     ? L10n.text("ui.relay_extended_active", fallback: "Extended relay is active for this Mac.")
+                     : L10n.text("ui.relay_extended_hint", fallback: "To allow more features over the internet, open the paired Mac in Bridgey settings on Android."))
+                    .font(.caption).fixedSize(horizontal: false, vertical: true)
                 if let status = pairing.relayStatus { Text(status).font(.caption) }
                 Button(L10n.text("ui.relay_remove", fallback: "Remove relay"), role: .destructive) {
                     pairing.removeRelay()

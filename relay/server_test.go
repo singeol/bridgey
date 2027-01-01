@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"io"
 	"net"
 	"net/http/httptest"
@@ -106,6 +107,24 @@ func TestLivePair(t *testing.T) {
 	a.Close()
 	closed(t, m)
 }
+
+func TestFullSizeFramesBothWays(t *testing.T) {
+	dial := dialer(t, 3*time.Second)
+	a, m := dial("A", "a"), dial("M", "a")
+	expect(t, a, "OK\n")
+	expect(t, m, "OK\n")
+	// Largest native frame, nonce and authentication tag inside the TLS stream.
+	for _, pair := range [][2]net.Conn{{a, m}, {m, a}} {
+		frame := base64.StdEncoding.EncodeToString(make([]byte, 65536+12+16)) + "\n"
+		for _, part := range []string{frame[:4095], frame[4095:] + "next\n"} {
+			if _, err := io.WriteString(pair[0], part); err != nil {
+				t.Fatal(err)
+			}
+		}
+		expect(t, pair[1], frame+"next\n")
+	}
+}
+
 func TestOrphanExpires(t *testing.T) {
 	dial := dialer(t, 80*time.Millisecond)
 	closed(t, dial("M", "a"))

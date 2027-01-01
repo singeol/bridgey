@@ -30,9 +30,19 @@ final class BluetoothActionPeer {
             enabled = flags
             var response = update.features
             response["call_status"] = update.sharesCallStatus
+            if session.relay != nil {
+                _ = session.updateRelayAccess(update)
+                response[RelayConfiguration.extendedFlag] = session.extendedRelay
+            }
             try send("features.update", encoder.encode(FeatureStatePayload(
                 name: "Mac", version: 1, features: response
             )))
+        case "battery.update":
+            guard enabled[.battery] == true,
+                  let battery = try JSONSerialization.jsonObject(with: payload()) as? [String: Any],
+                  battery["level"] as? Int == 67, battery["isCharging"] as? Bool == false
+            else { MacInteropPeer.fail("battery") }
+            try send("battery.update", JSONSerialization.data(withJSONObject: ["level": 81, "isCharging": true]))
         case "find.start", "find.stopped":
             let alert = try decoder.decode(FindDevicePayload.self, from: payload())
             guard enabled[.findDevice] == true, alert.alertId == "active" else { MacInteropPeer.fail("find") }
@@ -41,9 +51,22 @@ final class BluetoothActionPeer {
                 try send("find.stop", encoder.encode(alert))
             }
         case "quick.request", "quick.result":
-            guard enabled[.links] == true,
-                  let action = try JSONSerialization.jsonObject(with: payload()) as? [String: Any],
-                  action["feature"] as? String == "links", let request = action["requestId"] as? String
+            guard let action = try JSONSerialization.jsonObject(with: payload()) as? [String: Any],
+                  let request = action["requestId"] as? String
+            else { MacInteropPeer.fail("quick action") }
+            if action["feature"] as? String == "media" {
+                guard enabled[.media] == true, message.kind == "quick.request",
+                      let sequence = action["sequence"] as? Int, session.quickSequence.accept(feature: "media", sequence: sequence),
+                      let command = action["action"] as? String, let value = action["value"] as? String,
+                      MediaCommand(command, value: value) == .pause else { MacInteropPeer.fail("media request") }
+                try send("quick.result", JSONSerialization.data(withJSONObject: [
+                    "version": 1, "feature": "media", "requestId": request, "accepted": true
+                ]))
+                let state = MediaSnapshot(title: "Test", playing: false).payload(player: .music)
+                try send("media.state", JSONSerialization.data(withJSONObject: state))
+                return
+            }
+            guard enabled[.links] == true, action["feature"] as? String == "links"
             else { MacInteropPeer.fail("link envelope") }
             if message.kind == "quick.result" {
                 guard request == linkID, action["accepted"] as? Bool == true else { MacInteropPeer.fail("link result") }

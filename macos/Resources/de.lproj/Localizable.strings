@@ -139,6 +139,8 @@
 "ui.qr_unavailable" = "Verbinde dich mit dem WLAN oder dem Hotspot des Telefons und versuche es erneut.";
 "ui.relay_remove" = "Relay entfernen";
 "ui.relay_custom" = "Eigenes Relay verwenden";
+"ui.relay_extended_active" = "Das erweiterte Relay ist für diesen Mac aktiv.";
+"ui.relay_extended_hint" = "Wähle diesen Mac in den Bridgey-Einstellungen auf Android aus, um weitere Funktionen über das Internet zu erlauben.";
 "ui.relay_explain" = "Ohne direkte Verbindung wird dieser Server für Zwischenablage, Akku und Ping verwendet. Bestätige auf dem Telefon.";
 "ui.relay_code" = "Einrichtungscode vom Server";
 "ui.relay_paste" = "Einfügen";

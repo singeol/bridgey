@@ -198,6 +198,49 @@ class ConnectionOptionsTest {
         assertFalse(RelayProfile.kinds.any { it.startsWith("files.") || it.startsWith("quick.") || it.startsWith("relay.") })
     }
 
+    @Test fun relayGrantCanOnlyBeRestoredFromTheSameLocalProfile() {
+        val code = invitation("relay.example.org")
+        val profile = requireNotNull(RelayProfile.parse(id, code))
+        assertFalse(profile.extended)
+        assertFalse(requireNotNull(RelayProfile.restore(profile.storedValue())).extended)
+        assertNull(RelayProfile.parse(id, code + "\nextended-v1"))
+        assertNull(RelayProfile.restore(profile.storedValue() + "\nextended-v2"))
+        val saved = profile.withExtendedAccess(true).storedValue()
+        val restored = requireNotNull(RelayProfile.restore(saved))
+        assertTrue(restored.extended)
+        assertEquals(id, restored.peer)
+        assertEquals(profile.host, restored.host)
+        assertEquals(profile.storedValue(), restored.withExtendedAccess(false).storedValue())
+        assertFalse(requireNotNull(RelayProfile.parse(id, code)).extended)
+    }
+
+    @Test fun relayNeedsLocalConsentAndMacAcknowledgementForEachSession() {
+        fun session(granted: Boolean): PairingCoordinator.Session {
+            val stream = byteArrayOf().inputStream()
+            val profile = requireNotNull(RelayProfile.parse(id, invitation("relay.example.org")))
+            return PairingCoordinator.Session(stream, stream, java.io.ByteArrayOutputStream(), null,
+                profile.withExtendedAccess(granted)) { 0L }
+        }
+        val basic = session(false)
+        assertFalse(basic.updateRelayAccess(true))
+        val approved = session(true)
+        assertFalse(approved.allowsRelayMessage("files.offer"))
+        assertTrue(approved.updateRelayAccess(true))
+        assertFalse(approved.updateRelayAccess(true))
+        assertEquals(BridgeyFeature.entries.toSet(), BridgeyFeature.entries.filter(approved::allowsRelayFeature).toSet())
+        for (kind in BluetoothService.kinds) {
+            assertTrue(kind, approved.allowsRelayMessage(kind))
+            assertEquals(kind, kind in RelayProfile.kinds, basic.allowsRelayMessage(kind))
+        }
+        assertFalse(approved.allowsRelayMessage("relay.offer"))
+        assertFalse(approved.allowsRelayMessage("other"))
+        assertFalse(session(true).allowsRelayMessage("files.chunk"))
+        assertTrue(approved.updateRelayAccess(false))
+        assertTrue(approved.allowsRelayMessage("ping.request"))
+        assertFalse(approved.allowsRelayMessage("calls.request"))
+        assertFalse(approved.allowsRelayMessage("files.chunk"))
+    }
+
     @Test fun relayOpensSharedVectorAndRejectsDamage() {
         val profile = RelayProfile.parse(id, invitation("relay.example.org"))!!
         val line = vector.getProperty("aesNonce") + vector.getProperty("aesCiphertext")

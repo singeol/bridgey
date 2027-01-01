@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -397,6 +399,7 @@ private fun BridgeyApp(
                 onForget = pairing::forget,
                 relay = relay,
                 onRemoveRelay = pairing::removeRelay,
+                onRelayAccessChanged = pairing::setExtendedRelay,
                 onExportDiagnostics = onExportDiagnostics,
                 modifier = Modifier.padding(padding),
             )
@@ -412,10 +415,8 @@ private fun BridgeyApp(
                 remoteBattery = remoteBattery,
                 pingStatus = pingStatus,
                 enabledFeatures = BridgeyFeature.entries.associateWith { feature ->
-                    (!pairing.usingBluetooth || feature in BluetoothService.features) &&
-                        (!pairing.usingRelay || feature in RelayProfile.features) &&
-                        settings.isEnabled(feature, (pairingState as? PairingState.Connected)?.deviceId) &&
-                        remoteFeatures[feature] != false
+                    settings.isEnabled(feature, (pairingState as? PairingState.Connected)?.deviceId) &&
+                        remoteFeatures[feature] != false && pairing.isFeatureAvailable(feature)
                 },
                 pairing = pairing,
                 appNotificationsEnabled = appNotificationsEnabled,
@@ -533,7 +534,7 @@ private fun BridgeyApp(
         val featureAvailable = settings.isEnabled(
             requiredFeature,
             (pairingState as? PairingState.Connected)?.deviceId,
-        ) && remoteFeatures[requiredFeature] != false
+        ) && remoteFeatures[requiredFeature] != false && pairing.isFeatureAvailable(requiredFeature)
         val summary = when {
             content.files.size == 1 -> stringResource(R.string.share_file)
             content.files.isNotEmpty() -> stringResource(R.string.share_files, content.files.size)
@@ -598,6 +599,7 @@ private fun SettingsScreen(
     onForget: (String) -> Unit,
     relay: RelayProfile?,
     onRemoveRelay: () -> Unit,
+    onRelayAccessChanged: (RelayProfile, Boolean) -> Unit,
     onExportDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -730,6 +732,7 @@ private fun SettingsScreen(
                         }
                     }
                     if (relay != null && relay.peer == device.id) {
+                        RelayAccessSwitch(relay, state.calls.directDial, onRelayAccessChanged)
                         TextButton(onClick = onRemoveRelay) { Text(stringResource(R.string.relay_remove, relay.host)) }
                     }
                     TextButton(onClick = { onForget(device.id) }) { Text(stringResource(R.string.forget), color = MaterialTheme.colorScheme.error) }
@@ -780,6 +783,42 @@ private fun PrivacyPolicyLink() {
 }
 
 @Composable
+private fun RelayAccessSwitch(profile: RelayProfile, directDial: Boolean, onChange: (RelayProfile, Boolean) -> Unit) {
+    var confirming by remember(profile) { mutableStateOf(false) }
+    FeatureToggle(
+        title = stringResource(R.string.relay_extended),
+        hint = stringResource(R.string.relay_extended_hint, profile.host),
+        enabled = profile.extended,
+        onChanged = { enabled ->
+            if (enabled) confirming = true else onChange(profile, false)
+        },
+    )
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.relay_extended)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.relay_extended_explain, profile.host))
+                    if (directDial) {
+                        Text(stringResource(R.string.relay_extended_direct_warning), fontWeight = FontWeight.Medium)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    confirming = false
+                    onChange(profile, true)
+                }) { Text(stringResource(R.string.relay_extended_allow)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
 private fun FeatureToggle(title: String, enabled: Boolean, onChanged: (Boolean) -> Unit, hint: String? = null) {
     Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -822,6 +861,7 @@ private fun DeviceScreen(
     }
     val prompt = stringResource(R.string.qr_prompt)
     val relay by pairing.relay.collectAsStateWithLifecycle()
+    val extendedRelay by pairing.extendedRelay.collectAsStateWithLifecycle()
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(pairing::sendFile) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -886,7 +926,9 @@ private fun DeviceScreen(
                 val host = relay?.host
                 Text(
                     if (pairing.usingBluetooth) stringResource(R.string.bt_name)
-                    else if (pairing.usingRelay && host != null) stringResource(R.string.relay_route, host)
+                    else if (pairing.usingRelay && host != null) {
+                        stringResource(if (extendedRelay) R.string.relay_extended_route else R.string.relay_route, host)
+                    }
                     else stringResource(R.string.local_route),
                     style = MaterialTheme.typography.bodySmall,
                 )

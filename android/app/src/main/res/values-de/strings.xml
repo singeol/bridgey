@@ -173,6 +173,13 @@
     <string name="relay_allow">Zulassen</string>
     <string name="relay_route">Über %1$s · Zwischenablage, Akku und Ping</string>
     <string name="local_route">Lokales Netzwerk</string>
+    <string name="relay_extended">Weitere Funktionen über das Relay</string>
+    <string name="relay_extended_hint">Für diesen Mac erlaubte Funktionen über %1$s nutzen. Bei Änderungen wird das Relay neu verbunden.</string>
+    <string name="relay_extended_explain">Falls die direkte Verbindung ausfällt, sind über %1$s Dateien, Benachrichtigungen und Antworten, Anrufsteuerung, Links, Mediensteuerung und Gerätesuche verfügbar. Es gelten die Einstellungen für dieses Gerätepaar. Der Server sieht IP-Adressen und Datenvolumen. Mobile Daten können Kosten verursachen. Du kannst diese Freigabe hier widerrufen.</string>
+    <string name="relay_extended_direct_warning">Bei aktivierter Direktwahl kann der Mac ohne Bestätigung anrufen.</string>
+    <string name="relay_extended_allow">Für diesen Mac erlauben</string>
+    <string name="relay_extended_route">Über %1$s · Erweitertes Relay</string>
+    <string name="relay_save_failed">Relay-Einstellungen konnten nicht gespeichert werden. Prüfe sie vor dem Verbinden.</string>
     <string name="relay_remove">Relay %1$s entfernen</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Wähle Bluetooth in Bridgey auf dem Mac und halte die Geräte nah beieinander.</string>

@@ -139,6 +139,8 @@
 "ui.qr_unavailable" = "Conecte-se ao Wi-Fi ou ao ponto de acesso do celular e tente novamente.";
 "ui.relay_remove" = "Remover servidor";
 "ui.relay_custom" = "Usar meu servidor de retransmissão";
+"ui.relay_extended_active" = "O modo ampliado está ativo para este Mac.";
+"ui.relay_extended_hint" = "Para permitir mais recursos pela internet, selecione este Mac nos ajustes do Bridgey no Android.";
 "ui.relay_explain" = "Sem conexão direta, use este servidor para área de transferência, bateria e ping. Confirme no celular.";
 "ui.relay_code" = "Código de configuração do servidor";
 "ui.relay_paste" = "Colar";

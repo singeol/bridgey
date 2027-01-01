@@ -171,12 +171,15 @@ class PairingCoordinator(
         set(value) {
             field = value
             pendingRelay.value = null
+            mutableExtendedRelay.value = false
             if (value == null) BridgeyNotificationListenerService.callPermissionsChanged()
         }
     @Volatile private var acceptJob: Job? = null
     private val relayStorage = RelayStorage(appContext)
     private val configuredRelay = MutableStateFlow(relayStorage.load()?.takeIf { trust.identityKey(it.peer) != null })
     internal val relay = configuredRelay.asStateFlow()
+    private val mutableExtendedRelay = MutableStateFlow(false)
+    internal val extendedRelay = mutableExtendedRelay.asStateFlow()
     internal class RelayOffer(val profile: RelayProfile, val request: String, val sessionId: String)
     private val pendingRelay = MutableStateFlow<RelayOffer?>(null)
     internal val relayOffer = pendingRelay.asStateFlow()
@@ -332,6 +335,31 @@ class PairingCoordinator(
         runCatching { relaySocket?.close() }
     }
 
+    internal fun setExtendedRelay(profile: RelayProfile, enabled: Boolean) {
+        scope.launch {
+            synchronized(this@PairingCoordinator) {
+                if (configuredRelay.value !== profile || profile.extended == enabled ||
+                    trust.identityKey(profile.peer) == null) return@launch
+                val updated = profile.withExtendedAccess(enabled)
+                // Never let an existing session, transfer or pending dial inherit a changed grant.
+                if (usingRelay) dismiss()
+                stopRelay()
+                if (relayStorage.save(updated)) {
+                    configuredRelay.value = updated
+                } else {
+                    // Keep the pairing and base configuration even when Keystore is unavailable.
+                    relayStorage.restrictToBasic()
+                    configuredRelay.value = profile.withExtendedAccess(false)
+                    Handler(Looper.getMainLooper()).post {
+                        android.widget.Toast.makeText(appContext, R.string.relay_save_failed, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+                startRelay()
+            }
+        }
+    }
+
+    @Synchronized
     fun removeRelay() {
         configuredRelay.value = null
         relayStorage.clear()
@@ -576,7 +604,7 @@ class PairingCoordinator(
 
     private fun featureEnabled(feature: BridgeyFeature, current: Session? = session): Boolean =
         (current?.bluetooth != true || feature in BluetoothService.features) &&
-            (current?.relay == null || feature in RelayProfile.features) &&
+            (current?.relay == null || current.allowsRelayFeature(feature)) &&
             settings.isEnabled(feature, current?.remoteDeviceId?.takeIf(String::isNotEmpty))
 
     fun isFeatureAvailable(feature: BridgeyFeature): Boolean =
@@ -907,7 +935,7 @@ class PairingCoordinator(
     private fun sendFindCommand(current: Session, kind: String): Boolean {
         if (session !== current) return false
         // Disabling Find sends a final stop, but a build 51 Bluetooth peer cannot parse it.
-        if (current.bluetooth && mutableRemoteFeatures.value[BridgeyFeature.FIND_DEVICE] != true) return false
+        if ((current.bluetooth || current.relay != null) && mutableRemoteFeatures.value[BridgeyFeature.FIND_DEVICE] != true) return false
         if (kind == "find.start" && !isFeatureAvailable(BridgeyFeature.FIND_DEVICE)) return false
         if (mutableState.value !is PairingState.Connected) return false
         val payload = JSONObject().put("alertId", "active").toString().toByteArray()
@@ -1275,7 +1303,7 @@ class PairingCoordinator(
         mutableRemoteBattery.value = null
         clearPingStatus()
         quickActions.reset()
-        mutableRemoteFeatures.value = defaultFeatureState(bluetooth = current.bluetooth)
+        mutableRemoteFeatures.value = defaultFeatureState(bluetooth = current.bluetooth || current.relay != null)
         if (relay == null && !current.bluetooth) {
             diagnostics.record("transport", "lan_ready", if (initiatedLocally) "outgoing" else "incoming")
         }
@@ -1383,7 +1411,7 @@ class PairingCoordinator(
         }
         current.relay?.let { profile ->
             require(configuredRelay.value === profile && trust.identityKey(profile.peer) != null)
-            require(message.kind in RelayProfile.kinds)
+            require(current.allowsRelayMessage(message.kind))
             if (message.kind != "pairing.offer") require(message.sessionId == current.id)
             when (message.kind) {
                 "pairing.offer" -> require(current.pairingKey == null)
@@ -1525,7 +1553,7 @@ class PairingCoordinator(
             "files.complete.ack" -> message.transferId?.let { pendingFileCompletions.remove(it)?.complete(true) }
             "files.offer" -> {
                 if (featureEnabled(BridgeyFeature.FILES, current) &&
-                    (!current.bluetooth || mutableRemoteFeatures.value[BridgeyFeature.FILES] == true)) {
+                    ((!current.bluetooth && current.relay == null) || mutableRemoteFeatures.value[BridgeyFeature.FILES] == true)) {
                     receiveFileOffer(current, message)
                 } else {
                     current.send(Message(kind = "files.rejected", sessionId = current.id, transferId = message.transferId))
@@ -1907,6 +1935,7 @@ class PairingCoordinator(
         }
         // This is a local grant, independent of outgoing call requests and peer permissions.
         featureValues.put("call_status", offersCallStatus(current))
+        current.relay?.let { featureValues.put(RelayProfile.EXTENDED, it.extended) }
         val payload = JSONObject()
             .put("version", 1)
             .put("features", featureValues)
@@ -1947,6 +1976,11 @@ class PairingCoordinator(
             mutableState.value = PairingState.Connected(current.remoteDeviceId, name)
         }
         if (session !== current) return
+        // Start with the basic set. Only advertise more after this authenticated Mac acknowledges.
+        if (current.relay != null && current.updateRelayAccess(values.opt(RelayProfile.EXTENDED) == true)) {
+            mutableExtendedRelay.value = current.extendedRelay
+            sendFeatureState()
+        }
         mutableRemoteFeatures.value = received
         refreshActiveCalls(current)
         quickActions.policyChanged()
@@ -2025,6 +2059,22 @@ class PairingCoordinator(
         val bluetooth: Boolean = socket is BluetoothSocket,
         private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     ) {
+        @Volatile var extendedRelay = false
+            private set
+
+        fun updateRelayAccess(acknowledged: Boolean): Boolean {
+            val next = relay?.extended == true && acknowledged
+            if (next == extendedRelay) return false
+            extendedRelay = next
+            return true
+        }
+
+        fun allowsRelayFeature(feature: BridgeyFeature): Boolean =
+            feature in if (extendedRelay) BluetoothService.features else RelayProfile.features
+
+        fun allowsRelayMessage(kind: String): Boolean =
+            kind in if (extendedRelay) BluetoothService.kinds else RelayProfile.kinds
+
         val fileAcks = if (bluetooth) BluetoothFileAcks() else null
         private val callStatusEnabled = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -2071,7 +2121,7 @@ class PairingCoordinator(
         @Synchronized fun send(message: Message): Boolean {
             val result = runCatching {
                 if (bluetooth && message.kind !in BluetoothService.kinds) return false
-                if (relay != null && message.kind !in RelayProfile.kinds) return false
+                if (relay != null && !allowsRelayMessage(message.kind)) return false
                 val frame = message.encode()
                 val wire = when {
                     relay != null -> relay.seal(frame)

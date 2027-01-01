@@ -173,6 +173,13 @@
     <string name="relay_allow">Allow relay</string>
     <string name="relay_route">Via %1$s · Clipboard, battery and Ping</string>
     <string name="local_route">Local network</string>
+    <string name="relay_extended">More features over relay</string>
+    <string name="relay_extended_hint">Use the features allowed for this Mac via %1$s. Changing this setting reconnects the relay.</string>
+    <string name="relay_extended_explain">When a direct connection fails, %1$s can carry files, notifications and replies, call controls, links, media controls and Find Device over the internet. Only features enabled for this pair will work. The server sees IP addresses and traffic volume. Mobile data charges may apply. You can turn this off here.</string>
+    <string name="relay_extended_direct_warning">If direct dialing is enabled, your Mac can start calls without confirmation.</string>
+    <string name="relay_extended_allow">Allow for this Mac</string>
+    <string name="relay_extended_route">Via %1$s · Extended relay</string>
+    <string name="relay_save_failed">Could not save relay settings. Check the relay before reconnecting.</string>
     <string name="relay_remove">Remove relay %1$s</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Choose Bluetooth in Bridgey on your Mac and keep both devices nearby.</string>

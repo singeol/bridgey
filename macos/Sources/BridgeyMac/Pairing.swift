@@ -304,6 +304,7 @@ final class PairingCoordinator: ObservableObject {
     private let relayDialer = RelayDialer()
     private var relayRetry: DispatchWorkItem?
     var relayHost: String? { session?.relay?.host }
+    var extendedRelayActive: Bool { session?.extendedRelay == true }
 
     private func finishOffer(failed: Bool) {
         pendingRelay = nil
@@ -909,7 +910,7 @@ final class PairingCoordinator: ObservableObject {
 
     private func featureEnabled(_ feature: BridgeyFeature, current: Session? = nil) -> Bool {
         if (current ?? session)?.bluetooth != nil && !BluetoothListener.features.contains(feature) { return false }
-        if (current ?? session)?.relay != nil && !RelayConfiguration.features.contains(feature) { return false }
+        if let route = current ?? session, route.relay != nil && !route.allowsRelayFeature(feature) { return false }
         let id = (current ?? session)?.remoteDeviceID
         return settings.isEnabled(feature, for: id?.isEmpty == false ? id : nil)
     }
@@ -1114,7 +1115,7 @@ final class PairingCoordinator: ObservableObject {
     private func sendFindCommand(kind: String) -> Bool {
         guard let current = session, case .connected = state,
               // A final stop may follow a local opt-out, but build 51 cannot parse it on Bluetooth.
-              current.bluetooth == nil || remoteFeatures[.findDevice] == true,
+              (current.bluetooth == nil && current.relay == nil) || remoteFeatures[.findDevice] == true,
               (kind != "find.start" || isFeatureAvailable(.findDevice)),
               let payload = try? JSONEncoder().encode(FindDevicePayload(alertId: "active")),
               let encrypted = try? encrypt(payload, key: current.pairingKey!) else { return false }
@@ -1435,7 +1436,7 @@ final class PairingCoordinator: ObservableObject {
         quickActions.reset()
         mediaController.reset()
         lastSentBattery = nil
-        remoteFeatures = defaultRemoteFeatureState(bluetooth: current.bluetooth != nil)
+        remoteFeatures = defaultRemoteFeatureState(bluetooth: current.bluetooth != nil || current.relay != nil)
         remoteFeatureStateReceived = false
         clearRemoteCall()
         configure(current, onReady: {})
@@ -1574,7 +1575,7 @@ final class PairingCoordinator: ObservableObject {
             }
             if let config = current.relay {
                 guard config == relay, trustedIdentityKey(config.peer) != nil, message.sessionId == current.id,
-                      RelayConfiguration.kinds.contains(message.kind) else { throw PairingError.invalidMessage }
+                      current.allowsRelayMessage(message.kind) else { throw PairingError.invalidMessage }
                 switch message.kind {
                 case "pairing.answer":
                     guard current.pairingKey == nil else { throw PairingError.invalidMessage }
@@ -1706,6 +1707,9 @@ final class PairingCoordinator: ObservableObject {
                     saveTrust(current)
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
+                // Only an authenticated Android feature update can unlock this relay session.
+                // Acknowledge it before starting any producers such as media state.
+                if current.updateRelayAccess(payload) { sendFeatureState() }
                 current.peerSharesCallStatus = payload.sharesCallStatus
                 remoteFeatures = received
                 remoteFeatureStateReceived = true
@@ -1850,7 +1854,7 @@ final class PairingCoordinator: ObservableObject {
                 }
             case "files.offer":
                 guard featureEnabled(.files, current: current),
-                      current.bluetooth == nil || remoteFeatures[.files] == true else {
+                      (current.bluetooth == nil && current.relay == nil) || remoteFeatures[.files] == true else {
                     current.send(PairingMessage(
                         kind: "files.rejected",
                         sessionId: current.id,
@@ -2067,9 +2071,10 @@ final class PairingCoordinator: ObservableObject {
 
     private func sendFeatureState() {
         guard let current = session, case .connected = state, let key = current.pairingKey else { return }
-        let features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
+        var features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, featureEnabled($0, current: current))
         })
+        if current.relay != nil { features[RelayConfiguration.extendedFlag] = current.extendedRelay }
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),
               let encrypted = try? encrypt(payload, key: key) else { return }
         current.send(PairingMessage(
@@ -2555,6 +2560,29 @@ final class Session {
     let connection: NWConnection?
     let bluetooth: BluetoothTransport?
     let relay: RelayConfiguration?
+    // The background file sender also consults the session grant.
+    private let relayLock = NSLock()
+    private var relayGrant = false
+    var extendedRelay: Bool { relayLock.withLock { relayGrant } }
+
+    func updateRelayAccess(_ update: FeatureStatePayload) -> Bool {
+        guard relay != nil else { return false }
+        let allowed = update.version == 1 && update.features[RelayConfiguration.extendedFlag] == true
+        return relayLock.withLock {
+            guard allowed != relayGrant else { return false }
+            relayGrant = allowed
+            return true
+        }
+    }
+
+    func allowsRelayFeature(_ feature: BridgeyFeature) -> Bool {
+        (extendedRelay ? BluetoothListener.features : RelayConfiguration.features).contains(feature)
+    }
+
+    func allowsRelayMessage(_ kind: String) -> Bool {
+        (extendedRelay ? BluetoothListener.kinds : RelayConfiguration.kinds).contains(kind)
+    }
+
     var peerName: String
     var peerSharesCallStatus = false
     var invitationID: String?
@@ -2621,7 +2649,7 @@ final class Session {
     private func encode(_ message: PairingMessage) throws -> Data {
         let data = try JSONEncoder().encode(message)
         if let relay {
-            guard RelayConfiguration.kinds.contains(message.kind) else { throw PairingError.invalidMessage }
+            guard allowsRelayMessage(message.kind) else { throw PairingError.invalidMessage }
             return try relay.seal(data)
         }
         if message.kind == "pairing.offer" || message.kind == "pairing.answer" { return data }
@@ -2649,7 +2677,7 @@ final class Session {
     }
 
     func sendFileChunk(_ message: PairingMessage) -> Bool {
-        guard message.kind == "files.chunk", relay == nil else { return false }
+        guard message.kind == "files.chunk", relay == nil || extendedRelay else { return false }
         // L2CAP has no contentProcessed callback. The sender waits for the
         // receiver's chunk acknowledgement before reading another block.
         if let bluetooth { return enqueueBluetooth(message, on: bluetooth) }

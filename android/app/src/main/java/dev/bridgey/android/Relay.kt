@@ -3,6 +3,7 @@ package dev.bridgey.android
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.core.content.edit
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.KeyStore
@@ -20,9 +21,12 @@ internal class RelayProfile private constructor(
     val host: String,
     private val access: String,
     private val key: ByteArray,
+    val extended: Boolean = false,
 ) {
     companion object {
         const val WIRE_LIMIT = 96 * 1024
+        const val EXTENDED = "relay_extended"
+        private const val LOCAL_GRANT = "\nextended-v1"
         val features = setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING)
         val kinds = setOf(
             "pairing.offer", "pairing.answer", "pairing.intro", "pairing.confirm", "pairing.cancel",
@@ -32,8 +36,16 @@ internal class RelayProfile private constructor(
         )
         private val domain = Regex("""([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""")
 
+        // Only encrypted local storage can restore the grant. An invitation can never supply it.
+        fun restore(value: String): RelayProfile? {
+            val peer = value.substringBefore('\n')
+            val invitation = value.substringAfter('\n', "")
+            return parse(peer, invitation.removeSuffix(LOCAL_GRANT))
+                ?.withExtendedAccess(invitation.endsWith(LOCAL_GRANT))
+        }
+
         fun parse(peer: String, data: String): RelayProfile? {
-            if (data.length > 400 || peer.isEmpty() || '\n' in peer) return null
+            if (data.length > 400 || peer.isEmpty() || '\n' in peer || '\n' in data) return null
             val parts = data.split(':')
             if (parts.size != 4 || parts[0] != "bridgey1") return null
             val host = parts[1]
@@ -45,7 +57,10 @@ internal class RelayProfile private constructor(
         }
     }
 
-    fun storedValue() = "$peer\nbridgey1:$host:$access:" + Base64.getEncoder().encodeToString(key)
+    fun withExtendedAccess(allowed: Boolean) = RelayProfile(peer, host, access, key, allowed)
+
+    fun storedValue() = "$peer\nbridgey1:$host:$access:" + Base64.getEncoder().encodeToString(key) +
+        if (extended) LOCAL_GRANT else ""
 
     fun connect(raw: Socket): SSLSocket {
         raw.connect(InetSocketAddress(host, 443), 8_000)
@@ -102,7 +117,8 @@ internal class RelayStorage(context: Context) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, storageKey(), GCMParameterSpec(128, raw, 0, 12))
         val text = cipher.doFinal(raw, 12, raw.size - 12).decodeToString()
-        RelayProfile.parse(text.substringBefore('\n'), text.substringAfter('\n'))
+        val profile = RelayProfile.restore(text) ?: return null
+        if (prefs.getBoolean("force_basic", false)) profile.withExtendedAccess(false) else profile
     }.getOrNull()
 
     fun save(profile: RelayProfile): Boolean = runCatching {
@@ -110,8 +126,11 @@ internal class RelayStorage(context: Context) {
         cipher.init(Cipher.ENCRYPT_MODE, storageKey())
         require(cipher.iv.size == 12)
         val bytes = cipher.iv + cipher.doFinal(profile.storedValue().toByteArray())
-        prefs.edit().putString("config", Base64.getEncoder().encodeToString(bytes)).commit()
+        prefs.edit().putString("config", Base64.getEncoder().encodeToString(bytes)).remove("force_basic").commit()
     }.getOrDefault(false)
+
+    // This fallback can only restrict access. An approval always requires an encrypted profile.
+    fun restrictToBasic() { prefs.edit { putBoolean("force_basic", true) } }
 
     fun clear() { prefs.edit().clear().apply() }
 }

@@ -57,9 +57,9 @@ final class BluetoothFilePeer {
         case "files.chunk":
             let chunk = try payload()
             guard let incoming, let sequence = message.sequence, incomingID == message.transferId,
-                  chunk.count <= BluetoothListener.fileChunkSize else { MacInteropPeer.fail("chunk") }
+                  chunk.count <= (session.relay == nil ? BluetoothListener.fileChunkSize : 24 * 1024) else { MacInteropPeer.fail("chunk") }
             try incoming.append(chunk, sequence: sequence)
-            reply("files.chunk.ack", sequence: sequence)
+            if session.bluetooth != nil { reply("files.chunk.ack", sequence: sequence) }
         case "files.complete":
             let complete = try JSONDecoder().decode(FileCompletePayload.self, from: payload())
             guard let incoming, incomingID == complete.transferId else { MacInteropPeer.fail("complete") }

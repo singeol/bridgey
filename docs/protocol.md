@@ -103,8 +103,19 @@ the discovery and encrypted transport described at the top of this document.
   and a fresh random 12-byte nonce. Send base64 of nonce, ciphertext and
   16-byte tag, followed by LF. Apply the 96 KiB relay wire limit and the
   65,536-byte native limit. Require the configured peer ID and pinned signing
-  identity. Allow only pairing, heartbeat, feature state, ping, battery and
-  clipboard messages. Do not send files, remote actions or notifications.
+  identity. The basic route permits pairing, heartbeat, feature state, ping,
+  battery and clipboard messages.
+- Build 54 adds a boolean `relay_extended` to the encrypted v1 feature
+  map on relay sessions. Both endpoints start with the basic set. Android
+  sends true only for the locally approved pair and relay profile. Mac
+  acknowledges with true and its allowed features. Android sends its full
+  feature map after that acknowledgement. The flag never replaces per-feature
+  checks. Missing or false flags leave the route in basic mode.
+- Extended relay permits the same nine features and message kinds as
+  Bluetooth, with LAN file framing. Relay setup remains LAN-only. The Android
+  grant is saved inside the encrypted profile and never accepted from an
+  invitation. Changing it closes any current relay session. A new profile
+  and all profiles saved before build 54 start in basic mode.
 
 ## Discovery
 
@@ -354,7 +365,9 @@ waits for `files.chunk.ack` for the current transfer and sequence before reading
 the next chunk. The receiver acknowledges after writing up to 4 KiB. A sender
 that times out after 20 seconds waiting for a receipt cancels the transfer.
 The final byte count, SHA-256, cancellation and save rules are the same as
-on LAN. Relay does not carry file messages.
+on LAN. Extended relay uses LAN file flow control with encrypted 24 KiB
+chunks. The basic relay rejects all file messages. A network change never
+silently resumes an interrupted transfer on mobile data.
 
 An offer repeats its transfer ID in the outer session message so a receiver
 whose local file policy is disabled can return `files.rejected` without

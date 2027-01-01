@@ -68,8 +68,17 @@ Android. Each endpoint can remove its configuration independently.
 
 - Try local discovery first and wait for a direct connection before dialing
   the configured server. Each installation is for one pair. Both endpoints
-  must be online. Only Ping, battery status and clipboard are enabled.
-- In the next test build, Android checks for the same trusted Mac even
+  must be online. Only Ping, battery status and clipboard are enabled by default.
+- In build 54, open the paired Mac in Android settings and turn on
+  **More features over relay**. Check the server name and approve once.
+  A compatible Mac can then use files, links, media controls, Find Device,
+  notifications and replies, and calls over the internet. Android still
+  enforces the app filters and separate switches for live call status and
+  direct dialing. Call audio stays on the phone. Mobile data charges may apply.
+- Changing this switch disconnects the relay and stops any active relay
+  transfer. A direct connection stays up. Replacing the profile requires
+  fresh approval. With an older peer the route stays in basic mode.
+- Android checks for the same trusted Mac even
   if discovery found it before the relay connected. The Mac can also
   check the reverse path. A failed TCP check keeps the relay session
   open. Android retries while the same address remains visible, starting
@@ -99,7 +108,7 @@ the phone. If the Mac was found but the connection failed, check both
 devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. Both devices exchange their feature settings
 for this pair. With build 51, the available features are battery, clipboard,
-Ping, media and files. Build 53 on both devices also supports the following.
+Ping, media and files. Build 54 on both devices also supports the following.
 
 - Use **Ring** to locate the other device. Stop the sound on either device.
 - Send a web link in either direction. The recipient chooses whether to open it.

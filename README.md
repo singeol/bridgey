@@ -61,9 +61,9 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android and Mac 53)**
+**Connectivity preview (Android and Mac 54)**
 
-Use build 53 on both devices for live call cards. Install over the
+Use build 54 on both devices for extended relay access. Install over the
 previous preview to keep your pairing. Both apps use the private discovery
 and connection handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
@@ -103,8 +103,12 @@ for one pair. On a Linux host with Docker Compose, a public DNS name pointing
 to it and free TCP port 443, run `cd relay` and `./setup.sh relay.example.org`.
 Replace the example domain. Paste the private setup code on your locally
 connected Mac under **Settings → Paired devices → Use my own relay** and
-approve the server on Android. The preview limits relay traffic to Ping,
-battery and clipboard. The [deployment guide in Russian](relay/README.md)
+approve the server on Android. New and existing relays start with Ping,
+battery and clipboard. For files, notifications and replies, calling, media
+controls, links and Find Device, open the paired Mac in Android settings
+and confirm **More features over relay**. Both devices must allow each
+feature. The choice is saved for that pair and server. Mobile data charges
+may apply. The [deployment guide in Russian](relay/README.md)
 covers setup, verification, key rotation and removal.
 
 ### v0.2.1 — settings and quality

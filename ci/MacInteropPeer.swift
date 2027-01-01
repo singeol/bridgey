@@ -8,7 +8,8 @@ import Network
 @main
 final class MacInteropPeer {
     enum Scenario: String {
-        case mac, reverse, qr, qrRetry, relay, capabilities, bluetoothFiles, bluetoothActions
+        case mac, reverse, qr, qrRetry, relay, relayExtended, capabilities, bluetoothFiles, bluetoothActions
+        var usesRelay: Bool { self == .relay || self == .relayExtended }
         var bluetooth: Bool { self == .bluetoothFiles || self == .bluetoothActions }
     }
     let scenario: Scenario
@@ -68,7 +69,7 @@ final class MacInteropPeer {
             publish(Data(bytes: pixels, count: image.width * image.height).base64EncodedString())
             listen()
         } else {
-            if scenario == .relay {
+            if scenario.usesRelay {
                 let code = "bridgey1:relay.example.org:" + String(repeating: "a", count: 64)
                 guard let config = RelayConfiguration(code: code, peer: "phone") else { Self.fail("relay profile") }
                 relay = config
@@ -100,7 +101,7 @@ final class MacInteropPeer {
     }
 
     func disconnected() {
-        if reconnecting || scenario == .qr || scenario == .relay || scenario.bluetooth { exit(0) }
+        if reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
         reconnecting = true
         let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
                                    platformHint: "android", protocolVersionHint: 2, host: "phone.local.", port: 42458)
@@ -115,8 +116,8 @@ final class MacInteropPeer {
     }
 
     func connect(_ connection: NWConnection, outgoing: Bool) {
-        let files = scenario == .bluetoothFiles ? BluetoothFilePeer() : nil
-        let actions = scenario == .bluetoothActions ? BluetoothActionPeer() : nil
+        let files = scenario == .bluetoothFiles || scenario == .relayExtended ? BluetoothFilePeer() : nil
+        let actions = scenario == .bluetoothActions || scenario == .relayExtended ? BluetoothActionPeer() : nil
         let session = scenario.bluetooth ? Session(bluetooth: LoopbackBluetooth(connection))
                                          : Session(connection: connection, peerName: "Test", relay: relay)
         active = session
@@ -168,6 +169,9 @@ final class MacInteropPeer {
                     let tag = channel.tag(id: "mac", publicKey: "test-mac", local: true)
                     session.send(PairingMessage(kind: "pairing.intro", sessionId: session.id, deviceId: tag, messageId: id))
                     return
+                }
+                if session.relay != nil && !session.allowsRelayMessage(message.kind) {
+                    Self.fail("unapproved relay action")
                 }
                 if let files, message.kind.hasPrefix("files.") {
                     try files.receive(message, in: session)

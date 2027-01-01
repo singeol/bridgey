@@ -173,6 +173,13 @@
     <string name="relay_allow">Autoriser</string>
     <string name="relay_route">Via %1$s · Presse-papiers, batterie et ping</string>
     <string name="local_route">Réseau local</string>
+    <string name="relay_extended">Plus de fonctions via le relais</string>
+    <string name="relay_extended_hint">Utiliser les fonctions autorisées pour ce Mac via %1$s. Toute modification reconnecte le relais.</string>
+    <string name="relay_extended_explain">Si la connexion directe échoue, %1$s permet le transfert de fichiers, les notifications et réponses, les commandes d’appel, les liens, le contrôle du lecteur et la recherche d’appareils. Les autorisations de la paire restent en vigueur. Le serveur voit les adresses IP et le volume de données. Le trafic mobile peut être facturé. Vous pouvez retirer cette autorisation ici.</string>
+    <string name="relay_extended_direct_warning">Si les appels directs sont activés, ce Mac peut appeler sans confirmation.</string>
+    <string name="relay_extended_allow">Autoriser pour ce Mac</string>
+    <string name="relay_extended_route">Via %1$s · Mode étendu</string>
+    <string name="relay_save_failed">Impossible d’enregistrer les réglages du relais. Vérifiez-les avant la connexion.</string>
     <string name="relay_remove">Supprimer le relais %1$s</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Choisissez Bluetooth dans Bridgey sur le Mac et rapprochez les appareils.</string>

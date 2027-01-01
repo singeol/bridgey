@@ -39,6 +39,7 @@ class MacInteropTest {
     @Test fun androidRecoversWhenOnlyThePhoneSeesTheMac() = scenario("reverse")
     @Test fun macQrPixelsProduceAnAcceptedExpiringInvitation() = scenario("qr")
     @Test fun sameQrWorksAfterAnUnrelatedLanReconnect() = scenario("qrRetry")
+    @Test fun relayRequiresConsentExchangesFilesAndActionsThenRevokesAccess() = scenario("relayExtended")
     @Test fun relayProfileAndFramesWorkInBothDirections() = scenario("relay")
     @Test fun bluetoothFileRoundTripUsesAcknowledgedChunks() = scenario("bluetoothFiles")
     @Test fun bluetoothExchangesGrantsFindLinksNotificationsAndCallConfirmation() = scenario("bluetoothActions")
@@ -72,9 +73,9 @@ class MacInteropTest {
                         dial(port).use { exchange(it, outgoing = true, invitation = invitation) }
                     }
                     "bluetoothFiles", "bluetoothActions" -> server.accept().use { exchange(it, bluetoothMode = mode) }
-                    "relay" -> {
+                    "relay", "relayExtended" -> {
                         val profile = requireNotNull(RelayProfile.parse("mac", line()))
-                        server.accept().use { exchange(it, relay = profile) }
+                        server.accept().use { exchange(it, relay = profile.withExtendedAccess(mode == "relayExtended")) }
                     }
                     else -> {
                         val first = server.accept().use { exchange(it) }
@@ -183,7 +184,11 @@ class MacInteropTest {
         val bytes = requireNotNull(Crypto.decrypt(key, response.nonce!!, response.ciphertext!!))
         assertEquals(rich, RichClipboardContent.decode(bytes))
 
-        if (bluetoothMode == "bluetoothActions") {
+        if (relay != null) {
+            assertFalse(session.send(Message("files.offer", session.id)))
+            assertFalse(session.send(Message("calls.request", session.id)))
+        }
+        if (bluetoothMode == "bluetoothActions" || relay?.extended == true) {
             actionRoundTrip(session, key, ::read) { kind, payload -> send(kind, payload.toString().toByteArray()) }
         } else if (bluetoothMode == "bluetoothFiles") {
             fileRoundTrip(session, key, ::read)
@@ -210,23 +215,42 @@ class MacInteropTest {
             val data = checkNotNull(Crypto.decrypt(key, message.nonce!!, message.ciphertext!!))
             return request to JSONObject(data.decodeToString())
         }
-        fun grants(features: Set<BridgeyFeature>, callStatus: Boolean? = null) {
+        fun grants(features: Set<BridgeyFeature>, callStatus: Boolean? = null, grant: Boolean = true) {
             val values = JSONObject()
             BridgeyFeature.entries.forEach { values.put(it.key, it in features) }
             if (callStatus != null) values.put("call_status", callStatus)
+            if (session.relay != null) values.put(RelayProfile.EXTENDED, grant)
             send("features.update", JSONObject().put("version", 1).put("name", "Phone").put("features", values))
             val response = receive("features.update").second
             assertEquals(1, response.getInt("version"))
             val received = response.getJSONObject("features")
             assertEquals(features, peerFeatures(received)!!.filterValues { it }.keys)
             assertEquals(callStatus == true, received.getBoolean("call_status"))
+            if (session.relay != null) {
+                session.updateRelayAccess(received.opt(RelayProfile.EXTENDED) == true)
+                assertEquals(grant, session.extendedRelay)
+            }
         }
-        val previous = setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING,
+        val previous = if (session.relay != null) RelayProfile.features else setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING,
             BridgeyFeature.FILES, BridgeyFeature.MEDIA)
         grants(previous)
         grants(BluetoothService.features)
         grants(BluetoothService.features, callStatus = true)
         grants(BluetoothService.features, callStatus = false)
+        if (session.relay != null) fileRoundTrip(session, key, read)
+        send("battery.update", JSONObject().put("level", 67).put("isCharging", false))
+        val battery = receive("battery.update").second
+        assertEquals(81, battery.getInt("level"))
+        assertTrue(battery.getBoolean("isCharging"))
+        val mediaRequest = id()
+        send("quick.request", JSONObject().put("version", 1).put("feature", "media").put("requestId", mediaRequest)
+            .put("sequence", 1).put("action", "pause").put("value", "").put("expectedPlayer", "Music"))
+        val mediaResult = receive("quick.result").second
+        assertEquals(mediaRequest, mediaResult.getString("requestId"))
+        assertTrue(mediaResult.getBoolean("accepted"))
+        val snapshot = receive("media.state").second
+        assertEquals("Music", snapshot.getString("player"))
+        assertFalse(snapshot.getBoolean("playing"))
         val alert = JSONObject().put("alertId", "active")
         send("find.start", alert)
         assertEquals("active", receive("find.started").second.getString("alertId"))
@@ -261,12 +285,16 @@ class MacInteropTest {
         val (callID, call) = receive("calls.request")
         assertEquals("+12025550142", normalizedPhoneNumber(call.getString("number")))
         assertTrue(session.send(Message(RemoteCallResult.CONFIRMATION_REQUIRED.wireKind, session.id, messageId = callID)))
-        grants(previous)
+        grants(previous, grant = false)
+        if (session.relay != null) {
+            assertFalse(session.send(Message("notifications.post", session.id)))
+            assertFalse(session.send(Message("files.chunk", session.id)))
+        }
     }
 
     private fun fileRoundTrip(session: PairingCoordinator.Session, key: ByteArray, read: (String) -> Message) {
         val id = id()
-        val block = BluetoothService.FILE_CHUNK_SIZE
+        val block = if (session.relay == null) BluetoothService.FILE_CHUNK_SIZE else 24 * 1024
         val data = ByteArray(9 * block + 157) { (it * 31 + it / block).toByte() }
         val hash = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(data))
         fun encrypted(kind: String, payload: ByteArray, sequence: Long? = null): Message {
@@ -284,6 +312,10 @@ class MacInteropTest {
             for (offset in data.indices step block) {
                 val chunk = data.copyOfRange(offset, minOf(offset + block, data.size))
                 val message = encrypted("files.chunk", chunk, (offset / block).toLong())
+                if (session.relay != null) {
+                    assertTrue(session.sendFileChunk(message))
+                    continue
+                }
                 val sender = async(start = CoroutineStart.UNDISPATCHED) { session.sendFileChunk(message) }
                 assertFalse(sender.isCompleted)
                 val ack = read("files.chunk.ack")

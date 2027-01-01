@@ -173,6 +173,13 @@
     <string name="relay_allow">अनुमति दें</string>
     <string name="relay_route">%1$s के ज़रिए · क्लिपबोर्ड, बैटरी और पिंग</string>
     <string name="local_route">स्थानीय नेटवर्क</string>
+    <string name="relay_extended">रिले पर और सुविधाएँ</string>
+    <string name="relay_extended_hint">इस Mac के लिए अनुमत सुविधाएँ %1$s के ज़रिए इस्तेमाल करें। सेटिंग बदलने पर रिले फिर से जुड़ेगा।</string>
+    <string name="relay_extended_explain">सीधा कनेक्शन न मिलने पर %1$s के ज़रिए फ़ाइलें, सूचनाएँ और जवाब, कॉल नियंत्रण, लिंक, मीडिया नियंत्रण और डिवाइस ढूँढने की सुविधा मिलेगी। इस जोड़ी की अनुमतियाँ लागू रहेंगी। सर्वर को आईपी पते और डेटा की मात्रा दिखती है। मोबाइल डेटा का शुल्क लग सकता है। आप यह अनुमति यहीं वापस ले सकते हैं।</string>
+    <string name="relay_extended_direct_warning">अगर सीधे कॉल करने की अनुमति है, तो Mac बिना पुष्टि के कॉल कर सकता है।</string>
+    <string name="relay_extended_allow">इस Mac के लिए अनुमति दें</string>
+    <string name="relay_extended_route">%1$s के ज़रिए · विस्तारित मोड</string>
+    <string name="relay_save_failed">रिले सेटिंग सेव नहीं हुईं। दोबारा कनेक्ट करने से पहले उन्हें जाँचें।</string>
     <string name="relay_remove">रिले %1$s हटाएँ</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Mac पर Bridgey में Bluetooth चुनें और दोनों डिवाइस पास रखें।</string>

@@ -1,3 +1,4 @@
+import Network
 import XCTest
 @testable import BridgeyMac
 
@@ -54,6 +55,36 @@ final class BridgeySettingsTests: XCTestCase {
         XCTAssertEqual(try received()[.links], false)
         values["notifications"] = nil
         XCTAssertNil(FeatureStatePayload(name: "Test", version: 1, features: values).peerFeatures)
+    }
+
+    func testRelayStartsBasicAndRequiresAnExplicitGrantForEachConnection() throws {
+        let config = try XCTUnwrap(RelayConfiguration(code: "bridgey1:relay.example.org:" +
+            String(repeating: "a", count: 64), peer: "phone"))
+        func session() -> Session {
+            Session(connection: NWConnection(host: "127.0.0.1", port: 443, using: .tcp),
+                    peerName: "Phone", relay: config)
+        }
+        let current = session()
+        var flags = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map { ($0.rawValue, true) })
+        func update() -> Bool {
+            current.updateRelayAccess(FeatureStatePayload(name: "Test", version: 1, features: flags))
+        }
+        XCTAssertFalse(update())
+        XCTAssertFalse(current.allowsRelayMessage("notifications.post"))
+        XCTAssertFalse(current.allowsRelayFeature(.files))
+        flags["relay_extended"] = true
+        XCTAssertTrue(update())
+        XCTAssertFalse(update())
+        XCTAssertTrue(BridgeyFeature.allCases.allSatisfy(current.allowsRelayFeature))
+        XCTAssertTrue(BluetoothListener.kinds.allSatisfy(current.allowsRelayMessage))
+        XCTAssertFalse(current.allowsRelayMessage("relay.offer"))
+        XCTAssertFalse(current.allowsRelayMessage("unknown"))
+        XCTAssertFalse(session().allowsRelayMessage("files.chunk"))
+        flags["relay_extended"] = false
+        XCTAssertTrue(update())
+        XCTAssertFalse(current.allowsRelayMessage("files.chunk"))
+        XCTAssertFalse(current.allowsRelayMessage("calls.request"))
+        XCTAssertTrue(current.allowsRelayMessage("ping.request"))
     }
 
     func testLiveCallsRequireExplicitConsentAndBothFeatures() {

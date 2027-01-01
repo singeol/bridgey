@@ -139,6 +139,8 @@
 "ui.qr_unavailable" = "Connect to Wi-Fi or the phone’s hotspot and try again.";
 "ui.relay_remove" = "Remove relay";
 "ui.relay_custom" = "Use my own relay";
+"ui.relay_extended_active" = "Extended relay is active for this Mac.";
+"ui.relay_extended_hint" = "To allow more features over the internet, open the paired Mac in Bridgey settings on Android.";
 "ui.relay_explain" = "When direct access fails, use this server for clipboard, battery and Ping. Confirm on your phone.";
 "ui.relay_code" = "Setup code from your server";
 "ui.relay_paste" = "Paste";

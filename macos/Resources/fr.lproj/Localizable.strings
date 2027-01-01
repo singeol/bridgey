@@ -139,6 +139,8 @@
 "ui.qr_unavailable" = "Connectez-vous au Wi-Fi ou au point d’accès du téléphone et réessayez.";
 "ui.relay_remove" = "Supprimer le relais";
 "ui.relay_custom" = "Utiliser mon propre relais";
+"ui.relay_extended_active" = "Le mode étendu du relais est actif pour ce Mac.";
+"ui.relay_extended_hint" = "Pour autoriser plus de fonctions sur Internet, sélectionnez ce Mac dans les réglages de Bridgey sur Android.";
 "ui.relay_explain" = "Sans connexion directe, utilisez ce serveur pour le presse-papiers, la batterie et le ping. Confirmez sur le téléphone.";
 "ui.relay_code" = "Code de configuration du serveur";
 "ui.relay_paste" = "Coller";

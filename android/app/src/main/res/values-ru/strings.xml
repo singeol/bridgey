@@ -173,6 +173,13 @@
     <string name="relay_allow">Разрешить</string>
     <string name="relay_route">Через %1$s · Буфер обмена, заряд и пинг</string>
     <string name="local_route">Локальная сеть</string>
+    <string name="relay_extended">Дополнительные функции через реле</string>
+    <string name="relay_extended_hint">Использовать разрешённые для этого Mac функции через %1$s. При изменении настройки реле переподключится.</string>
+    <string name="relay_extended_explain">Если прямая связь пропадёт, через %1$s будут доступны файлы, уведомления и ответы, управление звонками, ссылки, плеер и поиск устройства. Действуют настройки этой пары. Сервер видит IP-адреса и объём трафика. Возможна плата за мобильный интернет. Разрешение можно отозвать здесь.</string>
+    <string name="relay_extended_direct_warning">Если разрешены звонки без подтверждения, Mac сможет сразу начинать вызовы.</string>
+    <string name="relay_extended_allow">Разрешить для этого Mac</string>
+    <string name="relay_extended_route">Через %1$s · Расширенный режим</string>
+    <string name="relay_save_failed">Не удалось сохранить настройки реле. Проверь их перед подключением.</string>
     <string name="relay_remove">Отключить реле %1$s</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Нажми Bluetooth в Bridgey на Mac и держи устройства рядом.</string>

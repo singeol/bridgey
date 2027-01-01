@@ -173,6 +173,13 @@
     <string name="relay_allow">Permitir</string>
     <string name="relay_route">Via %1$s · Área de transferência, bateria e ping</string>
     <string name="local_route">Rede local</string>
+    <string name="relay_extended">Mais recursos pelo retransmissor</string>
+    <string name="relay_extended_hint">Usar os recursos permitidos para este Mac via %1$s. A alteração reconecta o retransmissor.</string>
+    <string name="relay_extended_explain">Se a conexão direta falhar, %1$s permitirá transferir arquivos, receber notificações e responder, controlar ligações, enviar links, controlar a reprodução e localizar dispositivos. As permissões do par continuam valendo. O servidor vê os endereços IP e o volume de dados. Pode haver cobrança de dados móveis. Você pode revogar a permissão aqui.</string>
+    <string name="relay_extended_direct_warning">Se as ligações diretas estiverem ativadas, o Mac poderá ligar sem confirmação.</string>
+    <string name="relay_extended_allow">Permitir para este Mac</string>
+    <string name="relay_extended_route">Via %1$s · Modo ampliado</string>
+    <string name="relay_save_failed">Não foi possível salvar as configurações. Confira antes de reconectar.</string>
     <string name="relay_remove">Remover o servidor %1$s</string>
     <string name="bt_name">Bluetooth</string>
     <string name="bt_wait">Escolha Bluetooth no Bridgey no Mac e mantenha os dispositivos próximos.</string>
