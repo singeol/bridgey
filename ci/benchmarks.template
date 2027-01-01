@@ -10,23 +10,43 @@
 <link rel="stylesheet" href="../home.css">
 <style>
 main{width:min(1060px,91vw);margin:auto;padding:32px 0 64px}nav,.brand,.row{display:flex;align-items:center;gap:12px}
-nav{justify-content:space-between;margin-bottom:56px}h1{font-size:clamp(2rem,6vw,4.2rem);line-height:1.04;letter-spacing:-.05em;margin:12px 0 18px;max-width:18ch}
-p{max-width:67ch;color:var(--muted);font-size:1.06rem}a,small,.cap{color:var(--aqua)}.cap{letter-spacing:.11em;text-transform:uppercase;font-size:.78rem;font-weight:650}
+nav{justify-content:space-between;flex-wrap:wrap;margin-bottom:48px}h1{font-size:clamp(2rem,6vw,4.2rem);line-height:1.04;letter-spacing:-.05em;margin:12px 0 18px;max-width:18ch}
+p{margin:14px 0;max-width:67ch;color:var(--muted);font-size:1.06rem}a,small,.cap{color:var(--aqua)}.cap{letter-spacing:.11em;text-transform:uppercase;font-size:.78rem;font-weight:650}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:18px;margin:26px 0 36px}
 article{background:#0b1936;padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:20px}
 h2{font-size:1.4rem;margin:6px 0 22px}.row,.range{font-variant-numeric:tabular-nums}.row{font-size:.98rem}
 .row b{width:3.3rem;text-align:right}.rail{background:#182949;border-radius:8px;flex:1}i{display:block;height:12px;background:#8396c1;border-radius:8px}
-.row~.row i{background:var(--aqua)}.range{font-size:.84rem;color:var(--muted);margin:3px 0 16px 31px}small{font-size:.94rem}
+.range{font-size:.84rem;color:var(--muted);margin:3px 0 16px 31px}small{font-size:.94rem}
+fieldset{border:0;padding:0;min-width:0;margin:24px 0}
+legend{font-weight:650;padding:0;margin-bottom:10px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:24px;margin:4px 2px 6px 0;cursor:pointer}
+input:checked+label{background:var(--ink);color:var(--bg)}
+input:focus-visible+label{outline:3px solid #ffbc83;outline-offset:3px}
+#speed:not(:checked)~.grid .metric-speed,#time:not(:checked)~.grid .metric-time,#traffic:not(:checked)~.grid .metric-traffic{display:none}
+.row span{color:var(--muted)}
+.row.new i{background:var(--aqua)}
+@media(max-width:415px){
+  label{font-size:.84rem;padding:8px 7px;margin-right:0}
+  nav{margin-bottom:28px}
+  h1{letter-spacing:-.04em}
+}
 </style>
 </head>
 <body><main>
 <nav><a class="brand" href="../index.html"><img src="../assets/bridgey-icon.png" width="32" height="32" alt="">Bridgey</a><a href="loopback.csv" download>Download CSV ↓</a></nav>
 <div class="cap">Developer builds · Loopback</div>
 <h1>Encrypted file transfers</h1>
-<p>How much work does each transfer take? We sent the same 2 MiB file through two Bridgey builds on one Mac. Each profile uses its own framing and acknowledgement rules. Real Wi-Fi, radio and internet speeds will differ.</p>
-<p><strong>Median speed in MiB/s</strong> · Five runs per direction · One scale across all charts</p>
+<p>We sent a 2 MiB file between the Kotlin and Swift clients on one Mac. Each profile follows the rules for that connection. Real Wi-Fi, Bluetooth and internet speeds will differ.</p>
+<p>Each bar shows the median of five runs per build and direction. All six charts use the same scale.</p>
+<fieldset>
+<legend>Compare builds 56 and 57</legend>
+<input type="radio" name="measure" id="speed" checked><label for="speed">Speed · MiB/s</label>
+<input type="radio" name="measure" id="time"><label for="time">Time · ms</label>
+<input type="radio" name="measure" id="traffic"><label for="traffic">Sent · MiB</label>
 <div class="grid"><!-- charts --></div>
+</fieldset>
 <h2>How to read the results</h2>
 <p>Build 56 uses nested JSON and Base64. Build 57 places binary chunks directly in the authenticated session and reads incoming lines in batches. Each run ends with a SHA-256 check. The byte counts cover the sending side of the measured application stream. The two directions have different timing boundaries, so compare builds within each chart.</p>
-<a href="https://github.com/singeol/bridgey/blob/release/0.9/docs/benchmarks.md">Read the method and reproduce the test ↗</a>
+<a href="https://github.com/singeol/bridgey/blob/5458522e3565f12faecaed7cf01abc33d427ee62/docs/benchmarks.md">Read the method and reproduce the test ↗</a>
 </main></body></html>

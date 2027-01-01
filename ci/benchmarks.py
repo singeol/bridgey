@@ -18,7 +18,7 @@ with (folder / 'loopback.csv').open() as f:
         bucket = samples.setdefault((profile, direction, build), {})
         i = int(row['run'])
         assert i in range(1, 6) and i not in bucket
-        bucket[i] = (payload * 1e9 / 2**20 / elapsed, sent)
+        bucket[i] = (payload * 1e9 / 2**20 / elapsed, sent, elapsed / 1e6)
 assert len(samples) == 12 and all(len(v) == 5 for v in samples.values())
 
 md = ['<!-- loopback:start -->', '#### Encrypted transfers on one Mac · 2 MiB per sample', '',
@@ -26,18 +26,30 @@ md = ['<!-- loopback:start -->', '#### Encrypted transfers on one Mac · 2 MiB p
       'The measurements exclude physical Wi-Fi, Bluetooth radio and internet latency.', '',
       '| Profile | Direction | Build 56 | Build 57 | Sender bytes saved |',
       '| --- | --- | ---: | ---: | ---: |']
-peak = max(median(x[0] for x in values.values()) for values in samples.values())
+# Keep each metric on a single scale across all routes and directions.
+metrics = [('speed', 'MiB/s', 1, 1), ('traffic', 'MiB', 2**20, 2), ('time', 'ms', 1, 1)]
+peaks = [max(median(x[i] for x in values.values()) for values in samples.values()) for i in range(len(metrics))]
 cards = []
 for profile, name in profiles.items():
     for direction, label in directions.items():
         speeds, sizes, bars = [], [], []
         for build in (56, 57):
-            speed, size = zip(*samples[profile, direction, build].values())
-            value = median(speed)
-            speeds.append(value)
-            sizes.append(median(size))
-            bars.append(f'<div class="row"><span>{build}</span><div class="rail"><i style="width:{100*value/peak:.2f}%"></i></div>'
-                        f'<b>{value:.1f}</b></div><div class="range">Range {min(speed):.1f}–{max(speed):.1f} MiB/s · {median(size):,} bytes</div>')
+            columns = list(zip(*samples[profile, direction, build].values()))
+            speeds.append(median(columns[0]))
+            sizes.append(median(columns[1]))
+            style = 'new' if build == 57 else 'old'
+            for (metric, unit, scale, precision), values, peak in zip(metrics, columns, peaks):
+                value = median(values)
+                low, high = min(values) / scale, max(values) / scale
+                details = f'Range {low:.{precision}f}–{high:.{precision}f} {unit}'
+                if metric == 'traffic':
+                    details = f'{median(values):,} bytes sent'
+                bars.append(
+                    f'<div class="metric-{metric}"><div class="row {style}"><span>{build}</span>'
+                    f'<div class="rail"><i style="width:{100*value/peak:.2f}%"></i></div>'
+                    f'<b>{value/scale:.{precision}f}</b></div>'
+                    f'<div class="range">{details}</div></div>'
+                )
         saving = 100 * (1 - sizes[1] / sizes[0])
         md.append(f'| {name} | {label} | {speeds[0]:.1f} | {speeds[1]:.1f} | {saving:.1f}% |')
         cards.append(f'<article><div class="cap">{name} profile</div><h2>{label}</h2>{"".join(bars)}'

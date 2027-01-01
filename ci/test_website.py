@@ -31,6 +31,17 @@ class Page(HTMLParser):
 
 
 class WebsiteTest(unittest.TestCase):
+    def test_benchmark_metrics_and_reproducibility(self):
+        page = Page(ROOT / "benchmarks/index.html")
+        for metric in ("speed", "time", "traffic"):
+            self.assertIn(metric, page.ids)
+            self.assertIn(f'for="{metric}"', page.source)
+            self.assertEqual(page.source.count(f'class="metric-{metric}"'), 12)
+        self.assertIn("loopback.csv", page.links)
+        self.assertTrue(any(re.fullmatch(
+            r"https://github\.com/singeol/bridgey/blob/[a-f0-9]{40}/docs/benchmarks\.md", link
+        ) for link in page.links))
+
     def test_internal_links_and_metadata(self):
         pages = {path: Page(path) for path in ROOT.rglob("*.html")}
         sitemap = ElementTree.parse(ROOT / "sitemap.xml")
