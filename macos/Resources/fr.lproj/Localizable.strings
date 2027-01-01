@@ -157,3 +157,11 @@
 "ui.update_current" = "Aucune version plus récente.";
 "ui.update_failed" = "Échec de la vérification. Réessayez.";
 "ui.update_github_hint" = "Recherche de versions stables sur GitHub à votre demande. GitHub reçoit votre adresse IP.";
+"ui.screen_share" = "Partager l’écran";
+"ui.screen_stop" = "Arrêter";
+"ui.screen_sending" = "Partage d’écran en cours";
+"ui.screen_wait" = "En attente de l’autre appareil…";
+"ui.screen_view" = "Voir l’écran partagé";
+"ui.screen_start" = "Démarrer le partage";
+"ui.mac_screen_warning" = "Partager l’écran principal avec les notifications ?";
+"ui.mac_screen_error" = "Vérifiez l’autorisation d’enregistrer l’écran.";

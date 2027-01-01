@@ -157,3 +157,11 @@
 "ui.update_current" = "Keine neuere Version verfügbar.";
 "ui.update_failed" = "Suche fehlgeschlagen. Bitte erneut versuchen.";
 "ui.update_github_hint" = "Nur auf Anfrage wird auf GitHub nach stabilen Versionen gesucht. GitHub sieht deine IP-Adresse.";
+"ui.screen_share" = "Bildschirm teilen";
+"ui.screen_stop" = "Beenden";
+"ui.screen_sending" = "Bildschirm wird geteilt";
+"ui.screen_wait" = "Warten auf das andere Gerät…";
+"ui.screen_view" = "Bildschirm ansehen";
+"ui.screen_start" = "Freigabe starten";
+"ui.mac_screen_warning" = "Hauptbildschirm mit Mitteilungen teilen?";
+"ui.mac_screen_error" = "Zugriff auf Bildschirmaufnahme prüfen.";

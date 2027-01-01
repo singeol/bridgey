@@ -229,6 +229,15 @@ class MacInteropTest {
             assertEquals(transfer, ack.transferId)
             assertEquals(0L, ack.sequence)
         }
+        if (route == "lanFiles") {
+            val stream = id()
+            val test = ByteArray(BlockFrame.MAX_BYTES) { (it * 13).toByte() }
+            assertTrue(session.send(Message("screen.frame", session.id, messageId = id(), transferId = stream,
+                sequence = 0, block = test)))
+            val echo = read("screen.frame")
+            assertEquals(stream, echo.transferId)
+            assertArrayEquals(test, echo.block)
+        }
         val heartbeat = id()
         assertTrue(session.send(Message("heartbeat.ping", session.id, messageId = heartbeat)))
         assertEquals(heartbeat, read("heartbeat.pong").messageId)

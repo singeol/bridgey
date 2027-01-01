@@ -197,4 +197,11 @@
     <string name="update_failed">जाँच नहीं हो सकी। फिर कोशिश करें।</string>
     <string name="update_github_hint">आपके कहने पर ही GitHub पर स्थिर वर्शन की जाँच होती है। GitHub को आपका आईपी पता मिलता है।</string>
     <string name="update_play_hint">आपके कहने पर ही Google Play पर जाँच होती है। Google को डिवाइस का मेटाडेटा मिलता है।</string>
+    <string name="screen_share">स्क्रीन शेयर करें</string>
+    <string name="screen_stop">रोकें</string>
+    <string name="screen_sending">स्क्रीन शेयर हो रही है</string>
+    <string name="screen_wait">दूसरे डिवाइस का इंतज़ार है…</string>
+    <string name="screen_view">शेयर की गई स्क्रीन देखें</string>
+    <string name="screen_start">शेयर करना शुरू करें</string>
+    <string name="screen_notify">रोकने का बटन दिखाने के लिए सूचनाएँ चालू करें।</string>
 </resources>

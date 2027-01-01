@@ -206,6 +206,11 @@ final class MacInteropPeer {
                         session.send(PairingMessage(kind: "files.chunk.ack", sessionId: session.id,
                                                     transferId: message.transferId, sequence: message.sequence))
                     }
+                case "screen.frame":
+                    guard self.scenario == .lanFiles, message.sequence == 0,
+                          let bytes = message.block, bytes.count == BlockFrame.maximum else { Self.fail("screen block") }
+                    session.send(PairingMessage(kind: "screen.frame", sessionId: session.id,
+                        messageId: UUID().uuidString.lowercased(), transferId: message.transferId, sequence: 0, block: bytes))
                 case "heartbeat.ping":
                     if let files, !files.finished { Self.fail("missing file receipt") }
                     if let actions, !actions.finished { Self.fail("missing call confirmation") }

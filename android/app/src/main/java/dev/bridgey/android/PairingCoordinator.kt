@@ -118,6 +118,7 @@ class PairingCoordinator(
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val screen = ScreenShare(scope)
     val quickActions = QuickActions(appContext, scope, ::isFeatureAvailable, ::sendQuickPayload)
     private val mutableState = MutableStateFlow<PairingState>(PairingState.Idle)
     val state: StateFlow<PairingState> = mutableState.asStateFlow()
@@ -167,6 +168,7 @@ class PairingCoordinator(
     private var server: ServerSocket? = null
     @Volatile private var session: Session? = null
         set(value) {
+            if (field !== value) screen.disconnect()
             field = value
             pendingRelay.value = null
             mutableExtendedRelay.value = false
@@ -1552,6 +1554,10 @@ class PairingCoordinator(
             }
             // Once an offer has been accepted, let that transfer finish even if the
             // setting changes. Disabling Files blocks the next offer instead.
+            "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop" -> {
+                require(!current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
+                if (current.acceptMessageId(requireNotNull(message.messageId))) screen.receive(message)
+            }
             "files.chunk" -> receiveFileChunk(current, message)
             "files.complete" -> receiveFileComplete(current, message)
             "files.cancel" -> receiveFileCancel(message.transferId)
@@ -1912,6 +1918,7 @@ class PairingCoordinator(
             featureValues.put(feature.key, featureEnabled(feature, current))
         }
         // This is a local grant, independent of outgoing call requests and peer permissions.
+        featureValues.put("screen_v1", current.relay == null && !current.bluetooth)
         featureValues.put(BlockFrame.CAPABILITY, true)
         featureValues.put("call_status", offersCallStatus(current))
         current.relay?.let { featureValues.put(RelayProfile.EXTENDED, it.extended) }
@@ -1956,6 +1963,11 @@ class PairingCoordinator(
         }
         if (session !== current) return
         current.binaryFiles = values.opt(BlockFrame.CAPABILITY) == true
+        if (!current.bluetooth && current.relay == null && values.opt("screen_v1") == true) {
+            screen.bind(current.id) { frame ->
+                session === current && mutableState.value is PairingState.Connected && current.send(frame)
+            }
+        } else screen.disconnect()
         // Start with the basic set. Only advertise more after this authenticated Mac acknowledges.
         if (current.relay != null && current.updateRelayAccess(values.opt(RelayProfile.EXTENDED) == true)) {
             mutableExtendedRelay.value = current.extendedRelay

@@ -922,6 +922,7 @@ private fun DeviceScreen(
         }
 
         if (connected != null) {
+            item { ScreenControls(pairing.screen) }
             item {
                 val host = relay?.host
                 Text(

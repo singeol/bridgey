@@ -219,9 +219,10 @@ runs. QR starts a connection, so count the route that carries the file.
 
 ### v0.10.0 — screen sharing
 
-- [ ] Prototype view-only sharing from Android to Mac and from Mac to Android.
-- [ ] Ask for consent each session, show a persistent sharing indicator and provide a local stop button.
-- [ ] Stop sharing on disconnect. Keep permission to view a screen separate from permission to control it.
+- [x] Prototype view-only sharing from Android to Mac and from Mac to Android on direct LAN.
+- [ ] Check OS permission denial, rotation and recovery on physical devices.
+- [x] Ask for consent each session, show a persistent sharing indicator and provide a local stop button.
+- [x] Stop sharing on disconnect. Keep permission to view a screen separate from permission to control it.
 
 ### v0.11.0 — touchpad, keyboard and presentations
 

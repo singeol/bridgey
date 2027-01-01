@@ -6,7 +6,7 @@ enum BlockFrame {
     static let maximum = 60 * 1024
 
     private static func validate(_ m: PairingMessage, _ size: Int) throws {
-        guard m.kind == "files.chunk", (1...maximum).contains(size),
+        guard m.kind == "files.chunk" || m.kind == "screen.frame", (1...maximum).contains(size),
               m.messageId != nil, m.transferId != nil, (m.sequence ?? -1) >= 0,
               m.nonce == nil, m.ciphertext == nil else { throw PairingError.invalidMessage }
     }

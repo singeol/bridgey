@@ -197,4 +197,11 @@
     <string name="update_failed">Не удалось проверить обновления. Попробуйте ещё раз.</string>
     <string name="update_github_hint">По запросу проверяем стабильные версии на GitHub. GitHub увидит ваш IP-адрес.</string>
     <string name="update_play_hint">Проверка в Google Play запускается вручную. Google получает метаданные устройства.</string>
+    <string name="screen_share">Поделиться экраном</string>
+    <string name="screen_stop">Остановить</string>
+    <string name="screen_sending">Идёт показ вашего экрана</string>
+    <string name="screen_wait">Ждём подтверждения на другом устройстве…</string>
+    <string name="screen_view">Смотреть экран</string>
+    <string name="screen_start">Начать показ</string>
+    <string name="screen_notify">Разреши уведомления Bridgey, чтобы кнопка остановки была доступна.</string>
 </resources>

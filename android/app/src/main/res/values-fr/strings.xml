@@ -197,4 +197,11 @@
     <string name="update_failed">Échec de la vérification. Réessayez.</string>
     <string name="update_github_hint">Recherche de versions stables sur GitHub à votre demande. GitHub reçoit votre adresse IP.</string>
     <string name="update_play_hint">Vérification sur Google Play à votre demande. Google reçoit les métadonnées de l’appareil.</string>
+    <string name="screen_share">Partager l’écran</string>
+    <string name="screen_stop">Arrêter</string>
+    <string name="screen_sending">Partage d’écran en cours</string>
+    <string name="screen_wait">En attente de l’autre appareil…</string>
+    <string name="screen_view">Voir l’écran partagé</string>
+    <string name="screen_start">Démarrer le partage</string>
+    <string name="screen_notify">Activez les notifications pour pouvoir arrêter le partage.</string>
 </resources>

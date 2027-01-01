@@ -197,4 +197,11 @@
     <string name="update_failed">Suche fehlgeschlagen. Bitte erneut versuchen.</string>
     <string name="update_github_hint">Nur auf Anfrage wird auf GitHub nach stabilen Versionen gesucht. GitHub sieht deine IP-Adresse.</string>
     <string name="update_play_hint">Die Suche bei Google Play erfolgt nur auf Anfrage. Google erhält Gerätemetadaten.</string>
+    <string name="screen_share">Bildschirm teilen</string>
+    <string name="screen_stop">Beenden</string>
+    <string name="screen_sending">Bildschirm wird geteilt</string>
+    <string name="screen_wait">Warten auf das andere Gerät…</string>
+    <string name="screen_view">Bildschirm ansehen</string>
+    <string name="screen_start">Freigabe starten</string>
+    <string name="screen_notify">Für die Stopp-Taste Benachrichtigungen erlauben.</string>
 </resources>

@@ -197,4 +197,11 @@
     <string name="update_failed">Could not check for updates. Try again.</string>
     <string name="update_github_hint">Checks GitHub for a stable release only on request. GitHub receives your IP address.</string>
     <string name="update_play_hint">Checks Google Play only on request. Google receives device metadata.</string>
+    <string name="screen_share">Share screen</string>
+    <string name="screen_stop">Stop</string>
+    <string name="screen_sending">Sharing your screen</string>
+    <string name="screen_wait">Waiting for the other device…</string>
+    <string name="screen_view">View shared screen</string>
+    <string name="screen_start">Start sharing</string>
+    <string name="screen_notify">Enable Bridgey notifications to keep the Stop button available.</string>
 </resources>

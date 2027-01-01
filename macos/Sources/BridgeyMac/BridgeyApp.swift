@@ -225,6 +225,7 @@ private struct BridgeyPanel: View {
                 .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
+            ScreenButton(share: pairing.screen)
             LazyVGrid(columns: quickActionColumns, spacing: 8) {
                 if pairing.isFeatureAvailable(.clipboard) {
                     actionButton(L10n.text("ui.clipboard", fallback: "Clipboard"), icon: "doc.on.clipboard") { pairing.sendClipboard() }

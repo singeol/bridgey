@@ -197,4 +197,11 @@
     <string name="update_failed">Falha na verificação. Tente novamente.</string>
     <string name="update_github_hint">A busca por versões estáveis no GitHub é feita a seu pedido. O GitHub recebe seu endereço IP.</string>
     <string name="update_play_hint">A verificação no Google Play é feita a seu pedido. O Google recebe metadados do dispositivo.</string>
+    <string name="screen_share">Compartilhar tela</string>
+    <string name="screen_stop">Parar</string>
+    <string name="screen_sending">Compartilhando sua tela</string>
+    <string name="screen_wait">Aguardando o outro dispositivo…</string>
+    <string name="screen_view">Ver tela</string>
+    <string name="screen_start">Iniciar compartilhamento</string>
+    <string name="screen_notify">Ative as notificações para poder parar o compartilhamento.</string>
 </resources>

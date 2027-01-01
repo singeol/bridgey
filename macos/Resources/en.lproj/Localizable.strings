@@ -157,3 +157,11 @@
 "ui.update_current" = "No newer version available.";
 "ui.update_failed" = "Could not check for updates. Try again.";
 "ui.update_github_hint" = "Checks GitHub for a stable release only on request. GitHub receives your IP address.";
+"ui.screen_share" = "Share screen";
+"ui.screen_stop" = "Stop";
+"ui.screen_sending" = "Sharing your screen";
+"ui.screen_wait" = "Waiting for the other device…";
+"ui.screen_view" = "View shared screen";
+"ui.screen_start" = "Start sharing";
+"ui.mac_screen_warning" = "Share your entire main display, including notifications?";
+"ui.mac_screen_error" = "Unable to share. Check Screen Recording access in System Settings.";

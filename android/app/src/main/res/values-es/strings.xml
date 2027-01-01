@@ -197,4 +197,11 @@
     <string name="update_failed">No se pudo comprobar. Inténtalo de nuevo.</string>
     <string name="update_github_hint">Solo se buscan versiones estables en GitHub cuando lo pides. GitHub recibe tu dirección IP.</string>
     <string name="update_play_hint">Google Play solo busca actualizaciones cuando lo pides. Google recibe metadatos del dispositivo.</string>
+    <string name="screen_share">Compartir pantalla</string>
+    <string name="screen_stop">Detener</string>
+    <string name="screen_sending">Compartiendo tu pantalla</string>
+    <string name="screen_wait">Esperando al otro dispositivo…</string>
+    <string name="screen_view">Ver pantalla</string>
+    <string name="screen_start">Iniciar transmisión</string>
+    <string name="screen_notify">Activa las notificaciones para poder detener la transmisión.</string>
 </resources>

@@ -187,7 +187,13 @@ private final class NotificationPresenter: NSObject, UNUserNotificationCenterDel
 
 @MainActor
 final class PairingCoordinator: ObservableObject {
-    @Published private(set) var state: PairingState = .idle
+    let screen = ScreenShare()
+    @Published private(set) var state: PairingState = .idle {
+        didSet {
+            if case .connected = state { return }
+            screen.bind(nil)
+        }
+    }
     @Published private(set) var trustedDeviceIDs: Set<String>
     @Published private(set) var clipboardStatus: String? = nil
     @Published private(set) var remoteBattery: RemoteBatteryStatus? = nil
@@ -382,6 +388,7 @@ final class PairingCoordinator: ObservableObject {
 
     private var session: Session? {
         didSet {
+            if oldValue !== session { screen.bind(nil) }
             stopLANProbe()
             waitingForLAN = session?.initiatedLocally == true && session?.connection != nil && session?.relay == nil
             incomingLANCheck.stop()
@@ -1697,6 +1704,7 @@ final class PairingCoordinator: ObservableObject {
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
                 current.binaryFiles = payload.features[BlockFrame.capability] == true
+                screen.bind(payload.features["screen_v1"] == true ? current : nil)
                 // Only an authenticated Android feature update can unlock this relay session.
                 // Acknowledge it before starting any producers such as media state.
                 if current.updateRelayAccess(payload) { sendFeatureState() }
@@ -1880,6 +1888,10 @@ final class PairingCoordinator: ObservableObject {
                     transferId: offer.transferId
                 ))
                 NSLog("PLUGIN file accepted")
+            case "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop":
+                guard current.relay == nil, current.bluetooth == nil, case .connected = state,
+                      let id = message.messageId, current.acceptMessageID(id) else { return }
+                screen.receive(message, from: current)
             case "files.chunk":
                 if let transferID = message.transferId,
                    incomingFiles[transferID] == nil,
@@ -2065,6 +2077,7 @@ final class PairingCoordinator: ObservableObject {
         var features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, featureEnabled($0, current: current))
         })
+        features["screen_v1"] = current.relay == nil && current.bluetooth == nil
         features[BlockFrame.capability] = true
         if current.relay != nil { features[RelayConfiguration.extendedFlag] = current.extendedRelay }
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),

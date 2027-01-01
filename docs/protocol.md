@@ -1,5 +1,32 @@
 # Bridgey native protocol
 
+## View-only LAN sharing from build 58
+
+An authenticated screen_v1 feature flag enables the Share screen button
+for a trusted LAN peer. No Bluetooth or relay message list includes screen
+commands. The sender chooses to share, the receiver explicitly accepts
+viewing and the sender authorizes local capture. Screen offers cannot
+request capture of the other endpoint. Match the current connection and
+a fresh stream UUID in transferId. Only one direction may be active.
+
+Messages use screen.offer, screen.accept, screen.frame, screen.ack and
+screen.stop. Frames use the binary block format below with a screen.frame
+header and JPEG payload (at most 60 KiB). Sampling targets a maximum of
+800 pixels on the long side and four frames per second. Decode only JPEGs
+of at most 1024 pixels per side. One frame can await acknowledgement,
+with a ten-second timeout. Drop stale tokens, frames and acknowledgements.
+A stop on either side or a new connection discards consent and the preview.
+
+Android uses a non-exported mediaProjection foreground service and the
+system capture picker. Stop from the notification or Bridgey. Mac uses
+ScreenCaptureKit for the main display with a floating Stop panel. The
+session may include visible notifications. There is no audio track,
+screen recording file or implicit remote input grant.
+
+Before release, verify OS consent denial, stopping via system controls,
+display changes, connection loss, permission revocation and cleanup on
+both physical devices. The loopback test uses synthetic frame bytes.
+
 ## Binary file blocks from build 57
 
 An authenticated features.update advertises binary_chunks_v1. Without that

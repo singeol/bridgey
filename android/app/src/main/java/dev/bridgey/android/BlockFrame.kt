@@ -9,7 +9,7 @@ internal object BlockFrame {
     private const val MARKER: Byte = 1
 
     private fun validate(m: Message, size: Int) {
-        require(m.kind == "files.chunk" && size in 1..MAX_BYTES &&
+        require((m.kind == "files.chunk" || m.kind == "screen.frame") && size in 1..MAX_BYTES &&
             m.messageId != null && m.transferId != null && (m.sequence ?: -1) >= 0 &&
             m.nonce == null && m.ciphertext == null)
     }
