@@ -198,6 +198,12 @@ class ConnectionOptionsTest {
         assertFalse(RelayProfile.kinds.any { it.startsWith("files.") || it.startsWith("quick.") || it.startsWith("relay.") })
     }
 
+    @Test fun relaySetupResultsBindTheRequestAndKeepExistingAnswersCompatible() {
+        assertEquals("relay1:$id:yes", RelaySetupResult.ACCEPTED.payload(id).decodeToString())
+        assertEquals("relay1:$id:no", RelaySetupResult.DECLINED.payload(id).decodeToString())
+        assertEquals("relay1:$id:configured", RelaySetupResult.ALREADY_CONFIGURED.payload(id).decodeToString())
+    }
+
     @Test fun relayGrantCanOnlyBeRestoredFromTheSameLocalProfile() {
         val code = invitation("relay.example.org")
         val profile = requireNotNull(RelayProfile.parse(id, code))

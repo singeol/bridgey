@@ -146,6 +146,7 @@
 "ui.relay_paste" = "Colar";
 "ui.relay_send" = "Enviar ao celular";
 "ui.relay_invalid" = "Verifique o código e a conexão local.";
+"ui.relay_already_configured" = "Este telefone já tem um relay para este Mac. Para substituí-lo, remova o relay antigo nos ajustes do Bridgey no telefone e tente novamente.";
 "ui.relay_failed" = "Falha ao configurar o servidor. Verifique os dispositivos e tente novamente.";
 "ui.bt_wait" = "Escolha Bluetooth no Bridgey no Android em até 90 segundos. Depois compare os códigos.";
 "ui.bt_failed" = "Verifique o acesso ao Bluetooth nos dois dispositivos e tente novamente.";

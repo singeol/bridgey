@@ -291,19 +291,22 @@ class PairingCoordinator(
         val data = Crypto.decrypt(current.pairingKey ?: return, message.nonce ?: return, message.ciphertext ?: return) ?: return
         val profile = RelayProfile.parse(current.remoteDeviceId, data.decodeToString()) ?: return
         val offer = RelayOffer(profile, request, current.id)
-        if (configuredRelay.value != null || !pendingRelay.compareAndSet(null, offer)) {
-            sendRelayResult(current, request, false)
+        val existing = configuredRelay.value
+        if (existing != null || !pendingRelay.compareAndSet(null, offer)) {
+            // Explain a stale setup only to the same trusted Mac. Never replace a profile implicitly.
+            val result = if (existing?.peer == profile.peer) RelaySetupResult.ALREADY_CONFIGURED
+                else RelaySetupResult.DECLINED
+            sendRelayResult(current, request, result)
             return
         }
         scope.launch {
             delay(85_000)
-            if (pendingRelay.compareAndSet(offer, null)) sendRelayResult(current, request, false)
+            if (pendingRelay.compareAndSet(offer, null)) sendRelayResult(current, request, RelaySetupResult.DECLINED)
         }
     }
 
-    private fun sendRelayResult(current: Session, request: String, accepted: Boolean): Boolean {
-        val choice = if (accepted) "yes" else "no"
-        val payload = Crypto.encrypt(current.pairingKey ?: return false, "relay1:$request:$choice".toByteArray())
+    private fun sendRelayResult(current: Session, request: String, result: RelaySetupResult): Boolean {
+        val payload = Crypto.encrypt(current.pairingKey ?: return false, result.payload(request))
         return current.send(Message(kind = "relay.result", sessionId = current.id, messageId = request,
             nonce = payload.nonce, ciphertext = payload.ciphertext))
     }
@@ -320,7 +323,8 @@ class PairingCoordinator(
                 relayStorage.clear()
                 return@launch
             }
-            if (!sendRelayResult(current, offer.request, saved)) {
+            val result = if (saved) RelaySetupResult.ACCEPTED else RelaySetupResult.DECLINED
+            if (!sendRelayResult(current, offer.request, result)) {
                 if (saved) relayStorage.clear()
             } else if (saved) {
                 configuredRelay.value = offer.profile

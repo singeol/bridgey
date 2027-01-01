@@ -90,7 +90,11 @@ the discovery and encrypted transport described at the top of this document.
   The encrypted payload contains the setup code and an independent 32-byte
   key in base64, separated by a colon. Android confirms the host with the
   user and sends `relay.result` with encrypted `relay1:<request-uuid>:yes` or
-  `relay1:<request-uuid>:no`. The Mac checks the session and request ID.
+  `relay1:<request-uuid>:no`. If this same Mac already has a relay on the phone,
+  Android can reply with the negative result `relay1:<request-uuid>:configured`.
+  It keeps the existing profile and its permissions. A different Mac receives
+  only `no`. The Mac checks the session and request ID. Only an exact `yes`
+  for the pending request authorizes saving the profile.
   Mac stores the configuration in Keychain. Android wraps its settings with
   a key in Android Keystore.
 - Both clients connect to the configured host on TLS port 443 with system

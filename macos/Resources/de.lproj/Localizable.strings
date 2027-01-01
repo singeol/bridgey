@@ -146,6 +146,7 @@
 "ui.relay_paste" = "Einfügen";
 "ui.relay_send" = "An Telefon senden";
 "ui.relay_invalid" = "Prüfe Einrichtungscode und lokale Verbindung.";
+"ui.relay_already_configured" = "Auf dem Telefon ist bereits ein Relay für diesen Mac eingerichtet. Um es zu ersetzen, entferne das alte Relay in den Bridgey-Einstellungen auf dem Telefon und versuche es erneut.";
 "ui.relay_failed" = "Einrichtung fehlgeschlagen. Prüfe beide Geräte und versuche es erneut.";
 "ui.bt_wait" = "Wähle innerhalb von 90 Sekunden Bluetooth in Bridgey auf Android. Vergleiche dann die Codes.";
 "ui.bt_failed" = "Prüfe den Bluetooth-Zugriff auf beiden Geräten und versuche es erneut.";

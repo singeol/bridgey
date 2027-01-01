@@ -16,6 +16,12 @@ import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
+internal enum class RelaySetupResult(private val value: String) {
+    ACCEPTED("yes"), DECLINED("no"), ALREADY_CONFIGURED("configured");
+
+    fun payload(request: String) = "relay1:$request:$value".toByteArray()
+}
+
 internal class RelayProfile private constructor(
     val peer: String,
     val host: String,

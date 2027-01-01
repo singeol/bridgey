@@ -196,8 +196,12 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var fileTransferStatus: String? = nil
     @Published private(set) var fileTransferActive = false {
         didSet {
-            if fileTransferActive { stopLANProbe() }
-            else if oldValue && usingBluetooth { observeLANReturn(discoveredPeers) }
+            if fileTransferActive {
+                stopLANProbe()
+            } else if oldValue && (usingBluetooth || session?.relay != nil) {
+                // Bonjour need not change again after the last file finishes or is cancelled.
+                observeLANReturn(discoveredPeers, recheckRelay: session?.relay != nil)
+            }
         }
     }
     @Published private(set) var fileTransfers: [String: FileTransferRow] = [:]
@@ -336,10 +340,17 @@ final class PairingCoordinator: ObservableObject {
               message.messageId == pending.request, let key = current.pairingKey,
               let nonce = message.nonce, let cipher = message.ciphertext,
               let response = try? decrypt(nonce: nonce, ciphertext: cipher, key: key) else { return }
-        guard response == Data("relay1:\(pending.request):yes".utf8),
-              RelayStorage.save(pending.config) else { finishOffer(failed: true); return }
-        finishOffer(failed: false)
-        relay = pending.config
+        switch RelaySetupResult(response: response, request: pending.request) {
+        case .alreadyConfigured:
+            finishOffer(failed: false)
+            relayStatus = L10n.text("ui.relay_already_configured", fallback: "This phone already has a relay for this Mac. To replace it, remove the old relay in Bridgey settings on the phone and try again.")
+        case .declined:
+            finishOffer(failed: true)
+        case .accepted:
+            guard RelayStorage.save(pending.config) else { finishOffer(failed: true); return }
+            finishOffer(failed: false)
+            relay = pending.config
+        }
     }
 
     func removeRelay() {
@@ -596,11 +607,11 @@ final class PairingCoordinator: ObservableObject {
 
     // Let Android try first. If only Mac -> Android works, check the reverse
     // route once for the newly discovered, currently authenticated phone.
-    private func observeLANReturn(_ peers: [DiscoveredPeer], relayJustConnected: Bool = false) {
+    private func observeLANReturn(_ peers: [DiscoveredPeer], recheckRelay: Bool = false) {
         let current = session
         let fallback = current?.bluetooth != nil || current?.relay != nil
         let id = fallback && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
-        guard let peer = lanReturn.update(peers, fallbackPeer: id, relayJustConnected: relayJustConnected,
+        guard let peer = lanReturn.update(peers, fallbackPeer: id, recheckRelay: recheckRelay,
                                           transferring: fileTransferActive),
               let id, let host = peer.host, let current, case .connected = state, !fileTransferActive,
               let pinned = trustedIdentityKey(id), pinned == current.remoteIdentityKey,
@@ -2060,7 +2071,7 @@ final class PairingCoordinator: ObservableObject {
             sendFeatureState()
             publishLocalBattery(force: true)
             if current.relay != nil {
-                observeLANReturn(discoveredPeers, relayJustConnected: true)
+                observeLANReturn(discoveredPeers, recheckRelay: true)
             } else if current.bluetooth == nil {
                 current.sendHeartbeat()
             }

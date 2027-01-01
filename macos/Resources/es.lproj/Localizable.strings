@@ -146,6 +146,7 @@
 "ui.relay_paste" = "Pegar";
 "ui.relay_send" = "Enviar al teléfono";
 "ui.relay_invalid" = "Comprueba el código y la conexión local.";
+"ui.relay_already_configured" = "El teléfono ya tiene un servidor de retransmisión para este Mac. Para cambiarlo, elimina el anterior en los ajustes de Bridgey del teléfono y vuelve a intentarlo.";
 "ui.relay_failed" = "No se pudo configurar el servidor. Comprueba ambos dispositivos y vuelve a intentarlo.";
 "ui.bt_wait" = "Selecciona Bluetooth en Bridgey en Android en 90 segundos. Luego compara los códigos.";
 "ui.bt_failed" = "Comprueba el acceso a Bluetooth en ambos dispositivos y vuelve a intentarlo.";

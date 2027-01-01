@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.17 (54)** on Android and Mac.
+Use **0.7.0 (55)** on Android and Mac.
 Keep existing app data to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
@@ -54,10 +54,10 @@ behavior, camera links, Bluetooth radio, Android MediaStore and a live TLS relay
 ## Install without losing an existing pairing
 
 1. Use the signed **Verify Android Release** artifact for Android and the
-   **Build** artifact for Mac from the same build 54 commit on `release/0.7`.
+   **Build** artifact for Mac from the same build 55 commit on `release/0.7`.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 54, and signing
+2. Check the APK package `dev.bridgey.android`, build 55, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
@@ -156,6 +156,12 @@ network. A local Docker check alone cannot establish internet reachability.
   Keep an existing relay configured when testing an in-place update.
 - Leave relay unconfigured, then decline one setup request. Both cases
   must allow LAN use without dialing the relay.
+- Remove the relay on the Mac only. With the old profile still present on
+  Android, try setting it up again from that Mac. Build 54 shows a generic
+  setup failure. With both clients updated past 54, the Mac should explain
+  how to remove the existing relay on the phone. Check that the old profile
+  and its permissions remain unchanged. After removing the relay on the
+  phone, repeat setup over LAN without forgetting the paired device.
 - Approve the correct server while on the LAN. Switch the phone to mobile
   data. Verify the hostname and exchange Ping, clipboard and battery data.
   Confirm that no file, call, media or notification traffic crosses the basic relay.
@@ -177,7 +183,7 @@ network. A local Docker check alone cannot establish internet reachability.
 
 ## Return from relay to Wi-Fi
 
-Pending device verification. Start with a trusted pair and a working
+For regression testing, start with a trusted pair and a working
 self-hosted relay. Use Ping to check the route before and after each change.
 Leave Bluetooth off and avoid manual reconnection during these checks.
 
@@ -194,3 +200,8 @@ Leave Bluetooth off and avoid manual reconnection during these checks.
 4. While direct TCP is blocked, remove the phone from Wi-Fi or turn off
    Bridgey. A pending retry must stop. A nearby second device must never
    take over the session. Repeat the Bluetooth and QR checks above.
+5. On extended relay, start a transfer while the phone is on a different
+   network. Rejoin Wi-Fi during the transfer with only Mac-to-phone TCP
+   available. Confirm that the transfer finishes on relay and that the Mac
+   then retries LAN without a new discovery event. Repeat with cancellation.
+   Never switch while a second transfer is still active.

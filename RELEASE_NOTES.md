@@ -1,61 +1,56 @@
-# Bridgey 0.6.0 — Media controls and quick actions
+# Bridgey 0.7.0 — More ways to connect
 
-You can now control music on your Mac from Android, send web links in
-either direction and check your Mac’s battery without leaving your phone.
+**Update both Android and Mac to 0.7.0 (build 55).** The two devices now
+use a new discovery and pairing protocol. Install over your current apps
+to keep saved pairs. An older 0.6 client cannot connect to 0.7.
 
-## Control playback from Android
+## Connect without typing an IP address
 
-Enable **Media controls** on both devices. In Bridgey on your Mac, open
-**Settings → Media**, select a player and open its desktop app. Bridgey
-keeps your selection if you open another player. Audio stays on the Mac.
+- On the same network, pick the nearby device, compare the six digits
+  and confirm on the other device. Nearby devices see a temporary label
+  before authentication.
+- If discovery fails, choose **Show QR code** on Mac. Scan it with
+  Bridgey or a compatible phone camera. A new pair requires confirmation
+  on both screens. QR still needs a working local connection.
+- Without shared Wi-Fi, choose **Bluetooth** on Mac, then on Android 12
+  or later. You can transfer files and use the enabled features of your pair.
+- On different networks, use an optional [self-hosted relay](https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md)
+  for a previously paired phone and Mac. No Bridgey account is required.
 
-- **Music and Spotify** support play, pause, previous, next, seeking and
-  player volume. Allow Automation on the Mac when prompted. The Android
-  app and system media panel show playback progress, the track and artist.
-  Music can also provide artwork. Bridgey does not download Spotify artwork.
-- **Yandex Music** is experimental. In the Mac app use **Open System Settings**
-  to grant Bridgey access to Yandex Music. Android shows Previous,
-  Play/Pause and Next in the app and a compact notification.
-  Keep the player window visible. The Mac can
-  accept a press even when the background player ignores it. Bridgey
-  leaves window focus unchanged.
-- **Pause on calls** is optional for Music and Spotify. It requires call
-  status and notification forwarding from the phone.
+## Choose what crosses the internet
 
-## Quick actions
+Relay starts with Ping, battery status and clipboard. In Android settings,
+open the paired Mac and approve **More features over relay** to allow file
+transfers, links, media controls, Find Device, notifications, replies and
+calls. Both devices must allow each feature. Mobile data charges may apply.
+The relay can see connection metadata and traffic volume.
 
-- Send a web link to your paired device and choose when to open it.
-- Ping the other device or check your Mac’s battery on Android.
-- Add the **Bridgey clipboard** tile in Android Quick Settings to send
-  copied text to your Mac. Customize clipboard, call, link and Ping
-  shortcuts on the Mac.
+Bridgey prefers a direct connection when Wi-Fi returns. A transfer in
+progress can finish over Relay before switching back. An interrupted
+Wi-Fi transfer requires a manual retry before sending again.
 
-## Calls and notifications
+## Other changes
 
-- The Mac keeps the active call visible when a waiting call ends.
-  Android checks call state before acting on call controls.
-- Reconnecting restores active call notifications. Changes to an existing
-  notification no longer repeat the alert sound. Old action buttons expire
-  when their notification changes.
+- Check for updates manually in Settings on either device.
+- Share live call status and controls only when enabled on Android.
+  Direct dialing has a separate switch and needs a fresh opt-in.
+  Call audio stays on the phone.
+- The Mac explains how to replace an existing relay profile on the phone.
+  It also checks for a direct connection after a relay transfer finishes
+  or is cancelled.
 
-Thanks to the contributors who tested calls and improved notification handling
-in [#19](https://github.com/singeol/bridgey/issues/19),
-[#20](https://github.com/singeol/bridgey/pull/20),
-[#21](https://github.com/singeol/bridgey/pull/21) and
-[#22](https://github.com/singeol/bridgey/pull/22).
+## Installation and testing
 
-## Install or update
+Install **Bridgey-Android.apk** on Android 8 or later. Quit Bridgey on
+your Apple silicon Mac running macOS 13 or later and replace the app
+using **Bridgey-macOS.dmg** or **Bridgey-macOS.zip**. The APK uses the
+existing signing certificate. The Mac build is ad hoc signed and has
+not been notarized by Apple.
 
-Install **Bridgey-Android.apk** over your current Android app. Quit Bridgey
-on your Mac and replace it using **Bridgey-macOS.dmg** or **Bridgey-macOS.zip**.
-Update both devices for the new controls. The APK uses the previous release
-signing key. The Mac app is ad hoc signed and has no Apple notarization.
-
-If you installed the 0.7 alpha, build 35 can replace it on Android.
-The experimental Keynote controls from that alpha are absent from 0.6.0.
-
-Call and notification behavior can vary by device. The
-[Galaxy S23 installation report](https://github.com/singeol/bridgey/issues/54)
-needs separate verification. Keep Play Protect enabled.
+The two-device checks used a Samsung Galaxy S25+ and a Mac on build 54.
+They included Bluetooth, QR, calls, notifications and file transfers
+across networks. Build 55 adds the two relay fixes above. Revocation
+during an unfinished relay transfer and recovery on networks where only
+the Mac can initiate a direct connection still need device verification.
 
 Built with the assistance of [OpenAI Codex](https://openai.com/codex/).

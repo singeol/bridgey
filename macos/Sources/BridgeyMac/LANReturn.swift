@@ -84,9 +84,9 @@ struct LANReturnTracker {
 
     // A user-selected Bluetooth session wins over a previously visible LAN
     // endpoint. A relay session is automatic, so consider cached endpoints
-    // once when the relay becomes ready as well as on new Bonjour results.
+    // once when the relay becomes ready and again after the last transfer.
     mutating func update(
-        _ peers: [DiscoveredPeer], fallbackPeer: String?, relayJustConnected: Bool = false,
+        _ peers: [DiscoveredPeer], fallbackPeer: String?, recheckRelay: Bool = false,
         transferring: Bool = false
     ) -> DiscoveredPeer? {
         if transferring, fallbackPeer != nil {
@@ -102,7 +102,7 @@ struct LANReturnTracker {
             guard peer.deviceIDHint == id, peer.platformHint == "android", let host = peer.host, peer.port == 42_458,
                   host.lowercased().hasSuffix(".local.") || host.lowercased().hasSuffix(".local")
             else { return false }
-            return relayJustConnected || !previous.contains { $0.deviceIDHint == id && $0.host == host && $0.port == peer.port }
+            return recheckRelay || !previous.contains { $0.deviceIDHint == id && $0.host == host && $0.port == peer.port }
         }
     }
 

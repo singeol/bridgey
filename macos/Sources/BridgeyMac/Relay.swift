@@ -4,6 +4,16 @@ import Network
 import Security
 import SwiftUI
 
+enum RelaySetupResult {
+    case accepted, alreadyConfigured, declined
+
+    init(response: Data, request: String) {
+        if response == Data("relay1:\(request):yes".utf8) { self = .accepted }
+        else if response == Data("relay1:\(request):configured".utf8) { self = .alreadyConfigured }
+        else { self = .declined }
+    }
+}
+
 struct RelayConfiguration: Codable, Equatable {
     let peer: String
     let host: String

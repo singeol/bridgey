@@ -80,15 +80,33 @@ final class LANReturnTests: XCTestCase {
     func testRelayRechecksExistingPeerOnceAfterTheHandshake() {
         var tracker = LANReturnTracker()
         XCTAssertNil(tracker.update([phone], fallbackPeer: nil))
-        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone", relayJustConnected: true), phone)
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone", recheckRelay: true), phone)
         XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
-        XCTAssertNil(tracker.update([phone], fallbackPeer: "other", relayJustConnected: true))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "other", recheckRelay: true))
         var invalid = phone
         invalid.port = 443
-        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", relayJustConnected: true))
+        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", recheckRelay: true))
         invalid.port = 42_458
         invalid.host = "phone.example.org"
-        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", relayJustConnected: true))
+        XCTAssertNil(tracker.update([invalid], fallbackPeer: "phone", recheckRelay: true))
+    }
+
+    func testRelayRechecksOnlyTheCurrentPhoneAfterTheLastTransfer() {
+        var tracker = LANReturnTracker()
+        XCTAssertNil(tracker.update([phone], fallbackPeer: nil))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone", recheckRelay: true, transferring: true))
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone", recheckRelay: true), phone)
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
+
+        // Wi-Fi disappears and returns with a new address while the transfer is active.
+        var moved = phone
+        moved.host = "new.local."
+        XCTAssertNil(tracker.update([], fallbackPeer: "phone", transferring: true))
+        XCTAssertNil(tracker.update([moved], fallbackPeer: "phone", transferring: true))
+        XCTAssertEqual(tracker.update([moved], fallbackPeer: "phone", recheckRelay: true), moved)
+        XCTAssertFalse(tracker.contains(phone))
+        XCTAssertNil(tracker.update([moved], fallbackPeer: "other", recheckRelay: true))
+        XCTAssertNil(tracker.update([], fallbackPeer: "phone", recheckRelay: true))
     }
 
     func testWrongPeerPortAndNonlocalHostsDoNotTriggerReturn() {

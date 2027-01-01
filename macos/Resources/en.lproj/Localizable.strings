@@ -146,6 +146,7 @@
 "ui.relay_paste" = "Paste";
 "ui.relay_send" = "Send to phone";
 "ui.relay_invalid" = "Check the setup code and local connection.";
+"ui.relay_already_configured" = "This phone already has a relay for this Mac. To replace it, remove the old relay in Bridgey settings on the phone and try again.";
 "ui.relay_failed" = "Relay setup failed. Check both devices and try again.";
 "ui.bt_wait" = "Choose Bluetooth in Bridgey on Android within 90 seconds. Then compare the codes.";
 "ui.bt_failed" = "Check Bluetooth access on both devices, then try again.";

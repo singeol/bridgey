@@ -130,6 +130,18 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         ))
     }
 
+    func testRelaySetupRequiresAnExactApprovalForThisRequest() {
+        func result(_ value: String) -> RelaySetupResult {
+            RelaySetupResult(response: Data(value.utf8), request: "current")
+        }
+        XCTAssertEqual(result("relay1:current:yes"), .accepted)
+        XCTAssertEqual(result("relay1:current:configured"), .alreadyConfigured)
+        for response in ["relay1:current:no", "relay1:old:yes", "relay1:old:configured",
+                         "relay1:current:yes:configured", "relay1:current:unknown", ""] {
+            XCTAssertEqual(result(response), .declined)
+        }
+    }
+
     func testRelayOpensSharedFrameAndLimitsActions() throws {
         let fields = ["peer": "mac", "host": "relay.example.org",
                       "access": String(repeating: "a", count: 64), "key": required("expectedKey")]

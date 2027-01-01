@@ -1,10 +1,11 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android and Mac 51.** Complete connectivity before work on remote
-input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
-screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
-QR, Bluetooth and a self-hosted relay are experimental in this branch.
-Test on real devices before promoting any of these paths to a release.
+**Bridgey 0.7.0 · Android and Mac 55.** See the [device checks](testing-0.7.md)
+and the [next milestones](../README.md#planned-releases). First comes
+post-quantum key exchange, followed by faster file transfers and public
+benchmarks on GitHub and bridgey.ai. Screen sharing comes next, then
+touchpad and keyboard controls. Keep 0.6 available for fixes.
+Update both devices to 0.7.0 before trying QR, Bluetooth or a self-hosted relay.
 
 ## What users should see
 
@@ -69,7 +70,7 @@ Android. Each endpoint can remove its configuration independently.
 - Try local discovery first and wait for a direct connection before dialing
   the configured server. Each installation is for one pair. Both endpoints
   must be online. Only Ping, battery status and clipboard are enabled by default.
-- In build 54, open the paired Mac in Android settings and turn on
+- In 0.7.0, open the paired Mac in Android settings and turn on
   **More features over relay**. Check the server name and approve once.
   A compatible Mac can then use files, links, media controls, Find Device,
   notifications and replies, and calls over the internet. Android still
@@ -90,7 +91,7 @@ Android. Each endpoint can remove its configuration independently.
   and revocation during a session. Verify that local use still works with
   the relay unreachable and that a forgotten device cannot reconnect.
 - Update public privacy disclosures and store permission declarations before
-  shipping this preview. Validate the first certificate issuance and renewal
+  shipping to stores. Validate the first certificate issuance and renewal
   on a real public host before recommending it for everyday use.
 
 ## Bluetooth without Wi-Fi
@@ -108,7 +109,7 @@ the phone. If the Mac was found but the connection failed, check both
 devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. Both devices exchange their feature settings
 for this pair. With build 51, the available features are battery, clipboard,
-Ping, media and files. Build 54 on both devices also supports the following.
+Ping, media and files. With 0.7.0 on both devices you can also use the following.
 
 - Use **Ring** to locate the other device. Stop the sound on either device.
 - Send a web link in either direction. The recipient chooses whether to open it.
