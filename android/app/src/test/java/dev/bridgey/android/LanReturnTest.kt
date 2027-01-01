@@ -15,11 +15,11 @@ import org.junit.Test
 
 class LanReturnTest {
     private val tracker = LanReturnTracker()
-    private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 1, "192.168.10.2", 42458)
+    private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 2, "192.168.10.2", 42458)
     private val trusted = setOf("mac", "other")
 
     @Test fun reverseDialIsOnlyForTheInterruptedTrustedSession() {
-        val peer = mac.copy(protocolVersionHint = 2)
+        val peer = mac.copy(protocolVersionHint = 3)
         assertNull(lanReconnectCandidate(listOf(peer), trusted, "phone", null))
         assertEquals(LanReconnect(peer, reverse = true),
             lanReconnectCandidate(listOf(peer), trusted, "phone", "mac"))
@@ -35,7 +35,7 @@ class LanReturnTest {
 
     @Test fun delayedReverseDialIsCancelledOrUsesOnlyTheUpdatedAddress() = runBlocking {
         withTimeout(5_000) {
-            val first = LanReconnect(mac.copy(protocolVersionHint = 2), reverse = true)
+            val first = LanReconnect(mac.copy(protocolVersionHint = 3), reverse = true)
             val routes = MutableStateFlow<LanReconnect?>(first)
             val waits = Channel<Long>(Channel.UNLIMITED)
             val advance = Channel<Unit>()

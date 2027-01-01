@@ -22,7 +22,11 @@ sources=()
 for file in macos/Sources/BridgeyMac/*.swift; do
     [[ "$file" == */BridgeyApp.swift ]] || sources+=("$file")
 done
+kem=macos/Sources/CBridgeyKEM
+clang -target "$(uname -m)-apple-macosx13.0" -isysroot "${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}" \
+    -I"$kem/upstream/mlkem" -O2 -c "$kem/BridgeyKEM.c" -o "$out/BridgeyKEM.o"
 swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
+    -I "$kem/include" "$out/BridgeyKEM.o" \
     -sdk "${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}" -warnings-as-errors \
     -whole-module-optimization -Onone "${sources[@]}" ci/MacInteropPeer.swift ci/BluetoothFilePeer.swift \
     ci/BluetoothActionPeer.swift -o "$out/mac-peer"

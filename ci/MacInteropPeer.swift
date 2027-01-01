@@ -104,7 +104,7 @@ final class MacInteropPeer {
         if reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
         reconnecting = true
         let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
-                                   platformHint: "android", protocolVersionHint: 2, host: "phone.local.", port: 42458)
+                                   platformHint: "android", protocolVersionHint: 3, host: "phone.local.", port: 42458)
         // Simulate fresh Bonjour results (or a missing phone advertisement).
         // Real traffic stays on loopback, even if a LAN device has this name.
         let peers = scenario == .mac ? [phone] : []
@@ -121,8 +121,7 @@ final class MacInteropPeer {
         let session = scenario.bluetooth ? Session(bluetooth: LoopbackBluetooth(connection))
                                          : Session(connection: connection, peerName: "Test", relay: relay)
         active = session
-        let key = P256.KeyAgreement.PrivateKey()
-        let pub = key.publicKey.x963Representation.base64EncodedString()
+        session.initiatedLocally = outgoing
         var finished = false
         session.onFailure = { [weak session] in
             guard let session, self.active === session else { return }
@@ -139,12 +138,12 @@ final class MacInteropPeer {
                           !outgoing || message.sessionId == session.id, let remote = message.publicKey,
                           message.deviceId == nil, message.deviceName == nil else { Self.fail("hello") }
                     session.id = message.sessionId
-                    let material = try pairingMaterial(privateKey: key, remoteKey: remote, sessionID: session.id)
-                    if !outgoing {
-                        session.send(PairingMessage(kind: "pairing.answer", sessionId: session.id, publicKey: pub))
-                    }
-                    session.pairingKey = material.key
-                    session.channel = PrivateChannel(sessionKey: material.key, initiator: outgoing)
+                    try session.acceptShare(remote)
+                    // Check ordering of the signed transcript and the displayed code across implementations.
+                    session.localTag = "mac"
+                    session.remoteTag = "phone"
+                    self.publish(Data(SHA256.hash(data: session.transcript())).base64EncodedString())
+                    self.publish(session.code!)
                     return
                 }
                 guard message.sessionId == session.id else { Self.fail("session") }
@@ -228,7 +227,7 @@ final class MacInteropPeer {
                 }
                 if outgoing {
                     session.id = UUID().uuidString.lowercased()
-                    session.send(PairingMessage(kind: "pairing.offer", sessionId: session.id, publicKey: pub))
+                    do { try session.sendOffer() } catch { Self.fail("offer") }
                 }
             }
         }

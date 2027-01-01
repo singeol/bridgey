@@ -13,6 +13,7 @@ __pycache__/
 # Android / Gradle
 .gradle/
 android/.idea/
+android/.kotlin/
 android/local.properties
 android/**/build/
 *.iml

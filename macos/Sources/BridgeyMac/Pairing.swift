@@ -699,8 +699,6 @@ final class PairingCoordinator: ObservableObject {
         current.selection = selection
         current.initiatedLocally = true
         current.id = UUID().uuidString.lowercased()
-        current.privateKey = P256.KeyAgreement.PrivateKey()
-        current.localEphemeralKey = current.privateKey!.publicKey.x963Representation.base64EncodedString()
         session?.close()
         session = current
         remoteBattery = nil
@@ -713,12 +711,8 @@ final class PairingCoordinator: ObservableObject {
         clearRemoteCall()
         scheduleConnectionTimeout(for: current)
         configure(current) { [weak current] in
-            guard let current, current.privateKey != nil else { return }
-            current.send(PairingMessage(
-                kind: "pairing.offer",
-                sessionId: current.id,
-                publicKey: current.localEphemeralKey
-            ))
+            guard let current else { return }
+            do { try current.sendOffer() } catch { current.onFailure?() }
         }
     }
 
@@ -1617,27 +1611,11 @@ final class PairingCoordinator: ObservableObject {
                 guard let publicKey = message.publicKey else { throw PairingError.invalidMessage }
                 current.id = message.sessionId
                 current.peerName = "Android"
-                current.remoteEphemeralKey = publicKey
-                let key = P256.KeyAgreement.PrivateKey()
-                current.privateKey = key
-                current.localEphemeralKey = key.publicKey.x963Representation.base64EncodedString()
-                let material = try pairingMaterial(privateKey: key, remoteKey: publicKey, sessionID: current.id)
-                current.code = material.code
-                current.pairingKey = material.key
-                current.send(PairingMessage(
-                    kind: "pairing.answer",
-                    sessionId: current.id,
-                    publicKey: current.localEphemeralKey
-                ))
-                current.channel = PrivateChannel(sessionKey: material.key, initiator: false)
+                try current.acceptShare(publicKey)
             case "pairing.answer":
                 guard current.initiatedLocally, current.pairingKey == nil, message.sessionId == current.id,
-                      let key = current.privateKey, let publicKey = message.publicKey else { throw PairingError.invalidMessage }
-                current.remoteEphemeralKey = publicKey
-                let material = try pairingMaterial(privateKey: key, remoteKey: publicKey, sessionID: current.id)
-                current.code = material.code
-                current.pairingKey = material.key
-                current.channel = PrivateChannel(sessionKey: material.key, initiator: true)
+                      let publicKey = message.publicKey else { throw PairingError.invalidMessage }
+                try current.acceptShare(publicKey)
                 try sendIntro(current)
             case "pairing.intro":
                 guard let channel = current.channel, current.remoteTag == nil,
@@ -2176,10 +2154,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func authTranscript(_ current: Session) -> Data {
-        let fields = current.initiatedLocally
-            ? [current.localTag, current.remoteTag!, current.localEphemeralKey, current.remoteEphemeralKey]
-            : [current.remoteTag!, current.localTag, current.remoteEphemeralKey, current.localEphemeralKey]
-        return Data((["bridgey-auth-v2", current.id] + fields).joined(separator: "\0").utf8)
+        current.transcript()
     }
 
     private func trustedIdentityKey(_ deviceID: String) -> String? {
@@ -2610,7 +2585,41 @@ final class Session {
     var localEphemeralKey = ""
     var remoteEphemeralKey = ""
     var id = ""
-    var privateKey: P256.KeyAgreement.PrivateKey?
+    private var offer: HybridHandshake.Offer?
+
+    func sendOffer() throws {
+        guard initiatedLocally, offer == nil, channel == nil else { throw PairingError.invalidMessage }
+        let pending = try HybridHandshake.Offer()
+        offer = pending
+        localEphemeralKey = pending.wire
+        send(PairingMessage(kind: "pairing.offer", sessionId: id, publicKey: pending.wire))
+    }
+
+    func acceptShare(_ wire: String) throws {
+        guard channel == nil else { throw PairingError.invalidMessage }
+        let material: HybridHandshake.Material
+        if initiatedLocally {
+            guard let pending = offer else { throw PairingError.invalidMessage }
+            offer = nil
+            material = try pending.finish(answer: wire, sessionID: id)
+        } else {
+            let response = try HybridHandshake.respond(to: wire, sessionID: id)
+            localEphemeralKey = response.wire
+            material = response.material
+            send(PairingMessage(kind: "pairing.answer", sessionId: id, publicKey: response.wire))
+        }
+        remoteEphemeralKey = wire
+        code = material.code
+        pairingKey = material.key
+        channel = PrivateChannel(sessionKey: material.key, initiator: initiatedLocally)
+    }
+
+    func transcript() -> Data {
+        initiatedLocally
+            ? HybridHandshake.transcript(id, localTag, remoteTag!, localEphemeralKey, remoteEphemeralKey)
+            : HybridHandshake.transcript(id, remoteTag!, localTag, remoteEphemeralKey, localEphemeralKey)
+    }
+
     var code: String?
     var pairingKey: Data?
     var localConfirmed = false
@@ -2659,13 +2668,12 @@ final class Session {
 
     private func encode(_ message: PairingMessage) throws -> Data {
         let data = try JSONEncoder().encode(message)
-        if let relay {
-            guard allowsRelayMessage(message.kind) else { throw PairingError.invalidMessage }
-            return try relay.seal(data)
+        if relay != nil && !allowsRelayMessage(message.kind) { throw PairingError.invalidMessage }
+        if let channel { return try channel.seal(data) }
+        guard message.kind == "pairing.offer" || message.kind == "pairing.answer" else {
+            throw PairingError.invalidMessage
         }
-        if message.kind == "pairing.offer" || message.kind == "pairing.answer" { return data }
-        guard let channel else { throw PairingError.invalidMessage }
-        return try channel.seal(data)
+        return try relay?.seal(data) ?? data
     }
 
     private func enqueueBluetooth(_ message: PairingMessage, on link: BluetoothTransport) -> Bool {
@@ -2721,7 +2729,7 @@ final class Session {
                 let line = Data(buffer[..<newline])
                 buffer.removeSubrange(...newline)
                 guard line.count <= limit else { throw PairingError.invalidMessage }
-                let frame = try relay?.open(line) ?? channel?.open(line) ?? line
+                let frame = try channel?.open(line) ?? relay?.open(line) ?? line
                 let message = try decodeProtocolMessage(frame)
                 lastReceivedAt = Date()
                 onMessage?(message)
@@ -2736,6 +2744,7 @@ final class Session {
     }
 
     func close() {
+        offer = nil
         connection?.cancel()
         bluetooth?.close()
     }

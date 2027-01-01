@@ -5,12 +5,12 @@ import XCTest
 
 final class LANReturnTests: XCTestCase {
     private let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
-                                       platformHint: "android", protocolVersionHint: 1,
+                                       platformHint: "android", protocolVersionHint: 2,
                                        host: "phone.local.", port: 42_458)
 
     func testReconnectRequiresCurrentTrustedAdvertisementAndDesignatedInitiator() {
         let current = DiscoveredPeer(serviceName: "fresh", deviceIDHint: "phone", deviceNameHint: "Phone",
-                                     platformHint: "android", protocolVersionHint: 2, host: "new.local.", port: 42_458)
+                                     platformHint: "android", protocolVersionHint: 3, host: "new.local.", port: 42_458)
         XCTAssertEqual(LANReconnect.candidate([current], localID: "mac", trusted: ["phone"]), current)
         XCTAssertNil(LANReconnect.candidate([], localID: "mac", trusted: ["phone"], target: "phone"))
         XCTAssertNil(LANReconnect.candidate([current], localID: "mac", trusted: ["phone"], target: "other"))

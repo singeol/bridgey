@@ -52,7 +52,7 @@ enum LANReconnect {
         peers.first { peer in
             guard let id = peer.deviceIDHint, trusted.contains(id), localID < id,
                   target == nil || id == target, peer.platformHint == "android",
-                  peer.protocolVersionHint == 2, peer.port == 42_458,
+                  peer.protocolVersionHint == HybridHandshake.version, peer.port == 42_458,
                   let host = peer.host?.lowercased() else { return false }
             return host.hasSuffix(".local.") || host.hasSuffix(".local")
         }

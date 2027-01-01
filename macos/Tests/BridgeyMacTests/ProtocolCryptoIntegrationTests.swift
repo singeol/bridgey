@@ -74,21 +74,35 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
     func testMacMatchesSharedPairingVectorInBothDirections() throws {
         let a = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyA"))
         let b = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyB"))
-        let fromA = try pairingMaterial(
-            privateKey: a,
-            remoteKey: required("publicKeyB"),
-            sessionID: required("sessionId")
-        )
-        let fromB = try pairingMaterial(
-            privateKey: b,
-            remoteKey: required("publicKeyA"),
-            sessionID: required("sessionId")
-        )
-
-        XCTAssertEqual(fromA.code, required("expectedCode"))
+        let expected = loadVector("hybrid-v3")
+        let secret = (0..<32).map(UInt8.init)
+        let fromA = try HybridHandshake.derive(a, data("publicKeyB"), secret, required("sessionId"), "offer", "answer")
+        let fromB = try HybridHandshake.derive(b, data("publicKeyA"), secret, required("sessionId"), "offer", "answer")
+        XCTAssertEqual(fromA.code, expected["expectedCode"])
         XCTAssertEqual(fromA.code, fromB.code)
-        XCTAssertEqual(fromA.key, data("expectedKey"))
+        XCTAssertEqual(fromA.key.base64EncodedString(), expected["expectedKey"])
         XCTAssertEqual(fromA.key, fromB.key)
+    }
+
+    func testHybridSharesAreFreshMandatoryAndSingleUse() throws {
+        let id = required("sessionId")
+        let first = try HybridHandshake.Offer()
+        let other = try HybridHandshake.Offer()
+        XCTAssertNotEqual(first.wire, other.wire)
+        let reply = try HybridHandshake.respond(to: first.wire, sessionID: id)
+        let client = try first.finish(answer: reply.wire, sessionID: id)
+        XCTAssertEqual(reply.material.key, client.key)
+        XCTAssertEqual(reply.material.code, client.code)
+        XCTAssertThrowsError(try first.finish(answer: reply.wire, sessionID: id))
+        XCTAssertNotEqual(try other.finish(answer: reply.wire, sessionID: id).key, client.key)
+        for invalid in [required("publicKeyA"), reply.wire, String(first.wire.dropLast()),
+                        first.wire.replacingOccurrences(of: "v3-", with: "v2-"), first.wire + "="] {
+            XCTAssertThrowsError(try HybridHandshake.respond(to: invalid, sessionID: id))
+        }
+        XCTAssertThrowsError(try HybridHandshake.Offer().finish(answer: required("publicKeyB"), sessionID: id))
+        let third = try HybridHandshake.Offer()
+        let remote = try HybridHandshake.respond(to: third.wire, sessionID: id)
+        XCTAssertNotEqual(try third.finish(answer: remote.wire, sessionID: id + "x").key, remote.material.key)
     }
 
     func testMacMatchesSharedProofAndAesGCMVector() throws {

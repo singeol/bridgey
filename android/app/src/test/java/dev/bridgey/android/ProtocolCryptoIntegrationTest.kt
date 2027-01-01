@@ -30,13 +30,43 @@ class ProtocolCryptoIntegrationTest {
     fun androidMatchesSharedPairingVectorInBothDirections() {
         val a = keyPair(vector.required("privateKeyA"), vector.required("publicKeyA"))
         val b = keyPair(vector.required("privateKeyB"), vector.required("publicKeyB"))
-        val fromA = Crypto.pairingMaterial(a, vector.required("publicKeyB"), vector.required("sessionId"))
-        val fromB = Crypto.pairingMaterial(b, vector.required("publicKeyA"), vector.required("sessionId"))
-
-        assertEquals(vector.required("expectedCode"), fromA.code)
+        val expected = Properties().apply {
+            File(System.getProperty("bridgey.repoRoot"), "protocol/test-vectors/hybrid-v3.properties")
+                .reader().use { load(it) }
+        }
+        fun derive(pair: KeyPair, peer: String) = HybridHandshake.derive(
+            pair, Base64.getDecoder().decode(vector.required(peer)), ByteArray(32) { it.toByte() },
+            vector.required("sessionId"), "offer", "answer",
+        )
+        val fromA = derive(a, "publicKeyB")
+        val fromB = derive(b, "publicKeyA")
+        assertEquals(expected.required("expectedCode"), fromA.code)
         assertEquals(fromA.code, fromB.code)
-        assertArrayEquals(Base64.getDecoder().decode(vector.required("expectedKey")), fromA.key)
+        assertArrayEquals(Base64.getDecoder().decode(expected.required("expectedKey")), fromA.key)
         assertArrayEquals(fromA.key, fromB.key)
+    }
+
+    @Test
+    fun hybridSharesAreFreshMandatoryAndSingleUse() {
+        val session = vector.required("sessionId")
+        val first = HybridHandshake.Offer()
+        val second = HybridHandshake.Offer()
+        val reply = HybridHandshake.respond(first.wire, session)
+        assertFalse(first.wire == second.wire)
+        val client = first.finish(reply.wire, session)
+        assertEquals(reply.material.code, client.code)
+        assertArrayEquals(reply.material.key, client.key)
+        assertTrue(runCatching { first.finish(reply.wire, session) }.isFailure)
+        assertFalse(second.finish(reply.wire, session).key.contentEquals(client.key))
+        for (invalid in listOf(vector.required("publicKeyA"), reply.wire, first.wire.dropLast(1),
+            first.wire.replaceFirst("v3", "v2"), first.wire + "=")) {
+            assertTrue(runCatching { HybridHandshake.respond(invalid, session) }.isFailure)
+        }
+        assertTrue(runCatching { HybridHandshake.Offer().finish(vector.required("publicKeyB"), session) }.isFailure)
+        val other = HybridHandshake.Offer()
+        val remote = HybridHandshake.respond(other.wire, session)
+        val wrong = other.finish(remote.wire, session + "x")
+        assertFalse(remote.material.key.contentEquals(wrong.key))
     }
 
     @Test

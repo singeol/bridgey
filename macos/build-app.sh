@@ -16,6 +16,7 @@ mkdir -p "$APP_PATH/Contents/MacOS"
 mkdir -p "$APP_PATH/Contents/Resources"
 cp ".build/$CONFIGURATION/BridgeyMac" "$APP_PATH/Contents/MacOS/BridgeyMac"
 cp "Resources/Info.plist" "$APP_PATH/Contents/Info.plist"
+cp "Sources/CBridgeyKEM/upstream/LICENSE" "$APP_PATH/Contents/Resources/mlkem-native-LICENSE.txt"
 for localization in Resources/*.lproj; do
   [ -d "$localization" ] || continue
   cp -R "$localization" "$APP_PATH/Contents/Resources/"

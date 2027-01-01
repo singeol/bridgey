@@ -1,6 +1,7 @@
 package dev.bridgey.android
 
 import dev.bridgey.core.discovery.DiscoveredPeer
+import dev.bridgey.core.discovery.NsdDiscoveryService
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -20,7 +21,8 @@ internal fun lanReconnectCandidate(
 ): LanReconnect? {
     for (peer in peers) {
         val id = peer.deviceIdHint ?: continue
-        if (id == localId || id !in trusted || peer.platformHint != "macos" || peer.protocolVersionHint != 2 ||
+        if (id == localId || id !in trusted || peer.platformHint != "macos" ||
+            peer.protocolVersionHint != NsdDiscoveryService.PROTOCOL_VERSION ||
             peer.port != 42_458 || peer.host.isNullOrBlank()) continue
         if (interrupted != null && id != interrupted) continue
         if (id == interrupted || localId < id) return LanReconnect(peer, reverse = localId > id)

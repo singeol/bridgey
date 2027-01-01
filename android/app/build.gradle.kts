@@ -16,8 +16,8 @@ android {
         applicationId = "dev.bridgey.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 55
-        versionName = "0.7.0"
+        versionCode = 56
+        versionName = "0.8.0-alpha.1"
     }
 
     signingConfigs {
@@ -53,6 +53,8 @@ kotlin {
 }
 
 dependencies {
+    // Lightweight ML-KEM API only. Leave the system and AndroidKeyStore providers intact.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     implementation("com.google.android.play:app-update:2.1.0")
     // Play Core brings in Fragment 1.0, which predates Activity Result launchers.
     implementation("androidx.fragment:fragment:1.8.9")

@@ -32,7 +32,7 @@ import org.junit.Test
 // clipboard, user files or trust store. Files use generated data in a temporary directory.
 class MacInteropTest {
     private val loopback = InetAddress.getByName("127.0.0.1")
-    private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 2, "mac.local.", 42458)
+    private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 3, "mac.local.", 42458)
     private fun id() = UUID.randomUUID().toString()
 
     @Test fun macReconnectsAndExchangesDataAfterSocketLoss() = scenario("mac")
@@ -68,21 +68,21 @@ class MacInteropTest {
                         val port = line().toInt()
                         if (mode == "qrRetry") {
                             // An automatic reconnection reaches the listener before the user scans.
-                            dial(port).use { exchange(it, outgoing = true, backgroundRetry = true) }
+                            dial(port).use { exchange(it, ::line, outgoing = true, backgroundRetry = true) }
                         }
-                        dial(port).use { exchange(it, outgoing = true, invitation = invitation) }
+                        dial(port).use { exchange(it, ::line, outgoing = true, invitation = invitation) }
                     }
-                    "bluetoothFiles", "bluetoothActions" -> server.accept().use { exchange(it, bluetoothMode = mode) }
+                    "bluetoothFiles", "bluetoothActions" -> server.accept().use { exchange(it, ::line, bluetoothMode = mode) }
                     "relay", "relayExtended" -> {
                         val profile = requireNotNull(RelayProfile.parse("mac", line()))
-                        server.accept().use { exchange(it, relay = profile.withExtendedAccess(mode == "relayExtended")) }
+                        server.accept().use { exchange(it, ::line, relay = profile.withExtendedAccess(mode == "relayExtended")) }
                     }
                     else -> {
-                        val first = server.accept().use { exchange(it) }
+                        val first = server.accept().use { exchange(it, ::line) }
                         // Closing the live socket triggers Session.onFailure on the Mac.
                         val second = if (mode == "mac") {
                             assertNull(lanReconnectCandidate(listOf(mac), setOf("mac"), "phone", null))
-                            server.accept().use { exchange(it) }
+                            server.accept().use { exchange(it, ::line) }
                         } else {
                             val route = lanReconnectCandidate(listOf(mac), setOf("mac"), "phone", "mac")
                             assertTrue(requireNotNull(route).reverse)
@@ -92,7 +92,7 @@ class MacInteropTest {
                                     val watcher = launch {
                                         flowOf(route).watchIdleLan(cooldown = { 0L }) {
                                             assertEquals(mac, it.peer)
-                                            restored.complete(dial().use { socket -> exchange(socket, outgoing = true) })
+                                            restored.complete(dial().use { socket -> exchange(socket, ::line, outgoing = true) })
                                         }
                                     }
                                     try { restored.await() } finally { watcher.cancelAndJoin() }
@@ -124,7 +124,7 @@ class MacInteropTest {
     }
 
     private fun exchange(
-        socket: Socket, outgoing: Boolean = false, invitation: LocalInvitation? = null, relay: RelayProfile? = null,
+        socket: Socket, peerLine: () -> String, outgoing: Boolean = false, invitation: LocalInvitation? = null, relay: RelayProfile? = null,
         backgroundRetry: Boolean = false, bluetoothMode: String? = null,
     ): String {
         socket.soTimeout = 5_000
@@ -136,25 +136,24 @@ class MacInteropTest {
             if (session.id.isNotEmpty()) assertEquals(session.id, message.sessionId)
             return message
         }
-        val pair = Crypto.generateKeyPair()
-        fun hello(kind: String) {
-            assertTrue(session.send(Message(kind, session.id, publicKey = Crypto.encodePublicKey(pair))))
-        }
+        session.initiatedLocally = outgoing
         val remote = if (outgoing) {
             session.id = id()
-            hello("pairing.offer")
+            session.sendOffer()
             read("pairing.answer")
         } else {
-            read("pairing.offer").also {
-                session.id = UUID.fromString(it.sessionId).toString()
-                hello("pairing.answer")
-            }
+            read("pairing.offer").also { session.id = UUID.fromString(it.sessionId).toString() }
         }
         assertNull(remote.deviceId)
         assertNull(remote.deviceName)
-        val key = Crypto.pairingMaterial(pair, requireNotNull(remote.publicKey), session.id).key
-        val channel = PrivateChannel(key, initiator = outgoing)
-        session.channel = channel
+        session.acceptShare(requireNotNull(remote.publicKey))
+        session.localTag = "phone"
+        session.remoteTag = "mac"
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(session.transcript())
+        assertEquals(Base64.getEncoder().encodeToString(hash), peerLine())
+        assertEquals(session.code, peerLine())
+        val key = requireNotNull(session.pairingKey)
+        val channel = requireNotNull(session.channel)
         if (invitation != null || backgroundRetry) {
             val tag = channel.tag("phone", "test-phone", local = true)
             assertTrue(session.send(Message("pairing.intro", session.id, deviceId = tag, messageId = invitation?.id)))

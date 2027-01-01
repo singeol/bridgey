@@ -1,6 +1,50 @@
 # Bridgey native protocol
 
-## Build 48 (0.7.0-alpha.11)
+## Hybrid handshake in development builds from 56
+
+Upgrade both peers together. DNS-SD advertises version 3 and excludes older
+candidates. The rotating hint and saved identity pins keep their v2 format.
+QR, manual connections, Bluetooth and a previously configured relay all
+require the same two-message handshake. A trusted pair can reconnect without
+a reset. A v2 client cannot join a v3 session, even through QR. There is no
+suite negotiation or retry with a classical-only handshake.
+
+Use a new P-256 key pair on each side for every connection. The offerer
+also creates a one-use ML-KEM-768 key pair. The existing JSON publicKey
+field carries the literal prefix `v3-p256-mlkem768:` followed by canonical
+padded Base64 of the concatenation below. Each EC point is an uncompressed
+65-byte X9.63 point.
+
+| Message | First bytes | Remaining bytes |
+| --- | --- | --- |
+| pairing.offer | Offerer's EC point | ML-KEM encapsulation key (1184 bytes) |
+| pairing.answer | Answerer's EC point | ML-KEM ciphertext (1088 bytes) |
+
+HKDF-SHA-256 input is the 32-byte P-256 shared secret followed by the
+32-byte ML-KEM shared secret. Salt is SHA-256 of the UTF-8 fields
+`bridgey-pairing-v3`, session UUID, offer publicKey and answer publicKey,
+in that order, separated by a single NUL with no trailing NUL. The info
+string is `bridgey-session-v3`. The first 32 output bytes supply the session
+key. Interpret the remaining four as unsigned big-endian, reduce modulo
+1,000,000 and left-pad with zeros for the comparison code.
+
+The signed transcript uses the v2 field order below with the domain
+`bridgey-auth-v3` and both complete publicKey strings. Preserve the existing
+directional v2 channel labels, identity tags, confirmation proofs and trust
+checks. For relay connections, the stored profile key protects both initial
+messages inside TLS. Switch to the fresh directional keys for **all**
+subsequent frames, just as on direct connections. A failed authentication
+closes the connection. No content should be accepted before confirmation.
+
+[ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) adds protection for
+recorded sessions against future decryption. Device authentication still uses
+P-256 signatures and first pairing requires the user's comparison. This is
+a Bridgey protocol with no independent review or FIPS validation claimed.
+The shared hybrid-v3 fixture tests the combiner with the crypto-v1 EC fixture,
+a synthetic 00..1f KEM secret and ASCII placeholders `offer` and `answer`.
+The loopback suite uses actual fresh contributions in both directions.
+
+## Historical build 48 (0.7.0-alpha.11)
 
 Upgrade both clients together. Old sessions fail closed. Previously saved
 identity pins remain on each device. Discovery publishes a fresh UUID alias

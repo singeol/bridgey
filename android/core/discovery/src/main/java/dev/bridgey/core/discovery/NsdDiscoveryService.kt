@@ -160,7 +160,7 @@ class NsdDiscoveryService(
     companion object {
         const val SERVICE_TYPE = "_bridgey._tcp."
         const val DEFAULT_PORT = 42_458
-        const val PROTOCOL_VERSION = 2
+        const val PROTOCOL_VERSION = 3
         private const val TAG = "Bridgey"
     }
 }

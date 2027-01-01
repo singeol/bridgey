@@ -169,13 +169,13 @@ devices still need physical testing.
 
 ### v0.8.0 — post-quantum protection for device connections
 
-Bridgey currently uses ephemeral P-256 key agreement and AES-GCM for feature
-data. The first upgrade will protect how the phone and Mac establish a
-session key over LAN, Bluetooth and Relay. This work is planned for both clients.
+Development build 56 requires both clients to use [protocol v3](docs/protocol.md).
+It combines ephemeral P-256 and ML-KEM-768 for each session. Existing pairs
+retain their signing identities. The public 0.7 release still uses v2.
 
-- [ ] Evaluate a hybrid key exchange using [ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final) and classical key agreement through maintained libraries on Android and macOS.
-- [ ] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
-- [ ] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
+- [x] Evaluate a hybrid key exchange using [ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final) and classical key agreement through maintained libraries on Android and macOS.
+- [x] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
+- [x] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
 - [ ] Test first pairing on LAN and Bluetooth, then reconnect trusted devices over all three routes. Cover upgrades and mixed versions across Kotlin and Swift. Measure connection time and handshake size.
 - [ ] Document what the negotiated mode protects. Track device signatures separately from session key establishment and review the design before release.
 

@@ -1,0 +1,5 @@
+module CBridgeyKEM {
+    header "BridgeyKEM.h"
+    link framework "Security"
+    export *
+}

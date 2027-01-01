@@ -12,7 +12,14 @@ security advisory feature rather than a public issue. Include affected commit,
 reproduction steps, impact, and any suggested mitigation. Do not include real
 clipboard or notification content.
 
-## Testing build 48
+## Development builds from 56
+
+[Protocol v3](docs/protocol.md) requires ephemeral P-256 and ML-KEM-768
+on every route. Upgrade both peers together. Long-term device signatures
+still use P-256. Protect the endpoint and check the first pairing code.
+The hybrid construction needs independent review before a public release.
+
+## Historical testing build 48
 
 Both clients must support the new handshake. Discovery hides the configured
 device name and replaces the clear installation identifier with a rotating

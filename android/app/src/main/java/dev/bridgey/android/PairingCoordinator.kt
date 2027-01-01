@@ -48,7 +48,6 @@ import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -1311,19 +1310,6 @@ class PairingCoordinator(
         if (relay == null && !current.bluetooth) {
             diagnostics.record("transport", "lan_ready", if (initiatedLocally) "outgoing" else "incoming")
         }
-        if (initiatedLocally) {
-            current.peerName = peerHint ?: "Mac"
-            current.keyPair = Crypto.generateKeyPair()
-            current.localEphemeralKey = Crypto.encodePublicKey(current.keyPair!!)
-            current.id = UUID.randomUUID().toString()
-            current.send(
-                Message(
-                    kind = "pairing.offer",
-                    sessionId = current.id,
-                    publicKey = current.localEphemeralKey,
-                ),
-            )
-        }
         // L2CAP streams have no SO_TIMEOUT. Close a stalled read from an independent job.
         val watchdog = if (current.bluetooth) scope.launch {
             while (session === current) {
@@ -1340,6 +1326,11 @@ class PairingCoordinator(
             }
         } else null
         val result = runCatching {
+            if (initiatedLocally) {
+                current.peerName = peerHint ?: "Mac"
+                current.id = UUID.randomUUID().toString()
+                current.sendOffer()
+            }
             while (true) {
                 try {
                     val message = current.readMessage { session === current } ?: break
@@ -1443,28 +1434,11 @@ class PairingCoordinator(
                 require(!current.initiatedLocally && current.pairingKey == null)
                 current.id = message.sessionId
                 current.peerName = "Mac"
-                current.remoteEphemeralKey = message.publicKey ?: return
-                current.keyPair = Crypto.generateKeyPair()
-                current.localEphemeralKey = Crypto.encodePublicKey(current.keyPair!!)
-                val material = Crypto.pairingMaterial(current.keyPair!!, current.remoteEphemeralKey, current.id)
-                current.code = material.code
-                current.pairingKey = material.key
-                current.send(
-                    Message(
-                        kind = "pairing.answer",
-                        sessionId = current.id,
-                        publicKey = current.localEphemeralKey,
-                    ),
-                )
-                current.channel = PrivateChannel(material.key, initiator = false)
+                current.acceptShare(requireNotNull(message.publicKey))
             }
             "pairing.answer" -> {
                 require(current.initiatedLocally && current.pairingKey == null && message.sessionId == current.id)
-                current.remoteEphemeralKey = requireNotNull(message.publicKey)
-                val material = Crypto.pairingMaterial(current.keyPair!!, current.remoteEphemeralKey, current.id)
-                current.code = material.code
-                current.pairingKey = material.key
-                current.channel = PrivateChannel(material.key, initiator = true)
+                current.acceptShare(requireNotNull(message.publicKey))
                 sendIntro(current)
             }
             "pairing.intro" -> {
@@ -1897,14 +1871,7 @@ class PairingCoordinator(
         completeIfConfirmed(current)
     }
 
-    private fun authTranscript(current: Session): ByteArray {
-        val fields = if (current.initiatedLocally) {
-            listOf(current.localTag, current.remoteTag!!, current.localEphemeralKey, current.remoteEphemeralKey)
-        } else {
-            listOf(current.remoteTag!!, current.localTag, current.remoteEphemeralKey, current.localEphemeralKey)
-        }
-        return (listOf("bridgey-auth-v2", current.id) + fields).joinToString("\u0000").toByteArray()
-    }
+    private fun authTranscript(current: Session): ByteArray = current.transcript()
 
     private fun completeIfConfirmed(current: Session) {
         if (current.localConfirmed && current.remoteConfirmed) {
@@ -2102,7 +2069,40 @@ class PairingCoordinator(
         var initiatedLocally = false
         var localEphemeralKey = ""
         var remoteEphemeralKey = ""
-        var keyPair: KeyPair? = null
+        @Volatile private var offer: HybridHandshake.Offer? = null
+
+        fun sendOffer() {
+            check(initiatedLocally && offer == null && channel == null)
+            val pending = HybridHandshake.Offer()
+            offer = pending
+            localEphemeralKey = pending.wire
+            check(send(Message("pairing.offer", id, publicKey = pending.wire)))
+        }
+
+        fun acceptShare(wire: String) {
+            check(channel == null)
+            val material = if (initiatedLocally) {
+                val pending = checkNotNull(offer)
+                offer = null
+                pending.finish(wire, id)
+            } else {
+                val response = HybridHandshake.respond(wire, id)
+                localEphemeralKey = response.wire
+                check(send(Message("pairing.answer", id, publicKey = response.wire)))
+                response.material
+            }
+            remoteEphemeralKey = wire
+            code = material.code
+            pairingKey = material.key
+            channel = PrivateChannel(material.key, initiator = initiatedLocally)
+        }
+
+        fun transcript(): ByteArray = if (initiatedLocally) {
+            HybridHandshake.transcript(id, localTag, remoteTag!!, localEphemeralKey, remoteEphemeralKey)
+        } else {
+            HybridHandshake.transcript(id, remoteTag!!, localTag, remoteEphemeralKey, localEphemeralKey)
+        }
+
         var code: String? = null
         var pairingKey: ByteArray? = null
         var localConfirmed = false
@@ -2117,7 +2117,7 @@ class PairingCoordinator(
             ) ?: return null
             if (!isCurrent()) return null
             lastReceivedAtMillis = elapsed()
-            val frame = relay?.open(line) ?: channel?.open(line) ?: line
+            val frame = channel?.open(line) ?: relay?.open(line) ?: line
             require(frame.toByteArray().size <= MAX_PROTOCOL_FRAME_BYTES)
             return Message.decode(frame)
         }
@@ -2127,10 +2127,9 @@ class PairingCoordinator(
                 if (bluetooth && message.kind !in BluetoothService.kinds) return false
                 if (relay != null && !allowsRelayMessage(message.kind)) return false
                 val frame = message.encode()
-                val wire = when {
-                    relay != null -> relay.seal(frame)
-                    message.kind == "pairing.offer" || message.kind == "pairing.answer" -> frame
-                    else -> requireNotNull(channel).seal(frame)
+                val wire = channel?.seal(frame) ?: run {
+                    require(message.kind == "pairing.offer" || message.kind == "pairing.answer")
+                    relay?.seal(frame) ?: frame
                 }
                 writer.write(wire)
                 writer.newLine()
@@ -2142,7 +2141,11 @@ class PairingCoordinator(
             return result.isSuccess
         }
 
-        fun close() = runCatching { socket.close() }.let { Unit }
+        fun close() {
+            runCatching { socket.close() }
+            offer?.close()
+            offer = null
+        }
 
         val quickSequence = QuickRequestSequence()
 
@@ -2328,26 +2331,9 @@ internal object Crypto {
         initialize(ECGenParameterSpec("secp256r1"))
     }.generateKeyPair()
 
-    fun encodePublicKey(pair: KeyPair): String {
+    fun rawPublicKey(pair: KeyPair): ByteArray {
         val public = pair.public as java.security.interfaces.ECPublicKey
-        val raw = byteArrayOf(4) + fixed(public.w.affineX) + fixed(public.w.affineY)
-        return java.util.Base64.getEncoder().encodeToString(raw)
-    }
-
-    fun pairingMaterial(pair: KeyPair, remoteBase64: String, sessionId: String): PairingMaterial {
-        val agreement = KeyAgreement.getInstance("ECDH")
-        agreement.init(pair.private)
-        agreement.doPhase(decodePublicKey(java.util.Base64.getDecoder().decode(remoteBase64)), true)
-        val sharedSecret = agreement.generateSecret()
-        val salt = MessageDigest.getInstance("SHA-256").digest(sessionId.toByteArray())
-        val extract = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(salt, "HmacSHA256")) }
-        val prk = extract.doFinal(sharedSecret)
-        val expand = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(prk, "HmacSHA256")) }
-        val output = expand.doFinal("bridgey-pairing-v1".toByteArray() + byteArrayOf(1))
-        val number = ((output[0].toLong() and 0xff) shl 24) or
-            ((output[1].toLong() and 0xff) shl 16) or
-            ((output[2].toLong() and 0xff) shl 8) or (output[3].toLong() and 0xff)
-        return PairingMaterial((number % 1_000_000).toString().padStart(6, '0'), output)
+        return byteArrayOf(4) + fixed(public.w.affineX) + fixed(public.w.affineY)
     }
 
     fun confirmationProof(key: ByteArray, sessionId: String, deviceId: String, identityKey: String): String {
@@ -2399,7 +2385,7 @@ internal object Crypto {
         }.verify(java.util.Base64.getDecoder().decode(signature))
     }.getOrDefault(false)
 
-    private fun decodePublicKey(raw: ByteArray): java.security.PublicKey {
+    fun decodePublicKey(raw: ByteArray): java.security.PublicKey {
         require(raw.size == 65 && raw[0] == 4.toByte())
         val parameters = AlgorithmParameters.getInstance("EC").apply {
             init(ECGenParameterSpec("secp256r1"))

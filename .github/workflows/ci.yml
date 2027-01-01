@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, "release/0.6", "release/0.7"]
+    branches: [main, "release/0.6", "release/0.7", "release/0.8", "release/0.9", "release/0.10", "release/0.11"]
   pull_request:
 
 permissions:
@@ -97,14 +97,14 @@ jobs:
           name: Bridgey-macOS-debug
           path: macos/BridgeyMac-debug.zip
       - name: Package macOS for device testing
-        if: github.ref == 'refs/heads/release/0.6' || github.ref == 'refs/heads/release/0.7'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
         working-directory: macos
         run: |
           ./package-release.sh
           codesign --verify --deep --strict --verbose=2 .build/release/Bridgey.app
           hdiutil verify dist/Bridgey-macOS.dmg
       - uses: actions/upload-artifact@v7
-        if: github.ref == 'refs/heads/release/0.6' || github.ref == 'refs/heads/release/0.7'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
         with:
           name: Bridgey-macOS-release-candidate
           path: |
