@@ -1,35 +1,56 @@
-# Bridgey v0.7.0-alpha.1 — Keynote remote
+# Bridgey 0.7.0 — More ways to connect
 
-Use a paired Android phone to start a Keynote slideshow on your Mac, advance
-through builds or slides, go back, and end the show.
+**Update both Android and Mac to 0.7.0 (build 55).** The two devices now
+use a new discovery and pairing protocol. Install over your current apps
+to keep saved pairs. An older 0.6 client cannot connect to 0.7.
 
-1. Open a presentation in Keynote and connect the two Bridgey clients.
-2. On the Mac, turn on **Settings → Features → Keynote remote**. Open the
-   Bridgey menu for the connected phone, choose **Allow Keynote remote for
-   this connection**, and approve the macOS Automation prompt.
-3. On Android, use the **Keynote remote** controls. **Next slide** advances
-   the next build when the slide contains animations.
-4. To revoke access, click **Keynote** in the Mac menu bar and choose
-   **Stop Keynote remote**. The slideshow can continue on the Mac.
-   Disconnecting also revokes access, including for previously paired phones.
+## Connect without typing an IP address
 
-## Testing the alpha
+- On the same network, pick the nearby device, compare the six digits
+  and confirm on the other device. Nearby devices see a temporary label
+  before authentication.
+- If discovery fails, choose **Show QR code** on Mac. Scan it with
+  Bridgey or a compatible phone camera. A new pair requires confirmation
+  on both screens. QR still needs a working local connection.
+- Without shared Wi-Fi, choose **Bluetooth** on Mac, then on Android 12
+  or later. You can transfer files and use the enabled features of your pair.
+- On different networks, use an optional [self-hosted relay](https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md)
+  for a previously paired phone and Mac. No Bridgey account is required.
 
-Use build 26 on both devices. Verify all four controls on an open deck, then
-stop the remote on the Mac during playback. The controls should disappear on
-Android. Reconnect and confirm that they return only after a new local grant.
-Also try denying Automation access and opening Bridgey with Keynote closed.
+## Choose what crosses the internet
 
-The remote targets the running Keynote application. A delivery confirmation
-means macOS sent the command. The presentation determines what happens at
-the first or last slide. Touchpad, keyboard and laser pointer support remain
-on the 0.7 roadmap.
+Relay starts with Ping, battery status and clipboard. In Android settings,
+open the paired Mac and approve **More features over relay** to allow file
+transfers, links, media controls, Find Device, notifications, replies and
+calls. Both devices must allow each feature. Mobile data charges may apply.
+The relay can see connection metadata and traffic volume.
 
-## USB tethering prototype
+Bridgey prefers a direct connection when Wi-Fi returns. A transfer in
+progress can finish over Relay before switching back. An interrupted
+Wi-Fi transfer requires a manual retry before sending again.
 
-The source tree includes a developer tool for the Samsung USB tethering
-profile `04e8:6864`. On a connected phone, the tool exchanged Ethernet frames
-over RNDIS and received a DHCP offer. System-wide internet sharing on macOS
-is still in development. [USB test results and driver plan](https://github.com/singeol/bridgey/blob/v0.7.0-alpha.1/docs/usb-tethering.md).
+## Other changes
+
+- Check for updates manually in Settings on either device.
+- Share live call status and controls only when enabled on Android.
+  Direct dialing has a separate switch and needs a fresh opt-in.
+  Call audio stays on the phone.
+- The Mac explains how to replace an existing relay profile on the phone.
+  It also checks for a direct connection after a relay transfer finishes
+  or is cancelled.
+
+## Installation and testing
+
+Install **Bridgey-Android.apk** on Android 8 or later. Quit Bridgey on
+your Apple silicon Mac running macOS 13 or later and replace the app
+using **Bridgey-macOS.dmg** or **Bridgey-macOS.zip**. The APK uses the
+existing signing certificate. The Mac build is ad hoc signed and has
+not been notarized by Apple.
+
+The two-device checks used a Samsung Galaxy S25+ and a Mac on build 54.
+They included Bluetooth, QR, calls, notifications and file transfers
+across networks. Build 55 adds the two relay fixes above. Revocation
+during an unfinished relay transfer and recovery on networks where only
+the Mac can initiate a direct connection still need device verification.
 
 Built with the assistance of [OpenAI Codex](https://openai.com/codex/).

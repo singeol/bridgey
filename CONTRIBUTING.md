@@ -7,7 +7,7 @@ For feature plans, start with the [roadmap](docs/roadmap.md).
 
 - Reproduce issues on the affected version. Include both app versions, the OS versions, connection type, expected result and what happened. Use sample data and remove personal information.
 - Report security problems [privately](SECURITY.md). Keep pairing codes, signing keys and relay setup codes out of reports.
-- Check out `v0.6.0` to reproduce the stable release. Use `release/0.7` for QR, Bluetooth and relay work. The default branch also contains separate experiments.
+- Check out `v0.7.0` to reproduce the stable release. Use `release/0.7` for QR, Bluetooth and relay work. The default branch also contains separate experiments.
 - Run the commands below from the repository root in separate shells. In a pull request, list the checks you ran and identify anything still waiting for real devices.
 
 ## Repository

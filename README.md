@@ -2,7 +2,7 @@
 
 [![Bridgey connects Android and Mac over Wi-Fi](website/assets/bridgey-preview.png)](https://bridgey.ai/)
 
-**Share files, copy text and control Mac music from Android over your own Wi-Fi.**
+**Share files, copy text and control Mac music from Android over Wi-Fi, Bluetooth or your own relay.**
 Bridgey runs on your phone and in the Mac menu bar. No account, telemetry or cloud service required.
 
 [Try the interactive demo](https://bridgey.ai/#try) · [Setup guide](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/) · [Join the Google Play test list](https://bridgey.ai/testing/)
@@ -16,18 +16,17 @@ you use in Google Play. Keep your address and pairing codes out of public issues
 When the test opens, follow the invitation to join in Google Play and stay
 enrolled for at least 14 consecutive days. Try sending a file over Wi-Fi,
 pairing by QR code and reconnecting after sleep. Tell us where you got stuck.
-[Mac build 48 and setup instructions](https://bridgey.ai/testing/mac/) are for
-Android build 48. Update both devices together.
+Use the [matching Mac build](https://bridgey.ai/testing/mac/) if your invitation specifies a test version.
 
-## Install Bridgey 0.6.0
+## Install Bridgey 0.7.0
 
 | Device | Stable download | Requires |
 | --- | --- | --- |
-| Android phone | [Android APK](https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-Android.apk) | Android 8 or later |
-| Mac | [macOS DMG](https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-macOS.dmg) | Apple silicon, macOS 13 or later |
+| Android phone | [Android APK](https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-Android.apk) | Android 8 or later |
+| Mac | [macOS DMG](https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-macOS.dmg) | Apple silicon, macOS 13 or later |
 
-Update both apps. The APK is signed. The Mac app has an ad hoc signature and has not been notarized by Apple.
-[Release notes and SHA-256 checksums](https://github.com/singeol/bridgey/releases/tag/v0.6.0)
+**Update both devices to 0.7.0.** Install over your current apps to keep your saved pairs. Version 0.6 uses an older handshake. The APK is signed. The Mac app has an ad hoc signature and has not been notarized by Apple.
+[Release notes and SHA-256 checksums](https://github.com/singeol/bridgey/releases/tag/v0.7.0)
 
 <details>
 <summary>Install the Mac app with Homebrew</summary>
@@ -43,8 +42,16 @@ If Homebrew asks you to trust the cask, run
 </details>
 
 1. Open Bridgey on both devices on the same Wi-Fi network. On your Mac, click the menu bar icon.
-2. Select your device. Check that the six digits match before confirming on both screens.
+2. Select a nearby device. Compare the six digits, then confirm on the other device.
 3. Copy text on Android, choose **Send clipboard**, then press **⌘V** on the Mac.
+
+If discovery fails, scan the Mac’s QR code and confirm a new pair on both screens.
+For nearby devices without Wi-Fi, select **Bluetooth** on Mac, then on Android 12+.
+Across networks, you can [host a relay](https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md)
+for a trusted pair. Relay starts with Ping, battery and clipboard. Approve
+additional features on your phone before sending files or notifications.
+Mobile data charges may apply.
+[Download the relay package](https://github.com/singeol/bridgey/releases/download/v0.7.0/bridgey-relay.tar.gz) · [SHA-256](https://github.com/singeol/bridgey/releases/download/v0.7.0/SHA256SUMS-Relay.txt)
 
 [Can't find your device?](https://bridgey.ai/docs/#troubleshooting)
 
@@ -62,7 +69,10 @@ Screenshots use sample data. [See the full gallery in light and dark mode](https
 
 ## Roadmap
 
-**0.7 is in testing.** QR pairing, Bluetooth and an optional self-hosted relay are in the [connectivity branch](https://github.com/singeol/bridgey/tree/release/0.7). The stable downloads above use the local network.
+After 0.7 we plan to introduce post-quantum key exchange, then improve file
+transfer speeds and reduce data usage. We’ll publish benchmarks here and on
+[bridgey.ai](https://bridgey.ai/). Screen sharing will come next, followed by
+touchpad, keyboard and presentation controls.
 
 [Roadmap and experiments](docs/roadmap.md) · [Documentation index](docs/README.md) · [Build from source](CONTRIBUTING.md)
 

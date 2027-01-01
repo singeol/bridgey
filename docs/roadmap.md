@@ -5,26 +5,25 @@
 
 ## 0.7 · Connect without typing an IP address
 
-[0.6.0](https://github.com/singeol/bridgey/releases/tag/v0.6.0) connects over a shared local network.
-The [connectivity preview](https://github.com/singeol/bridgey/tree/release/0.7)
-is separate from the stable downloads. These are the checks we want to finish before release.
+[Bridgey 0.7.0](https://github.com/singeol/bridgey/releases/tag/v0.7.0) is available for Android and Mac.
+Update both devices. These checks guide follow-up work across different phones and networks.
 
-| Situation | What to try in the preview | What still needs testing |
+| Situation | What to try | Regression checks |
 | --- | --- | --- |
 | Same Wi-Fi | Pick a nearby device, compare the code, confirm on the other device | First pairing, cancellation, sleep and reconnect |
 | Discovery fails | Scan the Mac's QR code with the system camera or Bridgey | Portrait mode, expired codes and hotspots. The devices still need a working local route. |
 | No shared network | Choose Bluetooth on Mac, then in Bridgey on Android 12+ | Transfer reliability, controls and return to Wi-Fi |
 | Different networks | Approve a self-hosted relay for an existing pair | Mobile data, server outages and return to the same trusted Mac over LAN |
 
-In the current preview, **Bluetooth** supports Ping, battery status, clipboard and music.
-**Relay** supports Ping, battery status and clipboard. The goal is to support all
-enabled features, including files, on both routes. Before sending additional
-data through a relay, ask once on Android for that server and pair. Respect
-the existing feature switches and let either side revoke access.
+With **0.7.0 on both devices**, Bluetooth supports file transfers, links,
+media controls, Find Device, notifications, replies and calls. Relay starts
+with Ping, battery status and clipboard. To use the other features through
+a relay, approve that server for that pair on Android. Each device's feature
+switches still apply. Earlier previews may offer fewer features.
 
-- [Connection guide](https://github.com/singeol/bridgey/blob/release/0.7/docs/connectivity.md)
-- [Device test plan](https://github.com/singeol/bridgey/blob/release/0.7/docs/testing-0.7.md)
-- [Run a relay on your own server (in Russian)](https://github.com/singeol/bridgey/blob/release/0.7/relay/README.md)
+- [Connection guide](https://github.com/singeol/bridgey/blob/v0.7.0/docs/connectivity.md)
+- [Device test plan](https://github.com/singeol/bridgey/blob/v0.7.0/docs/testing-0.7.md)
+- [Run a relay on your own server (in Russian)](https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md)
 
 ## Distribution and community
 
@@ -35,9 +34,47 @@ the existing feature switches and let either side revoke access.
 
 ## Planned releases
 
-These milestones describe priorities. Timing and scope can change as we test.
+The order below reflects our priorities. Version numbers may change as we test.
 
-### v0.8.0 — remote input and presentations
+### v0.8.0 — post-quantum protection for device connections
+
+Bridgey currently uses ephemeral P-256 key agreement and AES-GCM for feature
+data. The first upgrade will protect how the phone and Mac establish a
+session key over LAN, Bluetooth and Relay. This work is planned for both clients.
+
+- [ ] Evaluate a hybrid key exchange using [ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final) and classical key agreement through maintained libraries on Android and macOS.
+- [ ] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
+- [ ] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
+- [ ] Test first pairing on LAN and Bluetooth, then reconnect trusted devices over all three routes. Cover upgrades and mixed versions across Kotlin and Swift. Measure connection time and handshake size.
+- [ ] Document what the negotiated mode protects. Track device signatures separately from session key establishment and review the design before release.
+
+### v0.9.0 — faster file transfers and public benchmarks
+
+- [ ] Measure both directions over local Wi-Fi, Bluetooth and a self-hosted relay before tuning the transfer protocol. Repeat the same tests after each change.
+- [ ] Reduce bytes sent per file and time spent waiting for acknowledgements. Profile encoding, chunk sizes, buffering and memory use with encryption enabled.
+- [ ] Verify each received file against its SHA-256 digest. Test cancellation, partial-file cleanup, reconnects and multi-gigabyte transfers. An interrupted LAN transfer must never resume on mobile data without consent.
+
+Generate the website charts and README comparison from one versioned dataset.
+
+| Where | What readers will get |
+| --- | --- |
+| GitHub repository | A repeatable benchmark command, test procedure, sanitized CSV or JSON results by build, and a comparison table linked from the README. |
+| [bridgey.ai](https://bridgey.ai/) | Charts comparing routes, directions and releases, including time to finish, useful throughput and network traffic. Link each chart to the source measurements and methodology. |
+
+Run repeated transfers of identical synthetic files on the same devices.
+Report file size, app and OS versions, connection type, network conditions,
+run count, median and range. Measure useful throughput from file bytes and
+elapsed time through verified receipt. Report network bytes separately.
+Keep loopback tests separate from physical-device results and flag failed
+runs. QR starts a connection, so count the route that carries the file.
+
+### v0.10.0 — screen sharing
+
+- [ ] Prototype view-only sharing from Android to Mac and from Mac to Android.
+- [ ] Ask for consent each session, show a persistent sharing indicator and provide a local stop button.
+- [ ] Stop sharing on disconnect. Keep permission to view a screen separate from permission to control it.
+
+### v0.11.0 — touchpad, keyboard and presentations
 
 - [ ] Use Android as an opt-in macOS touchpad and keyboard
 - [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
@@ -58,16 +95,14 @@ Mac revokes this phone's control. Reconnecting requires a new grant.
 
 The Keynote experiment is separate from the 0.7 connectivity builds.
 
-### v0.9.0 — screen sharing, files and multiple devices
+### Later — file management and multiple devices
 
-- [ ] Prototype view-only screen sharing in both directions with per-session consent, a visible indicator and a local stop button.
 - [ ] Send multiple files and folders with a visible queue and deterministic conflict handling
 - [ ] Resume verified transfers after network interruption or application restart
 - [ ] Browse only Android folders explicitly granted through the system Storage Access Framework
 - [ ] Upload to and download from granted folders without broad storage permissions
 - [ ] Improve Finder, Quick Look, Downloads, and transfer-history integration
 - [ ] Support multiple simultaneous trusted-device sessions with per-device settings
-- [ ] Stress-test cancellation, reconnection, and multi-gigabyte transfers in both directions
 
 ### v1.0.0 — stable local companion
 

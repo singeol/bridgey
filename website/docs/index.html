@@ -74,13 +74,13 @@
       <a href="#troubleshooting">Troubleshooting</a>
       <a href="#diagnostics">Diagnostics</a>
       <a href="#build">Build from source</a>
-      <a href="#preview">0.7 preview</a>
+      <a href="#preview">0.7 connections</a>
     </aside>
 
     <main class="docs-content" id="docs-content">
       <p id="no-results" hidden>No matching topics. Try “music”, “files” or “Wi-Fi”, or <a href="mailto:support@bridgey.ai">contact support</a>.</p>
       <section class="docs-hero" id="overview">
-        <p class="eyebrow">Stable release · 0.6.0</p>
+        <p class="eyebrow">Stable release · 0.7.0</p>
         <h1>Connect Android<br>and Mac.</h1>
         <p>Start with both devices on the same Wi-Fi network. Once paired, they can exchange files and messages without internet access.</p>
         <div class="reference-links">
@@ -88,7 +88,7 @@
           <a href="#pair">Pair devices ↓</a>
           <a href="#troubleshooting">Troubleshoot ↓</a>
         </div>
-        <p class="docs-note">Looking for QR pairing, Bluetooth or a self-hosted relay? See the <a href="#preview">0.7 preview</a>.</p>
+        <p class="docs-note">Looking for QR pairing, Bluetooth or a self-hosted relay? See the <a href="#preview">0.7 connections</a>.</p>
       </section>
 
       <section class="docs-article" id="install">
@@ -96,13 +96,13 @@
         <h2>Install Bridgey</h2>
         <h3>Android 8 or later</h3>
         <ol>
-          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-Android.apk">signed Android APK</a>. Check its SHA-256 against the <a href="https://github.com/singeol/bridgey/releases/tag/v0.6.0">published checksums</a>.</li>
+          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-Android.apk">signed Android APK</a>. Check its SHA-256 against the <a href="https://github.com/singeol/bridgey/releases/tag/v0.7.0">published checksums</a>.</li>
           <li>Open the APK and allow installation from that source when Android asks.</li>
           <li>Launch Bridgey and allow notifications so its persistent connection and transfer controls remain available.</li>
         </ol>
         <h3>Apple silicon Mac · macOS 13 or later</h3>
         <ol>
-          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.6.0/Bridgey-macOS.dmg">macOS DMG</a> and check the SHA-256 on the same release page.</li>
+          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-macOS.dmg">macOS DMG</a> and check the SHA-256 on the same release page.</li>
           <li>Open the disk image, drag Bridgey to Applications and launch it.</li>
           <li>Click the Bridgey icon in the menu bar. Allow local network access when prompted.</li>
         </ol>
@@ -119,11 +119,11 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <h2>Pair your devices</h2>
         <ol>
           <li>Connect the Mac and Android phone to the same local network.</li>
-          <li>Open Bridgey on both devices and wait for the device name to appear.</li>
+          <li>Open Bridgey on both devices. A new device appears with a temporary label.</li>
           <li>Select your device. Check that the same six digits appear on both screens. Cancel if they differ.</li>
-          <li>Confirm on both devices. Trust is stored only after both confirmations succeed.</li>
+          <li>Confirm on the other device. When pairing by QR or Bluetooth, follow the prompts on both screens.</li>
         </ol>
-        <p>Try <b>Ping</b> on Android and look for <b>Ping delivered</b>. Bridgey remembers the pairing and checks the device identity on every reconnect. <a href="#troubleshooting">Can’t see your Mac?</a></p>
+        <p>Try <b>Ping</b> on Android and check for the alert on the Mac. Bridgey remembers the pairing and checks the device identity on every reconnect. <a href="#troubleshooting">Can’t see your Mac?</a></p>
       </section>
 
       <section class="docs-article" id="clipboard">
@@ -166,7 +166,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <p class="doc-kicker">Phone integration</p>
         <h2>Calls</h2>
         <p>Copy a telephone number on the Mac and select <b>Call</b>, use the configured shortcut, or choose <b>Services → Call with Bridgey</b> for selected text. Bridgey validates the number and blocks direct handling of recognized emergency numbers.</p>
-        <p>Confirmation mode opens the Android system dialer. The optional Calls from Mac integration requests narrow phone permissions and enables direct start plus visible Answer, Decline, and Hang Up controls on macOS. Speak through the phone or its connected headset. Bridgey does not read contacts or call history.</p>
+        <p>By default, review the number in the Android dialer. Turn on <b>Call status and controls</b> on Android to see live calls on Mac and use Answer, Decline and Hang Up. Enable <b>Direct dialing from Mac</b> separately to start calls without confirmation on the phone. Speak through the phone or its connected headset. Bridgey does not read contacts or call history.</p>
       </section>
 
       <section class="docs-article" id="find-device">
@@ -190,13 +190,15 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <div class="permission-table" role="table" aria-label="Bridgey permissions">
           <div role="row"><b role="cell">Android notifications</b><span role="cell">Persistent connection, transfer actions, received files, and Find Device controls.</span></div>
           <div role="row"><b role="cell">Notification access</b><span role="cell">Optional forwarding of app names, notification titles, text and available actions.</span></div>
+          <div role="row"><b role="cell">Camera</b><span role="cell">Optional QR scanning on the phone.</span></div>
+          <div role="row"><b role="cell">Nearby devices</b><span role="cell">Bluetooth discovery and connections on Android 12 or later.</span></div>
           <div role="row"><b role="cell">Phone</b><span role="cell">Optional validated calling, state detection, Answer, Decline, and Hang Up.</span></div>
           <div role="row"><b role="cell">Local network</b><span role="cell">Discovery and encrypted direct communication between paired devices.</span></div>
           <div role="row"><b role="cell">macOS Automation</b><span role="cell">Optional playback control for Music and Spotify.</span></div>
           <div role="row"><b role="cell">macOS Accessibility</b><span role="cell">Optional three-button control of Yandex Music. The player may ignore a press when its window is covered.</span></div>
           <div role="row"><b role="cell">macOS notifications</b><span role="cell">Optional display of mirrored Android notifications.</span></div>
         </div>
-        <p>Bridgey 0.6.0 does not request location, contacts, SMS history, call log, microphone, camera, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
+        <p>Bridgey 0.7.0 does not request location, contacts, SMS history, call log, microphone, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
       </section>
 
       <section class="docs-article" id="troubleshooting">
@@ -205,7 +207,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <details open><summary>Devices do not appear</summary><p>Open both apps on the same Wi-Fi. A guest network can isolate clients. Try a trusted home network, check local network access on the Mac and check whether your VPN permits local connections.</p></details>
         <details><summary>One device says Connected, the other does not</summary><p>Wait for one reconnect cycle, then use Turn off Bridgey on Android and launch it again. If the state persists, export diagnostics before forgetting and pairing the devices again.</p></details>
         <details><summary>Notifications do not reach the Mac</summary><p>Check Android Notification access, the global feature switch, the per-device override, the per-application filter, and macOS notification permission for Bridgey.app.</p></details>
-        <details><summary>Call controls are missing or stale</summary><p>Verify Calls from Mac and its runtime phone permissions on Android. OEM phone applications expose different notification actions, so the explicit integration is more reliable than notification-only mode.</p></details>
+        <details><summary>Call controls are missing or stale</summary><p>On Android, check notification forwarding, Call status and controls, and the phone permissions. Also check the per-device settings. Available actions depend on the phone and calling app.</p></details>
         <details><summary>A transfer stops after disconnecting</summary><p>Wait for the devices to reconnect, then retry the transfer. It restarts from the beginning.</p></details>
       </section>
 
@@ -224,7 +226,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
       <section class="docs-article" id="build">
         <p class="doc-kicker">Contributors</p>
         <h2>Build from source</h2>
-        <p>For stable behavior check out <a href="https://github.com/singeol/bridgey/tree/v0.6.0">v0.6.0</a>. Start each command block at the repository root. See the <a href="https://github.com/singeol/bridgey/blob/main/CONTRIBUTING.md">contributor guide</a> for development branches and tests.</p>
+        <p>For stable behavior check out <a href="https://github.com/singeol/bridgey/tree/v0.7.0">v0.7.0</a>. Start each command block at the repository root. See the <a href="https://github.com/singeol/bridgey/blob/main/CONTRIBUTING.md">contributor guide</a> for development branches and tests.</p>
         <h3>Android</h3>
         <pre><code>cd android
 ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug</code></pre>
@@ -244,17 +246,17 @@ swift test -Xswiftc -warnings-as-errors
       </section>
 
       <section class="docs-article" id="preview">
-        <p class="doc-kicker">In testing · 0.7</p>
+        <p class="doc-kicker">Bridgey 0.7.0</p>
         <h2>More ways to connect</h2>
-        <p>The <a href="https://github.com/singeol/bridgey/tree/release/0.7">connectivity preview</a> is separate from the 0.6.0 downloads. Some features still require a local connection.</p>
+        <p>Update both devices to 0.7.0. Install over existing copies to keep your saved pairs. Version 0.6 uses an older handshake.</p>
         <ul>
-          <li><b>QR code</b> helps devices find each other on a local network. Scan the Mac’s code with the Android camera or Bridgey. Keep the code private.</li>
-          <li><b>Bluetooth</b> connects nearby devices without Wi-Fi on Android 12 or later.</li>
-          <li><b>Relay</b> lets a trusted pair connect across networks using a server you run. Bridgey does not provide a public relay.</li>
+          <li><b>QR code</b> helps devices find each other on a local network. Scan the Mac’s code with the Android camera or Bridgey. Check the six digits on both screens and confirm a new pair on both devices. Keep the code private.</li>
+          <li><b>Bluetooth</b> connects nearby devices without Wi-Fi on Android 12 or later. Select Bluetooth on Mac first, then on Android.</li>
+          <li><b>Relay</b> lets a trusted pair connect across networks using a server you run. Approve the server on Android while paired locally. Ping, battery status and clipboard are available by default. To allow files, notifications, call controls and other features, choose <b>More features over relay</b> for the paired Mac on Android. You can revoke this permission at any time. Mobile data charges may apply.</li>
         </ul>
         <div class="reference-links">
-          <a href="https://github.com/singeol/bridgey/blob/release/0.7/docs/connectivity.md">Preview setup ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/release/0.7/relay/README.md">Relay guide (RU) ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.7.0/docs/connectivity.md">Connection guide ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md">Relay guide (RU) ↗</a>
           <a href="https://github.com/singeol/bridgey/blob/main/docs/roadmap.md">Roadmap ↗</a>
         </div>
       </section>

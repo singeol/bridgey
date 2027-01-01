@@ -1,10 +1,10 @@
 cask "bridgey" do
-  version "0.6.0"
-  sha256 "e4aa9f277ee3c7ad2e085de0a0807220ff9e4717b70b487b2d842cda30b3333b"
+  version "0.7.0"
+  sha256 "8d2baa6a8c4e349a1acbe195e7e5586578a108d0e81da9bfefa0135ef70178b1"
 
   url "https://github.com/singeol/bridgey/releases/download/v#{version}/Bridgey-macOS.zip"
   name "Bridgey"
-  desc "Connect an Android phone to a Mac over the local network"
+  desc "Connect Android and Mac over Wi-Fi, Bluetooth or a self-hosted relay"
   homepage "https://bridgey.ai/"
 
   livecheck do

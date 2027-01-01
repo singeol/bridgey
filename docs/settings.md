@@ -1,9 +1,9 @@
 # Permissions and settings
 
-[User guide for 0.6.0](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/)
+[User guide for 0.7.0](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/)
 
-The permissions below describe the stable 0.6 release. Preview builds may
-request additional access, such as the camera for QR pairing.
+Update both devices to 0.7.0. In Settings, choose which features each
+trusted device can use. See the [connection guide](https://bridgey.ai/docs/#preview).
 
 ## Permissions and privacy
 
@@ -11,13 +11,16 @@ request additional access, such as the camera for QR pairing.
   received files, and Find Device controls remain visible.
 - Android notification access is optional and is used to forward a
   notification's application name, title, text and supported actions to the paired Mac.
-- Android Phone access is optional and requested only when the user enables
-  call status and controls. `CALL_PHONE` starts validated calls,
-  `READ_PHONE_STATE` distinguishes ringing from active calls, and
-  `ANSWER_PHONE_CALLS` enables Answer, Decline, and Hang Up. Bridgey does not
-  request contacts or call-log access. Without this opt-in, a request from Mac
-  opens the system dialer through an Android notification for confirmation.
-- In 0.6.0, optional Mac playback control uses Automation for Music and
+- Camera access is optional for QR scanning. Nearby devices permission
+  enables Bluetooth on Android 12 and later.
+- Call status and controls use phone state and answer-call permissions.
+  Direct dialing is a separate choice. Without it, review the number in
+  the Android dialer before starting the call.
+- Relay starts with Ping, battery and clipboard. To use the other features
+  through a relay, approve them on Android for the selected Mac and server.
+  Individual feature permissions still apply. You can withdraw consent
+  from the paired Mac's settings on Android.
+- Optional Mac playback control uses Automation for Music and
   Spotify. The experimental Yandex Music controls require Accessibility.
   On macOS 27.3 and later, you can limit that permission to Yandex Music.
 - macOS local-network access is required for Bonjour discovery and direct
@@ -27,7 +30,7 @@ request additional access, such as the camera for QR pairing.
 - File access is scoped to the files selected by the user and the Bridgey
   receive directory (`Downloads/Bridgey`).
 
-Bridgey does not request location, contacts, SMS, call-log, camera, microphone,
+Bridgey does not request location, contacts, SMS, call-log, microphone,
 screen recording, Input Monitoring, or Full Disk Access.
 Permission denial disables only the corresponding optional integration.
 
@@ -35,7 +38,7 @@ Permission denial disables only the corresponding optional integration.
 
 Open **Settings** on Android or the gear menu on macOS.
 
-- Change the name advertised to nearby Bridgey devices.
+- Change the name shown to trusted devices.
 - Enable Clipboard, File transfer, Notification forwarding, Battery status,
   Find Device, Web links, Media controls and Calls from Mac globally.
 - Override those features for each trusted device or forget its trust record.
@@ -46,11 +49,10 @@ To call from macOS, copy a phone number and press **Call** in Bridgey or
 `Control-Option-P`. In applications that expose macOS Services, select a phone
 number and choose **Services → Call with Bridgey**. Android uses confirmation
 mode by default. Tap the call-request notification to review the number in the
-system dialer. An explicit Android Settings switch enables call status and
-controls. It asks for `CALL_PHONE`, `READ_PHONE_STATE`, and
-`ANSWER_PHONE_CALLS` so Bridgey can start a validated call, distinguish
-ringing from an active call, and answer, decline, or hang up from the paired
-Mac. It does not request contacts or call history, and emergency numbers are
+system dialer. Enable call status and controls on Android to answer, decline or end calls
+from the Mac. To start a call without confirming on the phone, enable
+**Direct dialing from Mac** separately. Bridgey requests the corresponding
+permissions when you opt in. It does not request contacts or call history, and emergency numbers are
 never dialled directly by Bridgey.
 
 Bridgey can also handle `tel:` links from browsers. In macOS Settings, press
