@@ -281,4 +281,9 @@
     <string name="settings_back">Назад</string>
     <string name="search_apps">Поиск приложений</string>
     <string name="search_empty">Приложения не найдены</string>
+    <string name="legacy_warning">Подключиться по локальной сети с шифрованием версии 0.7 без постквантовой защиты на один сеанс? Для нового протокола обновите оба устройства.</string>
+    <string name="legacy_connect">Подключиться один раз</string>
+    <string name="video_speed">Скорость</string>
+    <string name="video_quality">Качество</string>
+    <string name="video_retry">Видео недоступно. Запустите трансляцию заново в режиме JPEG.</string>
 </resources>

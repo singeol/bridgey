@@ -26,6 +26,13 @@ class ProtocolCryptoIntegrationTest {
             .use { load(it) }
     }
 
+    @Test fun previousReleaseKeyMatchesTheFrozenFixture() {
+        val a = keyPair(vector.required("privateKeyA"), vector.required("publicKeyA"))
+        val derived = Legacy07.pairingMaterial(a, vector.required("publicKeyB"), vector.required("sessionId"))
+        assertEquals(vector.required("expectedCode"), derived.code)
+        assertArrayEquals(Base64.getDecoder().decode(vector.required("expectedKey")), derived.key)
+    }
+
     @Test
     fun androidMatchesSharedPairingVectorInBothDirections() {
         val a = keyPair(vector.required("privateKeyA"), vector.required("publicKeyA"))

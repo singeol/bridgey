@@ -15,9 +15,16 @@ clipboard or notification content.
 ## Development builds from 56
 
 [Protocol v3](docs/protocol.md) requires ephemeral P-256 and ML-KEM-768
-on every route. Upgrade both peers together. Long-term device signatures
+on every route. Long-term device signatures
 still use P-256. Protect the endpoint and check the first pairing code.
 The hybrid construction needs independent review before a public release.
+
+Build 61 offers [one-session LAN compatibility](docs/protocol.md#temporary-07-migration-from-build-61)
+with saved 0.7 peers for up to 30 days after its first launch. This requires
+explicit approval on the updated device and uses the original encrypted
+session without post-quantum protection. For hybrid protection, update both
+devices before reconnecting. The first verified hybrid session retires the
+option for that peer. Failed connections never trigger a protocol change.
 
 ## Screen sharing and remote control in development
 

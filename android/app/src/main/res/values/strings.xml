@@ -281,4 +281,9 @@
     <string name="settings_back">Back</string>
     <string name="search_apps">Search apps</string>
     <string name="search_empty">No matching apps</string>
+    <string name="legacy_warning">Use the original encrypted LAN connection without post-quantum protection for this session? Update both devices to use the new protocol.</string>
+    <string name="legacy_connect">Connect once</string>
+    <string name="video_speed">Speed</string>
+    <string name="video_quality">Quality</string>
+    <string name="video_retry">Video unavailable. Start sharing again to use JPEG.</string>
 </resources>

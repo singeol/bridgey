@@ -281,4 +281,9 @@
     <string name="settings_back">Zurück</string>
     <string name="search_apps">Apps suchen</string>
     <string name="search_empty">Keine passenden Apps</string>
+    <string name="legacy_warning">Für diese Sitzung die verschlüsselte LAN-Verbindung von 0.7 ohne Post-Quanten-Schutz verwenden? Aktualisiere beide Geräte für das neue Protokoll.</string>
+    <string name="legacy_connect">Einmal verbinden</string>
+    <string name="video_speed">Geschwindigkeit</string>
+    <string name="video_quality">Qualität</string>
+    <string name="video_retry">Video nicht verfügbar. Starte die Freigabe erneut mit JPEG.</string>
 </resources>

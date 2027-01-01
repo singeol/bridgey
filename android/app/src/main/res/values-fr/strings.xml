@@ -281,4 +281,9 @@
     <string name="settings_back">Retour</string>
     <string name="search_apps">Rechercher une application</string>
     <string name="search_empty">Aucun résultat</string>
+    <string name="legacy_warning">Utiliser la connexion locale chiffrée de la version 0.7 sans protection post-quantique pour cette session ? Mettez les deux appareils à jour pour utiliser le nouveau protocole.</string>
+    <string name="legacy_connect">Connecter une fois</string>
+    <string name="video_speed">Vitesse</string>
+    <string name="video_quality">Qualité</string>
+    <string name="video_retry">Vidéo indisponible. Relancez le partage en JPEG.</string>
 </resources>

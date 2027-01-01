@@ -45,10 +45,21 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · 0.11.0-alpha.2 (60) includes the four stages
-from 56 to 59 and the new settings screens. Install matching development builds on both devices for
-[validation](docs/testing-0.11.md). Starting with 56, a 0.7 peer cannot
-establish a new session. The public 0.7 downloads above still work together.
+**Development snapshot** · 0.11.0-alpha.3 (61) adds adaptive H.265 and a temporary
+upgrade path for saved 0.7 pairs. [Validation checklist](docs/testing-0.11.md).
+
+| Devices | What to expect |
+| --- | --- |
+| 61 + 61 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| 55 + 55 | The public 0.7 apps continue to work together. |
+
+The migration option expires 30 days after first launch of build 61 or sooner
+when that pair connects using the hybrid protocol. New pairings require both
+devices to support the same protocol. The app never retries a failed hybrid
+connection with the old protocol.
 
 ### v0.7.0 — more ways to connect
 
@@ -227,6 +238,7 @@ runs. QR starts a connection, so count the route that carries the file.
 ### v0.10.0 — screen sharing
 
 - [x] Prototype view-only sharing from Android to Mac and from Mac to Android on direct LAN.
+- [x] Choose Speed (up to 960 px, 1.8 Mbps) or Quality (up to 1600 px, 5 Mbps) before starting H.265 sharing. The bitrate adapts to frame acknowledgements. A static desktop may send very few frames.
 - [ ] Check OS permission denial, rotation and recovery on physical devices.
 - [x] Ask for consent each session, show a persistent sharing indicator and provide a local stop button.
 - [x] Stop sharing on disconnect. Keep permission to view a screen separate from permission to control it.

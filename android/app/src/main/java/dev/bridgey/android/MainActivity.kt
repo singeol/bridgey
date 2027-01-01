@@ -971,7 +971,7 @@ private fun DeviceScreen(
                     else if (pairing.usingRelay && host != null) {
                         stringResource(if (extendedRelay) R.string.relay_extended_route else R.string.relay_route, host)
                     }
-                    else stringResource(R.string.local_route),
+                    else if (pairing.using07) "LAN · 0.7" else stringResource(R.string.local_route),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -1169,10 +1169,21 @@ private fun DiscoveryHeader(state: PairingState, empty: Boolean) {
 
 @Composable
 private fun PeerCard(peer: DiscoveredPeer, trusted: Boolean, pairing: PairingCoordinator) {
-    Card(onClick = { pairing.selectNearby(peer) }, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    var confirm07 by remember(peer) { mutableStateOf(false) }
+    if (confirm07) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm07 = false },
+        title = { Text(peer.deviceNameHint + " · 0.7") },
+        text = { Text(stringResource(R.string.legacy_warning)) },
+        confirmButton = { TextButton(onClick = {
+            confirm07 = false
+            pairing.selectNearby(peer, allow07 = true)
+        }) { Text(stringResource(R.string.legacy_connect)) } },
+        dismissButton = { TextButton(onClick = { confirm07 = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    Card(onClick = { if (peer.protocolVersionHint == 2) confirm07 = true else pairing.selectNearby(peer) }, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(peer.deviceNameHint, fontWeight = FontWeight.SemiBold)
+                Text(peer.deviceNameHint + if (peer.protocolVersionHint == 2) " · 0.7" else "", fontWeight = FontWeight.SemiBold)
                 Text(if (trusted) stringResource(R.string.tap_reconnect) else stringResource(R.string.tap_pair), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)

@@ -281,4 +281,9 @@
     <string name="settings_back">वापस</string>
     <string name="search_apps">ऐप खोजें</string>
     <string name="search_empty">कोई ऐप नहीं मिला</string>
+    <string name="legacy_warning">सिर्फ़ इस सत्र के लिए पोस्ट-क्वांटम सुरक्षा के बिना 0.7 का एन्क्रिप्टेड LAN कनेक्शन इस्तेमाल करें? नए प्रोटोकॉल के लिए दोनों डिवाइस अपडेट करें।</string>
+    <string name="legacy_connect">एक बार कनेक्ट करें</string>
+    <string name="video_speed">गति</string>
+    <string name="video_quality">गुणवत्ता</string>
+    <string name="video_retry">वीडियो उपलब्ध नहीं है। JPEG के लिए फिर से शेयर करें।</string>
 </resources>

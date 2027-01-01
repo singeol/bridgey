@@ -263,3 +263,8 @@
 "status.answer" = "Annehmen";
 "status.decline" = "Ablehnen";
 "status.hangUp" = "Auflegen";
+"ui.legacy_warning" = "Für diese Sitzung die verschlüsselte LAN-Verbindung von 0.7 ohne Post-Quanten-Schutz verwenden? Aktualisiere beide Geräte für das neue Protokoll.";
+"ui.legacy_connect" = "Einmal verbinden";
+"ui.video_speed" = "Geschwindigkeit";
+"ui.video_quality" = "Qualität";
+"ui.video_retry" = "Video nicht verfügbar. Starte die Freigabe erneut mit JPEG.";

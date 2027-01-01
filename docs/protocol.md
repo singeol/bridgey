@@ -133,6 +133,37 @@ With pointer and text access, a controller can interact with any app on the Mac.
 only to trusted phones. Key allowlists and rate limits cannot guarantee that a user can react
 before an action takes effect.
 
+## Adaptive LAN screen video from build 61
+
+An authenticated `screen_hevc_v1` flag advertises decoding support. The sender
+also needs a local encoder and the original `screen_v1` capability at the peer.
+Choose Speed (960 px maximum long edge, 1.8 Mbit/s target ceiling) or Quality
+(1600 px, 5 Mbit/s) before offering. Both target 30 frames/s. The encoded
+dimensions remain fixed until the stream ends. Static scenes can produce
+fewer frames. The original JPEG path remains available to older viewers.
+
+Use a separate `screen.hevc.offer` and matching `screen.hevc.accept` for the
+same fresh stream UUID. Keep the consent flow, local stop controls and LAN
+restriction below. No automatic recapture is allowed. A codec error ends
+the stream with `screen.hevc.failed` and selects JPEG for the next explicit
+offer on this connection. The viewer acknowledges decoded pictures.
+The FPS counter counts pictures handed to the viewer each second.
+
+Each HEVC Main access unit uses Annex B start codes and carries VPS, SPS and
+PPS on every random access point. No B frames. Split up to 512 KiB into
+ordered `screen.frame` blocks with the same zero-based picture sequence.
+Each block starts with a zero-based part index and part count (one byte each),
+then width and height (unsigned 16-bit big-endian each). Both must be even
+and between 2 and 1600 inclusive. Non-final blocks fill 60 KiB including
+the six-byte header. Reject gaps, inconsistent geometry and oversized units.
+
+At most four pictures may await acknowledgement. On saturation, discard
+dependent pictures until the next requested key frame. Reduce target bitrate
+by 25% on saturation or an ACK delay of 140 ms or more, at most once per
+500 ms and no lower than 20% of the preset ceiling. After 30 successive
+ACKs within 85 ms, recover by 10% of the ceiling at most once per second.
+A missing ACK ends sharing after ten seconds.
+
 ## View-only LAN sharing from build 58
 
 An authenticated screen_v1 feature flag enables the Share screen button
@@ -173,12 +204,31 @@ are unchanged. Relay still requires the extended grant.
 
 ## Hybrid handshake in development builds from 56
 
-Upgrade both peers together. DNS-SD advertises version 3 and excludes older
-candidates. The rotating hint and saved identity pins keep their v2 format.
-QR, manual connections, Bluetooth and a previously configured relay all
-require the same two-message handshake. A trusted pair can reconnect without
-a reset. A v2 client cannot join a v3 session, even through QR. There is no
-suite negotiation or retry with a classical-only handshake.
+DNS-SD advertises version 3. Discovery markers and saved identity pins keep
+their v2 format. QR, Bluetooth, Relay, new pairings, incoming connections
+and automatic reconnects require v3. A failed hybrid attempt never retries
+with another suite.
+
+### Temporary 0.7 migration from build 61
+
+On first launch, take a one-time snapshot of existing peer IDs and public
+key fingerprints. Only a v2 LAN announcement matching one of these saved
+peers may appear as a 0.7 candidate. The advertisement cannot authenticate
+a peer. The updated device must initiate after explicit approval for each
+session. Use the original build 55 handshake, verify the expected ID,
+pinned identity, tag, confirmation proof and signature before allowing
+features. This path has no ML-KEM contribution. Disable binary chunks,
+screen sharing and remote input. Do not accept v2 offers on the new client.
+
+Remove eligibility on forget or on the first successful hybrid connection
+to that peer over any route. The window for starting a legacy session ends
+after 30 days from first launch. Builds 56–60 did not record per-peer protocol
+history. The snapshot therefore cannot distinguish already upgraded pairs
+until they connect to build 61. Retire this code after the migration period
+by removing v2 discovery, the explicit prompt and the initiator together.
+Keep the tests that require v3 to reject classical shares.
+
+### Hybrid request and response
 
 Use a new P-256 key pair on each side for every connection. The offerer
 also creates a one-use ML-KEM-768 key pair. The existing JSON publicKey

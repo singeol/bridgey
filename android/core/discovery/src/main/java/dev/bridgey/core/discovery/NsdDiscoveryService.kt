@@ -141,7 +141,7 @@ class NsdDiscoveryService(
     private fun accept(info: NsdServiceInfo) {
         val attributes = info.attributes.mapValues { it.value ?: byteArrayOf() }
         val parsed = DiscoveryTxtRecord.parse(info.serviceName, attributes)
-        if (!running || parsed.protocolVersionHint != PROTOCOL_VERSION || parsed.platformHint != "macos" ||
+        if (!running || parsed.protocolVersionHint !in listOf(2, PROTOCOL_VERSION) || parsed.platformHint != "macos" ||
             parsed.deviceIdHint == null || parsed.pairingFingerprint == null || info.port != DEFAULT_PORT) return
         val host = resolvedHost(info)
         found[parsed.key] = parsed.copy(host = host?.hostAddress, port = info.port.takeIf { it in 1..65535 })

@@ -36,6 +36,7 @@ class ScreenProjectionService : Service() {
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
+    private var encoder: ScreenEncoder? = null
     private var thread: HandlerThread? = null
     private val callback = object : MediaProjection.Callback() {
         override fun onStop() { stopSelf() }
@@ -74,32 +75,54 @@ class ScreenProjectionService : Service() {
             projection = active
             active.registerCallback(callback, Handler(Looper.getMainLooper()))
             val metrics = resources.displayMetrics
-            val scale = minOf(1f, 800f / maxOf(metrics.widthPixels, metrics.heightPixels))
-            val w = (metrics.widthPixels * scale).toInt().coerceAtLeast(1)
-            val h = (metrics.heightPixels * scale).toInt().coerceAtLeast(1)
-            val source = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
-            reader = source
+            val state = share.state.value
+            check(state.token == token && state.phase == ScreenPhase.SENDING)
+            val edge = if (state.video) state.preset.edge else 800
+            val scale = minOf(1f, edge.toFloat() / maxOf(metrics.widthPixels, metrics.heightPixels))
+            val alignment = if (state.video) 8 else 1
+            fun scaled(px: Int) = ((px * scale).toInt() / alignment).coerceAtLeast(1) * alignment
+            val w = scaled(metrics.widthPixels)
+            val h = scaled(metrics.heightPixels)
             val worker = HandlerThread("Bridgey screen").apply { start() }
             thread = worker
-            var last = 0L
-            source.setOnImageAvailableListener({ images ->
-                runCatching {
-                    images.acquireLatestImage()?.use { image ->
-                        val now = SystemClock.elapsedRealtime()
-                        if (now - last >= 250) {
-                            last = now
-                            share.frame(token, jpeg(image))
-                        }
-                    }
-                }.onFailure { stopSelf() }
-            }, Handler(worker.looper))
+            val surface = if (state.video && Build.VERSION.SDK_INT >= 29) {
+                try {
+                    val video = ScreenEncoder(share, token, w, h, Handler(worker.looper))
+                    encoder = video
+                    video.start(state.preset)
+                } catch (e: Exception) {
+                    share.videoFailed(token)
+                    throw e
+                }
+            } else {
+                check(!state.video)
+                jpegSource(w, h, worker).surface
+            }
             display = requireNotNull(active.createVirtualDisplay("Bridgey", w, h, metrics.densityDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, source.surface, null, null))
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null))
             scope.launch {
                 share.state.collect { if (it.token != token || it.phase != ScreenPhase.SENDING) stopSelf() }
             }
         }.onFailure { stopSelf() }
         return START_NOT_STICKY
+    }
+
+    private fun jpegSource(w: Int, h: Int, worker: HandlerThread): ImageReader {
+        val source = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
+        reader = source
+        var last = 0L
+        source.setOnImageAvailableListener({ images ->
+            runCatching {
+                images.acquireLatestImage()?.use { image ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - last >= 250) {
+                        last = now
+                        share.frame(token, jpeg(image))
+                    }
+                }
+            }.onFailure { stopSelf() }
+        }, Handler(worker.looper))
+        return source
     }
 
     private fun jpeg(image: Image): ByteArray {
@@ -124,6 +147,7 @@ class ScreenProjectionService : Service() {
         scope.cancel()
         share.stop(token)
         display?.release()
+        encoder?.close()
         reader?.close()
         thread?.quitSafely()
         projection?.unregisterCallback(callback)

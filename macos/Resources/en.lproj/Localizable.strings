@@ -263,3 +263,8 @@
 "status.answer" = "Answer";
 "status.decline" = "Decline";
 "status.hangUp" = "Hang Up";
+"ui.legacy_warning" = "Use the original encrypted LAN connection without post-quantum protection for this session? Update both devices to use the new protocol.";
+"ui.legacy_connect" = "Connect once";
+"ui.video_speed" = "Speed";
+"ui.video_quality" = "Quality";
+"ui.video_retry" = "Video unavailable. Start sharing again to use JPEG.";

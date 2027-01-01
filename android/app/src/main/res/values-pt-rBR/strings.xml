@@ -281,4 +281,9 @@
     <string name="settings_back">Voltar</string>
     <string name="search_apps">Buscar apps</string>
     <string name="search_empty">Nenhum app encontrado</string>
+    <string name="legacy_warning">Usar a conexão LAN criptografada da versão 0.7 sem proteção pós-quântica nesta sessão? Atualize os dois dispositivos para usar o novo protocolo.</string>
+    <string name="legacy_connect">Conectar uma vez</string>
+    <string name="video_speed">Velocidade</string>
+    <string name="video_quality">Qualidade</string>
+    <string name="video_retry">Vídeo indisponível. Reinicie o compartilhamento em JPEG.</string>
 </resources>

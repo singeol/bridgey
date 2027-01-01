@@ -263,3 +263,8 @@
 "status.answer" = "Contestar";
 "status.decline" = "Rechazar";
 "status.hangUp" = "Colgar";
+"ui.legacy_warning" = "¿Usar la conexión LAN cifrada de la versión 0.7 sin protección poscuántica para esta sesión? Actualiza ambos dispositivos para usar el nuevo protocolo.";
+"ui.legacy_connect" = "Conectar una vez";
+"ui.video_speed" = "Velocidad";
+"ui.video_quality" = "Calidad";
+"ui.video_retry" = "Vídeo no disponible. Inicia de nuevo en modo JPEG.";

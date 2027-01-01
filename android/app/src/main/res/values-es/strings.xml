@@ -281,4 +281,9 @@
     <string name="settings_back">Atrás</string>
     <string name="search_apps">Buscar aplicaciones</string>
     <string name="search_empty">No hay resultados</string>
+    <string name="legacy_warning">¿Usar la conexión LAN cifrada de la versión 0.7 sin protección poscuántica para esta sesión? Actualiza ambos dispositivos para usar el nuevo protocolo.</string>
+    <string name="legacy_connect">Conectar una vez</string>
+    <string name="video_speed">Velocidad</string>
+    <string name="video_quality">Calidad</string>
+    <string name="video_retry">Vídeo no disponible. Inicia de nuevo en modo JPEG.</string>
 </resources>

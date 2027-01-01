@@ -8,7 +8,7 @@ import Network
 @main
 final class MacInteropPeer {
     enum Scenario: String {
-        case lanFiles, mac, reverse, qr, qrRetry, relay, relayExtended, capabilities, bluetoothFiles, bluetoothActions
+        case mac07, phone07, lanFiles, mac, reverse, qr, qrRetry, relay, relayExtended, capabilities, bluetoothFiles, bluetoothActions
         var usesRelay: Bool { self == .relay || self == .relayExtended }
         var bluetooth: Bool { self == .bluetoothFiles || self == .bluetoothActions }
     }
@@ -56,6 +56,7 @@ final class MacInteropPeer {
             publish(RelayConfiguration.kinds.sorted().joined(separator: ","))
             exit(0)
         }
+        if scenario == .mac07 { listen(); return }
         if scenario == .qr || scenario == .qrRetry {
             // Pass the actual QR pixels, not the underlying URL, to ZXing.
             invitation = LocalInvitation(addresses: qrHosts, now: issuedAt)
@@ -101,7 +102,7 @@ final class MacInteropPeer {
     }
 
     func disconnected() {
-        if scenario == .lanFiles || reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
+        if scenario == .mac07 || scenario == .phone07 || scenario == .lanFiles || reconnecting || scenario == .qr || scenario.usesRelay || scenario.bluetooth { exit(0) }
         reconnecting = true
         let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
                                    platformHint: "android", protocolVersionHint: 3, host: "phone.local.", port: 42458)
@@ -122,6 +123,11 @@ final class MacInteropPeer {
                                          : Session(connection: connection, peerName: "Test", relay: relay)
         active = session
         session.initiatedLocally = outgoing
+        if scenario == .phone07 {
+            session.returningPeer = "phone"
+            session.legacy07 = true
+        }
+        var assembly = VideoUnit.Assembly()
         session.binaryFiles = true
         var finished = false
         var controlID: String?
@@ -141,6 +147,19 @@ final class MacInteropPeer {
                           !outgoing || message.sessionId == session.id, let remote = message.publicKey,
                           message.deviceId == nil, message.deviceName == nil else { Self.fail("hello") }
                     session.id = message.sessionId
+                    if self.scenario == .mac07 {
+                        // Test-only build 55 responder. Production has no inbound v2 path.
+                        let ec = P256.KeyAgreement.PrivateKey()
+                        let answer = ec.publicKey.x963Representation.base64EncodedString()
+                        let material = try legacyMaterial07(privateKey: ec, remoteKey: remote, sessionID: session.id)
+                        session.send(PairingMessage(kind: "pairing.answer", sessionId: session.id, publicKey: answer))
+                        session.channel = PrivateChannel(sessionKey: material.key, initiator: false)
+                        session.pairingKey = material.key
+                        let fields = ["bridgey-auth-v2", session.id, "phone", "mac", remote, answer]
+                        self.publish(Data(SHA256.hash(data: Data(fields.joined(separator: "\0").utf8))).base64EncodedString())
+                        self.publish(material.code)
+                        return
+                    }
                     try session.acceptShare(remote)
                     // Check ordering of the signed transcript and the displayed code across implementations.
                     session.localTag = "mac"
@@ -231,6 +250,18 @@ final class MacInteropPeer {
                         sessionId: session.id, messageId: UUID().uuidString.lowercased(),
                         nonce: box.nonce, ciphertext: box.ciphertext))
                 case "screen.frame":
+                    if self.scenario == .lanFiles, message.sequence == 1, let bytes = message.block {
+                        if let unit = try assembly.append(bytes) {
+                            guard unit.width == 1600, unit.height == 900, unit.bytes.count == VideoUnit.limit else {
+                                Self.fail("video framing")
+                            }
+                            for part in try unit.parts() {
+                                session.send(PairingMessage(kind: "screen.frame", sessionId: session.id,
+                                    messageId: UUID().uuidString.lowercased(), transferId: message.transferId, sequence: 1, block: part))
+                            }
+                        }
+                        return
+                    }
                     guard self.scenario == .lanFiles, message.sequence == 0,
                           let bytes = message.block, bytes.count == BlockFrame.maximum else { Self.fail("screen block") }
                     session.send(PairingMessage(kind: "screen.frame", sessionId: session.id,

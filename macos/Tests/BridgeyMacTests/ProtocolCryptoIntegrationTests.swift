@@ -71,6 +71,13 @@ final class ProtocolCryptoIntegrationTests: XCTestCase {
         }
     }
 
+    func testPreviousReleaseKeyMatchesTheFrozenFixture() throws {
+        let a = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyA"))
+        let material = try legacyMaterial07(privateKey: a, remoteKey: required("publicKeyB"), sessionID: required("sessionId"))
+        XCTAssertEqual(material.key, data("expectedKey"))
+        XCTAssertEqual(material.code, required("expectedCode"))
+    }
+
     func testMacMatchesSharedPairingVectorInBothDirections() throws {
         let a = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyA"))
         let b = try P256.KeyAgreement.PrivateKey(rawRepresentation: data("privateKeyB"))

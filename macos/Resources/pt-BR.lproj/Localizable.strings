@@ -263,3 +263,8 @@
 "status.answer" = "Atender";
 "status.decline" = "Recusar";
 "status.hangUp" = "Desligar";
+"ui.legacy_warning" = "Usar a conexão LAN criptografada da versão 0.7 sem proteção pós-quântica nesta sessão? Atualize os dois dispositivos para usar o novo protocolo.";
+"ui.legacy_connect" = "Conectar uma vez";
+"ui.video_speed" = "Velocidade";
+"ui.video_quality" = "Qualidade";
+"ui.video_retry" = "Vídeo indisponível. Reinicie o compartilhamento em JPEG.";

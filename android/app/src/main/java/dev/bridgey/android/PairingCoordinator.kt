@@ -132,12 +132,16 @@ class PairingCoordinator(
             val key = trust.identityKey(it.id) ?: return@firstOrNull false
             NearbySelection.hint(alias, it.id, key) == peer.pairingFingerprint
         }
+        if (peer.protocolVersionHint == 2 && (known == null || !migration.permits(known.id, trust.identityKey(known.id)))) return null
         if (known == null && alias in trustedDeviceIds.value) return null
         return peer.copy(deviceIdHint = known?.id ?: alias, deviceNameHint = known?.name ?: "Mac · " + alias.take(4))
     }
     private val trust = AndroidTrustRegistry(context.applicationContext)
     val trustedDeviceIds: StateFlow<Set<String>> = trust.trustedDeviceIds
     val trustedDevices: StateFlow<List<TrustedDevice>> = trust.trustedDevices
+    private val migration = Migration07(appContext.getSharedPreferences("bridgey.migration07", Context.MODE_PRIVATE),
+        trustedDeviceIds.value.mapNotNull { id -> trust.identityKey(id)?.let { id to it } }.toMap())
+    val using07: Boolean get() = session?.legacy07 == true
     @Volatile private var localDeviceName = localDeviceName
     private val mutableClipboardStatus = MutableStateFlow<String?>(null)
     val clipboardStatus: StateFlow<String?> = mutableClipboardStatus.asStateFlow()
@@ -479,7 +483,14 @@ class PairingCoordinator(
         pair(host, port, state.peerName, returningPeer = peer)
     }
 
-    internal fun selectNearby(peer: DiscoveredPeer) {
+    internal fun selectNearby(peer: DiscoveredPeer, allow07: Boolean = false) {
+        if (peer.protocolVersionHint == 2) {
+            val id = peer.deviceIdHint ?: return
+            if (!allow07 || peer.platformHint != "macos" || peer.port != 42_458 ||
+                !migration.permits(id, trust.identityKey(id)) || resolveNearby(peer) != peer) return
+            pair(peer.host ?: return, 42_458, peer.deviceNameHint, returningPeer = id, legacy07 = true)
+            return
+        }
         val host = peer.host ?: return
         pair(host, peer.port ?: 42_458, peer.deviceNameHint,
             selection = NearbySelection.fromTap(peer, trustedDeviceIds.value))
@@ -488,7 +499,7 @@ class PairingCoordinator(
     @Synchronized
     private fun pair(
         host: String, port: Int, peerName: String, returningPeer: String? = null,
-        selection: NearbySelection? = null, automatic: Boolean = false,
+        selection: NearbySelection? = null, automatic: Boolean = false, legacy07: Boolean = false,
     ) {
         if (mutableState.value != PairingState.Idle || session != null || acceptJob == null) return
         diagnostics.record("pairing", "connection_started")
@@ -496,7 +507,7 @@ class PairingCoordinator(
         val attempt = PairingState.Connecting(peerName)
         mutableState.value = attempt
         scope.launch {
-            if (returningPeer != null && !automatic) delay(900)
+            if (returningPeer != null && !automatic && !legacy07) delay(900)
             if (mutableState.value !== attempt) return@launch
             runCatching {
                 val socket = Socket()
@@ -514,7 +525,7 @@ class PairingCoordinator(
                         it.close()
                         mutableState.compareAndSet(attempt, PairingState.Idle)
                     } else handle(it, initiatedLocally = true, peerHint = peerName, returningPeer = returningPeer,
-                        selection = selection)
+                        selection = selection, legacy07 = legacy07)
                 }
                 .onFailure {
                     if (session == null && mutableState.value === attempt) {
@@ -598,6 +609,7 @@ class PairingCoordinator(
         if (interruptedLan == deviceId) interruptedLan = null
         if (configuredRelay.value?.peer == deviceId) removeRelay()
         if (session?.returningPeer == deviceId || session?.remoteDeviceId == deviceId) dismiss()
+        migration.retire(deviceId)
         trust.remove(deviceId)
         settings.removeDevice(deviceId)
         android.util.Log.i("Bridgey", "PAIRING revoked")
@@ -608,7 +620,8 @@ class PairingCoordinator(
     }
 
     private fun featureEnabled(feature: BridgeyFeature, current: Session? = session): Boolean =
-        (current?.bluetooth != true || feature in BluetoothService.features) &&
+        (current?.legacy07 != true || feature != BridgeyFeature.REMOTE_INPUT) &&
+            (current?.bluetooth != true || feature in BluetoothService.features) &&
             (current?.relay == null || current.allowsRelayFeature(feature)) &&
             settings.isEnabled(feature, current?.remoteDeviceId?.takeIf(String::isNotEmpty))
 
@@ -616,12 +629,12 @@ class PairingCoordinator(
         effectiveFeatureAvailable(featureEnabled(feature), mutableRemoteFeatures.value[feature] != false)
 
     fun remoteInputConnectionId(): String? = session?.takeIf {
-        it.relay == null && !it.bluetooth && it.pairingKey != null && mutableState.value is PairingState.Connected
+        !it.legacy07 && it.relay == null && !it.bluetooth && it.pairingKey != null && mutableState.value is PairingState.Connected
     }?.id?.takeIf { it.isNotEmpty() }
 
     fun sendRemoteInput(connectionId: String, deviceId: String, kind: String, payload: ByteArray): Boolean {
         val current = session ?: return false
-        if (current.relay != null || current.bluetooth || !kind.startsWith("input.")) return false
+        if (current.legacy07 || current.relay != null || current.bluetooth || !kind.startsWith("input.")) return false
         if (connectionId != current.id) return false
         if (kind != "input.session.stop" && !isFeatureAvailable(BridgeyFeature.REMOTE_INPUT)) return false
         val key = current.pairingKey ?: return false
@@ -1310,6 +1323,7 @@ class PairingCoordinator(
         relay: RelayProfile? = null,
         returningPeer: String? = null,
         selection: NearbySelection? = null,
+        legacy07: Boolean = false,
     ) {
         val current = synchronized(this) {
             if (session != null || acceptJob == null || (relay != null && configuredRelay.value !== relay) ||
@@ -1338,6 +1352,7 @@ class PairingCoordinator(
             }.also {
                 it.initiatedLocally = initiatedLocally
                 it.returningPeer = returningPeer
+                it.legacy07 = legacy07
                 it.selection = selection
                 session = it
                 if (relay != null) mutableState.value = PairingState.Connecting(relay.host)
@@ -1369,6 +1384,7 @@ class PairingCoordinator(
             if (initiatedLocally) {
                 current.peerName = peerHint ?: "Mac"
                 current.id = UUID.randomUUID().toString()
+                if (legacy07) require(returningPeer != null && migration.permits(returningPeer, trust.identityKey(returningPeer)))
                 current.sendOffer()
             }
             while (true) {
@@ -1493,6 +1509,7 @@ class PairingCoordinator(
                 }
                 current.relay?.let { require(known?.id == it.peer) }
                 current.returningPeer?.let { require(known?.id == it) }
+                if (current.legacy07) require(known != null && migration.permits(known.id, trust.identityKey(known.id)))
                 if (known != null) {
                     current.remoteDeviceId = known.id
                     current.peerName = known.name
@@ -1511,6 +1528,8 @@ class PairingCoordinator(
                 require(current.channel!!.tag(remoteId, identityKey, local = false) == current.remoteTag)
                 if (current.remoteDeviceId.isNotEmpty()) require(current.remoteDeviceId == remoteId)
                 val pinnedKey = trust.identityKey(remoteId)
+                if (current.legacy07) require(remoteId == current.returningPeer && pinnedKey == identityKey &&
+                    migration.permits(remoteId, pinnedKey))
                 if (pinnedKey != null && pinnedKey != identityKey) return fail("Pinned identity changed")
                 if (
                     !Crypto.verifyConfirmationProof(
@@ -1586,7 +1605,8 @@ class PairingCoordinator(
             // Once an offer has been accepted, let that transfer finish even if the
             // setting changes. Disabling Files blocks the next offer instead.
             "input.session.start", "input.session.started", "input.session.stop" -> receiveRemoteInput(current, message)
-            "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop" -> {
+            "screen.offer", "screen.accept", "screen.hevc.offer", "screen.hevc.accept", "screen.hevc.failed",
+                "screen.frame", "screen.ack", "screen.stop" -> {
                 require(!current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
                 if (current.acceptMessageId(requireNotNull(message.messageId))) screen.receive(message)
             }
@@ -1921,6 +1941,11 @@ class PairingCoordinator(
     private fun completeIfConfirmed(current: Session) {
         if (current.localConfirmed && current.remoteConfirmed) {
             if (session !== current) return
+            if (current.legacy07) {
+                val id = current.remoteDeviceId
+                require(id == current.returningPeer && current.remoteIdentityKey == trust.identityKey(id) &&
+                    migration.permits(id, current.remoteIdentityKey))
+            } else migration.retire(current.remoteDeviceId)
             interruptedLan = null
             if (current.relay == null && !current.bluetooth) {
                 automaticRetryAfter = 0
@@ -1950,8 +1975,9 @@ class PairingCoordinator(
             featureValues.put(feature.key, featureEnabled(feature, current))
         }
         // This is a local grant, independent of outgoing call requests and peer permissions.
-        featureValues.put("screen_v1", current.relay == null && !current.bluetooth)
-        featureValues.put(BlockFrame.CAPABILITY, true)
+        featureValues.put("screen_v1", !current.legacy07 && current.relay == null && !current.bluetooth)
+        featureValues.put(VideoUnit.CAPABILITY, featureValues.optBoolean("screen_v1") && HevcCodec.canDecode)
+        featureValues.put(BlockFrame.CAPABILITY, !current.legacy07)
         featureValues.put("call_status", offersCallStatus(current))
         current.relay?.let { featureValues.put(RelayProfile.EXTENDED, it.extended) }
         val payload = JSONObject()
@@ -1994,9 +2020,9 @@ class PairingCoordinator(
             mutableState.value = PairingState.Connected(current.remoteDeviceId, name)
         }
         if (session !== current) return
-        current.binaryFiles = values.opt(BlockFrame.CAPABILITY) == true
-        if (!current.bluetooth && current.relay == null && values.opt("screen_v1") == true) {
-            screen.bind(current.id) { frame ->
+        current.binaryFiles = !current.legacy07 && values.opt(BlockFrame.CAPABILITY) == true
+        if (!current.legacy07 && !current.bluetooth && current.relay == null && values.opt("screen_v1") == true) {
+            screen.bind(current.id, values.opt(VideoUnit.CAPABILITY) == true && HevcCodec.canEncode, HevcCodec.canDecode) { frame ->
                 session === current && mutableState.value is PairingState.Connected && current.send(frame)
             }
         } else screen.disconnect()
@@ -2123,10 +2149,20 @@ class PairingCoordinator(
         var initiatedLocally = false
         var localEphemeralKey = ""
         var remoteEphemeralKey = ""
+        var legacy07 = false
+        private var legacyKey: KeyPair? = null
         @Volatile private var offer: HybridHandshake.Offer? = null
 
         fun sendOffer() {
             check(initiatedLocally && offer == null && channel == null)
+            if (legacy07) {
+                check(legacyKey == null && returningPeer != null && !bluetooth && relay == null && invitationID == null)
+                val pair = Crypto.generateKeyPair()
+                legacyKey = pair
+                localEphemeralKey = java.util.Base64.getEncoder().encodeToString(Crypto.rawPublicKey(pair))
+                check(send(Message("pairing.offer", id, publicKey = localEphemeralKey)))
+                return
+            }
             val pending = HybridHandshake.Offer()
             offer = pending
             localEphemeralKey = pending.wire
@@ -2135,7 +2171,12 @@ class PairingCoordinator(
 
         fun acceptShare(wire: String) {
             check(channel == null)
-            val material = if (initiatedLocally) {
+            val material = if (legacy07) {
+                check(initiatedLocally)
+                val pair = checkNotNull(legacyKey)
+                legacyKey = null
+                Legacy07.pairingMaterial(pair, wire, id)
+            } else if (initiatedLocally) {
                 val pending = checkNotNull(offer)
                 offer = null
                 pending.finish(wire, id)
@@ -2151,7 +2192,10 @@ class PairingCoordinator(
             channel = PrivateChannel(material.key, initiator = initiatedLocally)
         }
 
-        fun transcript(): ByteArray = if (initiatedLocally) {
+        fun transcript(): ByteArray = if (legacy07) {
+            listOf("bridgey-auth-v2", id, localTag, remoteTag!!, localEphemeralKey, remoteEphemeralKey)
+                .joinToString("\u0000").toByteArray()
+        } else if (initiatedLocally) {
             HybridHandshake.transcript(id, localTag, remoteTag!!, localEphemeralKey, remoteEphemeralKey)
         } else {
             HybridHandshake.transcript(id, remoteTag!!, localTag, remoteEphemeralKey, localEphemeralKey)

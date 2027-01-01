@@ -11,6 +11,8 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.9 | 57 | Authenticated binary blocks and transfer measurements |
 | release/0.10 | 58 | View-only LAN sharing, both directions |
 | release/0.11 | 59 | LAN touchpad, keyboard and slide controls |
+| release/0.11 | 60 | Settings navigation and app languages |
+| release/0.11 | 61 | Adaptive HEVC, JPEG fallback and trusted 0.7 migration |
 
 ## Automated checks
 
@@ -31,8 +33,13 @@ Record both build numbers, OS versions, route, direction and result for
 each case. The tests below are pending until verified on hardware.
 
 1. Verify that two stable 55 clients still reconnect. Upgrade just one
-   to 59 and confirm a mixed v2/v3 connection fails closed. Upgrade the
-   second client and check that the saved identity, grants and pair survive.
+   to 61. Confirm there is no automatic v2 connection. On the updated
+   client, tap the saved 0.7 peer, cancel once and then allow one session.
+   Verify the 0.7 LAN label, ping and a small file. Verify another attempt
+   requires approval. Repeat with the other client upgraded first. Reject
+   unknown v2 devices. Upgrade the second client and check that the saved
+   identity, grants and pair survive. Once connected over v3, verify that
+   the 0.7 option cannot return, even after relaunch.
    Test LAN discovery, both QR readers and first pairing on a spare pair.
    Check reconnect and ping in each direction on LAN, Bluetooth and Relay.
 2. Repeat [transfer measurements](benchmarks.md) over real networks.
@@ -46,6 +53,11 @@ each case. The tests below are pending until verified on hardware.
    and interrupt the network. Confirm capture, preview and indicators end.
    A reconnect must never restart capture. Check Bluetooth and Relay do
    not offer sharing even with extended Relay access.
+   Test both H.265 presets with continuous motion for a minute in each
+   direction. Check the viewer frame rate, latency, text legibility and
+   recovery under congestion. Compare to a static screen. With a 58–60
+   viewer verify JPEG. After a codec failure verify that resuming with
+   JPEG requires a fresh offer and local capture approval.
 4. Follow the [remote input checks](testing-remote-input.md). Revoke access
    mid-drag and reconnect to the same Mac. Confirm no queued text, pointer
    movement or held buttons survive. Check old peers never offer control.

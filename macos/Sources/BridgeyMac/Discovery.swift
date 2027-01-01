@@ -117,9 +117,12 @@ final class BonjourDiscovery: NSObject, ObservableObject {
     }
 
     private func resolve(_ peer: DiscoveredPeer) -> DiscoveredPeer? {
-        guard peer.protocolVersionHint == HybridHandshake.version, peer.platformHint == "android", peer.port == Int(Self.defaultPort),
+        guard peer.protocolVersionHint == HybridHandshake.version || peer.protocolVersionHint == 2, peer.platformHint == "android", peer.port == Int(Self.defaultPort),
               let alias = peer.alias, let marker = peer.pairingFingerprint else { return nil }
         let trusted = known.first { NearbySelection.hint(alias, $0.id, $0.identityKey) == marker }
+        if peer.protocolVersionHint == 2 {
+            guard let trusted, Migration07().permits(trusted.id, trusted.identityKey) else { return nil }
+        }
         if trusted == nil && known.contains(where: { $0.id == alias }) { return nil }
         var result = peer
         result.deviceIDHint = trusted?.id ?? alias

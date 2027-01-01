@@ -155,9 +155,11 @@ private struct BridgeyPanel: View {
         if pairing.waitingForLAN { return L10n.text("ui.mac.search", fallback: "Looking for Android devices") }
         if pairing.checkingLAN { return "LAN" }
         if case .connecting = pairing.state {
+            if pairing.using07 { return "LAN · 0.7" }
             return pairing.relayHost.map { "Relay · " + $0 } ?? "LAN"
         }
         if case .connected = pairing.state {
+            if pairing.using07 { return "LAN · 0.7" }
             if let host = pairing.relayHost { return "Relay · " + host }
             return L10n.text("ui.connected", fallback: "Connected securely") + " · LAN"
         }
@@ -379,7 +381,7 @@ private struct BridgeyPanel: View {
                         HStack(spacing: 10) {
                             Image(systemName: "smartphone").frame(width: 24)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(peer.deviceNameHint).lineLimit(1)
+                                Text(peer.deviceNameHint + (peer.protocolVersionHint == 2 ? " · 0.7" : "")).lineLimit(1)
                                 Text(peer.deviceIDHint.map(pairing.trustedDeviceIDs.contains) == true ? L10n.text("ui.mac.reconnect", fallback: "Paired · click to reconnect") : L10n.text("ui.mac.pair", fallback: "Click to pair"))
                                     .font(.caption).foregroundStyle(.secondary)
                             }

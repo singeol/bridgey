@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.UserManager
 import android.provider.Settings
+import dev.bridgey.core.discovery.DiscoveredPeer
 import dev.bridgey.core.discovery.NsdDiscoveryService
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +43,9 @@ class BridgeyApplication : Application() {
         }
     }
 
+    private fun automaticPeers(peers: List<DiscoveredPeer>) =
+        peers.filter { it.protocolVersionHint == NsdDiscoveryService.PROTOCOL_VERSION }.mapNotNull(pairing::resolveNearby)
+
     override fun onCreate() {
         super.onCreate()
         isPrimaryUser = getSystemService(UserManager::class.java).isSystemUser
@@ -64,7 +68,7 @@ class BridgeyApplication : Application() {
                 val justFinished = wasTransferring && !transferring
                 wasTransferring = transferring
                 val candidate = lanReturn.update(
-                    peers.mapNotNull(pairing::resolveNearby), (state as? PairingState.Connected)?.deviceId,
+                    automaticPeers(peers), (state as? PairingState.Connected)?.deviceId,
                     trustedIds, pairing.usingBluetooth, transferring,
                 )
                 candidate to justFinished
@@ -84,7 +88,7 @@ class BridgeyApplication : Application() {
         applicationScope.launch {
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trusted, state ->
                 if (!isBridgeyEnabled || state !is PairingState.Idle) null
-                else lanReconnectCandidate(peers.mapNotNull(pairing::resolveNearby), trusted, deviceId, pairing.interruptedLan)
+                else lanReconnectCandidate(automaticPeers(peers), trusted, deviceId, pairing.interruptedLan)
             }.watchIdleLan(cooldown = pairing::autoConnectDelay) { route ->
                 if (isBridgeyEnabled && discovery.peers.value.any { pairing.resolveNearby(it) == route.peer }) {
                     pairing.reconnect(route)
@@ -96,7 +100,7 @@ class BridgeyApplication : Application() {
             combine(discovery.peers, pairing.trustedDeviceIds, pairing.state, pairing.fileTransferActive) {
                 peers, trustedIds, state, transferring ->
                 val relayPeer = (state as? PairingState.Connected)?.deviceId?.takeIf { pairing.usingRelay }
-                relayLanCandidate(peers.mapNotNull(pairing::resolveNearby), relayPeer, trustedIds, transferring)
+                relayLanCandidate(automaticPeers(peers), relayPeer, trustedIds, transferring)
             }.watchRelayLan { candidate ->
                 if (isBridgeyEnabled) pairing.returnToLan(candidate, fromRelay = true)
             }

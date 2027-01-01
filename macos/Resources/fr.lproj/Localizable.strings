@@ -263,3 +263,8 @@
 "status.answer" = "Répondre";
 "status.decline" = "Refuser";
 "status.hangUp" = "Raccrocher";
+"ui.legacy_warning" = "Utiliser la connexion locale chiffrée de la version 0.7 sans protection post-quantique pour cette session ? Mettez les deux appareils à jour pour utiliser le nouveau protocole.";
+"ui.legacy_connect" = "Connecter une fois";
+"ui.video_speed" = "Vitesse";
+"ui.video_quality" = "Qualité";
+"ui.video_retry" = "Vidéo indisponible. Relancez le partage en JPEG.";

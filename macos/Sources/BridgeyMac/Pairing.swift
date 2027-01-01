@@ -316,6 +316,7 @@ final class PairingCoordinator: ObservableObject {
     private var pendingRelay: (config: RelayConfiguration, request: String)?
     private let relayDialer = RelayDialer()
     private var relayRetry: DispatchWorkItem?
+    var using07: Bool { session?.legacy07 == true }
     var relayHost: String? { session?.relay?.host }
     var extendedRelayActive: Bool { session?.extendedRelay == true }
 
@@ -464,6 +465,7 @@ final class PairingCoordinator: ObservableObject {
         self.identity = identity
         let trustRegistry = MacTrustRegistry()
         self.trustRegistry = trustRegistry
+        Migration07().seed(trustRegistry.devices)
         trustedDeviceIDs = trustRegistry.deviceIDs
         notificationPresenter.onDismiss = { [weak self] notificationID, deviceID in
             Task { @MainActor [weak self] in
@@ -638,7 +640,7 @@ final class PairingCoordinator: ObservableObject {
         let current = session
         let fallback = current?.bluetooth != nil || current?.relay != nil
         let id = fallback && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
-        guard let peer = lanReturn.update(peers, fallbackPeer: id, recheckRelay: recheckRelay,
+        guard let peer = lanReturn.update(peers.filter { $0.protocolVersionHint == HybridHandshake.version }, fallbackPeer: id, recheckRelay: recheckRelay,
                                           transferring: fileTransferActive),
               let id, let host = peer.host, let current, case .connected = state, !fileTransferActive,
               let pinned = trustedIdentityKey(id), pinned == current.remoteIdentityKey,
@@ -681,20 +683,34 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func selectNearby(_ peer: DiscoveredPeer) {
-        pair(peer, automatic: false)
+        if peer.protocolVersionHint == 2 {
+            let alert = NSAlert()
+            alert.messageText = peer.deviceNameHint + " · 0.7"
+            alert.informativeText = L10n.text("ui.legacy_warning", fallback: "Use the original encrypted LAN connection without post-quantum protection for this session? Update both devices to use the new protocol.")
+            alert.addButton(withTitle: L10n.text("ui.legacy_connect", fallback: "Connect once"))
+            alert.addButton(withTitle: L10n.text("ui.cancel", fallback: "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        pair(peer, automatic: false, allow07: peer.protocolVersionHint == 2)
     }
 
-    private func pair(_ peer: DiscoveredPeer, automatic: Bool) {
+    private func pair(_ peer: DiscoveredPeer, automatic: Bool, allow07: Bool = false) {
         guard invitation == nil, !waitingBluetooth, state == .idle, session == nil,
               let host = peer.host, peer.port == 42_458 else { return }
         let target = peer.deviceIDHint.flatMap { trustedDeviceIDs.contains($0) ? $0 : nil }
+        if peer.protocolVersionHint == 2 {
+            guard allow07, !automatic, peer.platformHint == "android",
+                  let id = target, let pin = trustedIdentityKey(id), let alias = peer.alias,
+                  Migration07().permits(id, pin), discovery?.peers.contains(peer) == true,
+                  NearbySelection.hint(alias, id, pin) == peer.pairingFingerprint else { return }
+        } else if peer.protocolVersionHint != HybridHandshake.version || allow07 { return }
         guard !automatic || target != nil else { return }
         diagnostics.record(category: "pairing", event: "connection_started")
         NSLog("PAIRING started")
         let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
         beginOutgoing(connection, peerName: peer.deviceNameHint, returningPeer: target,
                       selection: automatic ? nil : NearbySelection(tap: peer, trusted: trustedDeviceIDs),
-                      automaticPeer: automatic ? peer : nil)
+                      automaticPeer: automatic ? peer : nil, legacy07: allow07)
         guard target != nil, let current = session else { return }
         current.addressRetry = peer
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self, weak current] in
@@ -712,17 +728,18 @@ final class PairingCoordinator: ObservableObject {
         diagnostics.record(category: "transport", event: "lan_ipv4_retry")
         let connection = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
         beginOutgoing(connection, peerName: peer.deviceNameHint, returningPeer: id,
-                      automaticPeer: current.automaticLANPeer)
+                      automaticPeer: current.automaticLANPeer, legacy07: current.legacy07)
         return true
     }
 
     private func beginOutgoing(_ connection: NWConnection, peerName: String, relay: RelayConfiguration? = nil,
                                returningPeer: String? = nil, selection: NearbySelection? = nil,
-                               automaticPeer: DiscoveredPeer? = nil) {
+                               automaticPeer: DiscoveredPeer? = nil, legacy07: Bool = false) {
         state = .connecting(peerName)
         let current = Session(connection: connection, peerName: peerName, relay: relay)
         current.returningPeer = returningPeer
         current.automaticLANPeer = automaticPeer
+        current.legacy07 = legacy07
         current.selection = selection
         current.initiatedLocally = true
         current.id = UUID().uuidString.lowercased()
@@ -819,6 +836,7 @@ final class PairingCoordinator: ObservableObject {
 
     func forget(deviceID: String) {
         if relay?.peer == deviceID { removeRelay() }
+        Migration07().retire(deviceID)
         trustRegistry.remove(deviceID: deviceID)
         trustedDeviceIDs.remove(deviceID)
         discovery?.updateTrustedDevices(trustRegistry.devices)
@@ -941,6 +959,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func featureEnabled(_ feature: BridgeyFeature, current: Session? = nil) -> Bool {
+        if (current ?? session)?.legacy07 == true && feature == .remoteInput { return false }
         if (current ?? session)?.bluetooth != nil && !BluetoothListener.features.contains(feature) { return false }
         if let route = current ?? session, route.relay != nil && !route.allowsRelayFeature(feature) { return false }
         let id = (current ?? session)?.remoteDeviceID
@@ -1115,6 +1134,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func receiveRemoteInput(_ message: PairingMessage, in current: Session) {
+        guard !current.legacy07 else { return }
         guard current.relay == nil, current.bluetooth == nil, session === current, case .connected = state, message.sessionId == current.id,
               RemoteInputMessage.kinds.contains(message.kind),
               let key = current.pairingKey, let nonce = message.nonce, nonce.utf8.count == 16,
@@ -1674,6 +1694,9 @@ final class PairingCoordinator: ObservableObject {
                 if let expected = current.relay?.peer ?? current.returningPeer, known?.id != expected {
                     throw PairingError.invalidMessage
                 }
+                if current.legacy07 {
+                    guard let known, Migration07().permits(known.id, known.identityKey) else { throw PairingError.invalidMessage }
+                }
                 if let known {
                     current.remoteDeviceID = known.id
                     current.peerName = known.name
@@ -1689,6 +1712,8 @@ final class PairingCoordinator: ObservableObject {
                       current.channel?.tag(id: remoteID, publicKey: identityKey, local: false) == tag,
                       let proof = message.proof,
                       let signature = message.signature,
+                      !current.legacy07 || (remoteID == current.returningPeer && trustedIdentityKey(remoteID) == identityKey &&
+                          Migration07().permits(remoteID, identityKey)),
                       trustedIdentityKey(remoteID).map({ $0 == identityKey }) ?? true,
                       verifyConfirmationProof(
                         proof,
@@ -1733,8 +1758,9 @@ final class PairingCoordinator: ObservableObject {
                     saveTrust(current)
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
-                current.binaryFiles = payload.features[BlockFrame.capability] == true
-                screen.bind(payload.features["screen_v1"] == true ? current : nil)
+                current.binaryFiles = !current.legacy07 && payload.features[BlockFrame.capability] == true
+                screen.bind(!current.legacy07 && payload.features["screen_v1"] == true ? current : nil,
+                            video: payload.features[VideoUnit.capability] == true)
                 // Only an authenticated Android feature update can unlock this relay session.
                 // Acknowledge it before starting any producers such as media state.
                 if current.updateRelayAccess(payload) { sendFeatureState() }
@@ -1923,7 +1949,8 @@ final class PairingCoordinator: ObservableObject {
                 NSLog("PLUGIN file accepted")
             case let kind where kind.hasPrefix("input."):
                 receiveRemoteInput(message, in: current)
-            case "screen.offer", "screen.accept", "screen.frame", "screen.ack", "screen.stop":
+            case "screen.offer", "screen.accept", "screen.hevc.offer", "screen.hevc.accept", "screen.hevc.failed",
+                "screen.frame", "screen.ack", "screen.stop":
                 guard current.relay == nil, current.bluetooth == nil, case .connected = state,
                       let id = message.messageId, current.acceptMessageID(id) else { return }
                 screen.receive(message, from: current)
@@ -2089,6 +2116,12 @@ final class PairingCoordinator: ObservableObject {
 
     private func completeIfConfirmed(_ current: Session) {
         if current.localConfirmed && current.remoteConfirmed {
+            guard session === current else { return }
+            if current.legacy07 {
+                let id = current.remoteDeviceID
+                guard id == current.returningPeer, trustedIdentityKey(id) == current.remoteIdentityKey,
+                      Migration07().permits(id, current.remoteIdentityKey) else { current.close(); return }
+            } else { Migration07().retire(current.remoteDeviceID) }
             connectionTimeoutWorkItem?.cancel()
             saveTrust(current)
             state = .connected(deviceID: current.remoteDeviceID, peerName: current.peerName)
@@ -2112,8 +2145,9 @@ final class PairingCoordinator: ObservableObject {
         var features = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
             ($0.rawValue, featureEnabled($0, current: current))
         })
-        features["screen_v1"] = current.relay == nil && current.bluetooth == nil
-        features[BlockFrame.capability] = true
+        features["screen_v1"] = !current.legacy07 && current.relay == nil && current.bluetooth == nil
+        features[VideoUnit.capability] = features["screen_v1"] == true && HEVC.canDecode
+        features[BlockFrame.capability] = !current.legacy07
         if current.relay != nil { features[RelayConfiguration.extendedFlag] = current.extendedRelay }
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),
               let encrypted = try? encrypt(payload, key: key) else { return }
@@ -2641,10 +2675,21 @@ final class Session {
     var localEphemeralKey = ""
     var remoteEphemeralKey = ""
     var id = ""
+    var legacy07 = false
+    private var legacyKey: P256.KeyAgreement.PrivateKey?
     private var offer: HybridHandshake.Offer?
 
     func sendOffer() throws {
         guard initiatedLocally, offer == nil, channel == nil else { throw PairingError.invalidMessage }
+        if legacy07 {
+            guard legacyKey == nil, returningPeer != nil, relay == nil, bluetooth == nil,
+                  invitationID == nil else { throw PairingError.invalidMessage }
+            let key = P256.KeyAgreement.PrivateKey()
+            legacyKey = key
+            localEphemeralKey = key.publicKey.x963Representation.base64EncodedString()
+            send(PairingMessage(kind: "pairing.offer", sessionId: id, publicKey: localEphemeralKey))
+            return
+        }
         let pending = try HybridHandshake.Offer()
         offer = pending
         localEphemeralKey = pending.wire
@@ -2654,7 +2699,11 @@ final class Session {
     func acceptShare(_ wire: String) throws {
         guard channel == nil else { throw PairingError.invalidMessage }
         let material: HybridHandshake.Material
-        if initiatedLocally {
+        if legacy07 {
+            guard initiatedLocally, let key = legacyKey else { throw PairingError.invalidMessage }
+            legacyKey = nil
+            material = try legacyMaterial07(privateKey: key, remoteKey: wire, sessionID: id)
+        } else if initiatedLocally {
             guard let pending = offer else { throw PairingError.invalidMessage }
             offer = nil
             material = try pending.finish(answer: wire, sessionID: id)
@@ -2671,7 +2720,11 @@ final class Session {
     }
 
     func transcript() -> Data {
-        initiatedLocally
+        if legacy07 {
+            return Data(["bridgey-auth-v2", id, localTag, remoteTag!, localEphemeralKey, remoteEphemeralKey]
+                .joined(separator: "\0").utf8)
+        }
+        return initiatedLocally
             ? HybridHandshake.transcript(id, localTag, remoteTag!, localEphemeralKey, remoteEphemeralKey)
             : HybridHandshake.transcript(id, remoteTag!, localTag, remoteEphemeralKey, localEphemeralKey)
     }
