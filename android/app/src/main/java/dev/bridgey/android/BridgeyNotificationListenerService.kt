@@ -41,7 +41,10 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     private var telephonyCallback: TelephonyCallback? = null
 
     private fun detachListener() {
-        if (activeService?.get() === this) activeService = null
+        if (activeService?.get() === this) {
+            activeService = null
+            forwardedNotifications.callKeys().forEach(::retractForwardedNotification)
+        }
         unregisterTelephonyCallback()
         pendingCallPosts.values.forEach(mainHandler::removeCallbacks)
         pendingCallPosts.clear()
@@ -56,7 +59,9 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         super.onListenerConnected()
         activeService = java.lang.ref.WeakReference(this)
         val active = activeNotifications.orEmpty().filterNot { it.packageName == packageName }
-        active.forEach { forwardedNotifications.record(notificationToken(it.key), it.key, it.packageName) }
+        active.forEach {
+            forwardedNotifications.record(notificationToken(it.key), it.key, it.packageName, it.notification.isLiveCall())
+        }
         // Removals are not delivered while unbound, so retract anything that disappeared meanwhile.
         retractStaleForwardedNotifications(active.mapTo(mutableSetOf()) { notificationToken(it.key) })
         updateTelephonyCallback()
@@ -80,8 +85,9 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         // An update that is no longer forwardable retracts any earlier mirrored state for the same key.
         val notification = sbn.notification
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return retractForwardedNotification(sbn.key)
-        val isCall = notification.category == Notification.CATEGORY_CALL
-        if (shouldIgnoreOngoingNotification(notification.flags, notification.category)) {
+        val isCall = notification.isLiveCall()
+        if (isCall && !isCallIntegrationEnabled()) return retractForwardedNotification(sbn.key)
+        if (shouldIgnoreOngoingNotification(notification.flags, isCall)) {
             return retractForwardedNotification(sbn.key)
         }
         if (notification.visibility == Notification.VISIBILITY_SECRET) return retractForwardedNotification(sbn.key)
@@ -112,7 +118,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
             return
         }
         val notificationId = notificationToken(sbn.key)
-        forwardedNotifications.record(notificationId, sbn.key, sbn.packageName)
+        forwardedNotifications.record(notificationId, sbn.key, sbn.packageName, isCall)
         pendingCallPosts.remove(notificationId)?.let(mainHandler::removeCallbacks)
         val callType = if (isCall) resolvedNotificationCallType(notification, telephonyCallType, isTelephonyCall) else null
         val actions = storeActions(
@@ -122,6 +128,7 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         val forward = Runnable {
             pendingCallPosts.remove(notificationId)
             if (forwardedNotifications.systemKey(notificationId) != sbn.key) return@Runnable
+            if (isCall && !isCallIntegrationEnabled()) return@Runnable retractForwardedNotification(sbn.key)
             bridgey.pairing.sendNotification(
                 packageName = sbn.packageName,
                 applicationName = applicationName,
@@ -159,7 +166,12 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
 
     private fun dismissForwardedNotification(notificationId: String): Boolean {
         val systemKey = forwardedNotifications.systemKey(notificationId) ?: return false
-        android.os.Handler(android.os.Looper.getMainLooper()).post { cancelNotification(systemKey) }
+        if (!canActOnNotification(notificationId)) return false
+        mainHandler.post {
+            if (forwardedNotifications.systemKey(notificationId) == systemKey && canActOnNotification(notificationId)) {
+                cancelNotification(systemKey)
+            }
+        }
         return true
     }
 
@@ -228,9 +240,13 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
         return encoded
     }
 
+    private fun canActOnNotification(notificationId: String): Boolean =
+        activeService?.get() === this && forwardedNotifications.mayAct(notificationId, ::isCallIntegrationEnabled)
+
     @Synchronized
     private fun performAction(notificationId: String, actionToken: String, replyText: String?): Boolean {
         val action = storedActions[actionToken]?.takeIf { it.notificationId == notificationId } ?: return false
+        if (!canActOnNotification(notificationId)) return false
         if (replyText != null && action.remoteInputs.isEmpty()) return false
         return runCatching {
             val succeeded = if (action.systemCallAction != null) {
@@ -289,8 +305,10 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
             checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
 
-    private fun isCallIntegrationEnabled(): Boolean =
-        (application as BridgeyApplication).settings.state.value.directCallsEnabled
+    private fun isCallIntegrationEnabled(): Boolean {
+        val bridgey = application as BridgeyApplication
+        return bridgey.isPrimaryUser && bridgey.isBridgeyEnabled && bridgey.pairing.canShareCallStatus()
+    }
 
     // Phone state and Telecom controls describe the cellular call only. VoIP apps keep their own
     // CallStyle state and actions; Samsung and Xiaomi post call notifications from a separate
@@ -316,8 +334,8 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
 
     private fun updateTelephonyCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        unregisterTelephonyCallback()
-        if (!isCallIntegrationEnabled()) return
+        if (!isCallIntegrationEnabled()) return unregisterTelephonyCallback()
+        if (telephonyCallback != null) return
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return
         val callback = BridgeyCallStateCallback()
         runCatching {
@@ -335,15 +353,19 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
     }
 
     private fun refreshActiveCallNotifications() {
+        if (!isCallIntegrationEnabled()) {
+            forwardedNotifications.callKeys().forEach(::retractForwardedNotification)
+            return
+        }
         val ranking = currentRanking ?: return
         activeNotifications.orEmpty()
-            .filter { it.packageName != packageName && it.notification.category == Notification.CATEGORY_CALL }
+            .filter { it.packageName != packageName && it.notification.isLiveCall() }
             .forEach { onNotificationPosted(it, ranking) }
     }
 
     private fun removeActiveForwardedCalls() {
         activeNotifications.orEmpty()
-            .filter { it.packageName != packageName && it.notification.category == Notification.CATEGORY_CALL }
+            .filter { it.packageName != packageName && it.notification.isLiveCall() }
             .filter { isTelephonyCallSource(it.packageName) }
             .forEach { retractForwardedNotification(it.key) }
     }
@@ -407,16 +429,13 @@ class BridgeyNotificationListenerService : NotificationListenerService() {
             activeService?.get()?.applyApplicationFilter(packageName, enabled)
         }
 
-        // A new transport session starts with an empty Mac call card, so resend current calls.
-        fun resendActiveCalls() {
-            activeService?.get()?.mainHandler?.post {
-                activeService?.get()?.refreshActiveCallNotifications()
-            }
-        }
-
+        // Refresh on a new grant. On withdrawal discard queued posts, action tokens and visible cards.
         fun callPermissionsChanged() {
-            activeService?.get()?.mainHandler?.post {
-                activeService?.get()?.updateTelephonyCallback()
+            val service = activeService?.get() ?: return
+            service.mainHandler.post {
+                if (activeService?.get() !== service) return@post
+                service.updateTelephonyCallback()
+                service.refreshActiveCallNotifications()
             }
         }
 
@@ -586,13 +605,13 @@ private data class StoredNotificationAction(
 )
 
 internal class ForwardedNotificationRegistry(private val limit: Int = 512) {
-    private data class Entry(val systemKey: String, val packageName: String)
+    private data class Entry(val systemKey: String, val packageName: String, val isCall: Boolean)
     private val entriesByNotificationId = linkedMapOf<String, Entry>()
 
     @Synchronized
-    fun record(notificationId: String, systemKey: String, packageName: String) {
+    fun record(notificationId: String, systemKey: String, packageName: String, isCall: Boolean = false) {
         entriesByNotificationId.remove(notificationId)
-        entriesByNotificationId[notificationId] = Entry(systemKey, packageName)
+        entriesByNotificationId[notificationId] = Entry(systemKey, packageName, isCall)
         while (entriesByNotificationId.size > limit) {
             entriesByNotificationId.remove(entriesByNotificationId.keys.first())
         }
@@ -600,6 +619,15 @@ internal class ForwardedNotificationRegistry(private val limit: Int = 512) {
 
     @Synchronized
     fun systemKey(notificationId: String): String? = entriesByNotificationId[notificationId]?.systemKey
+
+    @Synchronized
+    fun callKeys(): List<String> = entriesByNotificationId.values.filter { it.isCall }.map { it.systemKey }
+
+    @Synchronized
+    fun mayAct(notificationId: String, callsAllowed: () -> Boolean): Boolean {
+        val entry = entriesByNotificationId[notificationId] ?: return false
+        return !entry.isCall || callsAllowed()
+    }
 
     @Synchronized
     fun removeSystemKey(systemKey: String): String? {
@@ -636,8 +664,16 @@ internal fun isTelephonyCallSource(
     isSystemInCallService: () -> Boolean,
 ): Boolean = packageName == defaultDialerPackage || packageName == systemDialerPackage || isSystemInCallService()
 
-internal fun shouldIgnoreOngoingNotification(flags: Int, category: String?): Boolean =
-    flags and Notification.FLAG_ONGOING_EVENT != 0 && category != Notification.CATEGORY_CALL
+// Some VoIP apps use CallStyle without setting CATEGORY_CALL. Missed calls are ordinary alerts.
+private fun Notification.isLiveCall(): Boolean = isLiveCallNotification(
+    category, extras.getInt("android.callType", 0), extras.getString(Notification.EXTRA_TEMPLATE),
+)
+
+internal fun isLiveCallNotification(category: String?, callType: Int, template: String?): Boolean =
+    category == Notification.CATEGORY_CALL || callType != 0 || template == "android.app.Notification\$CallStyle"
+
+internal fun shouldIgnoreOngoingNotification(flags: Int, isCall: Boolean): Boolean =
+    flags and Notification.FLAG_ONGOING_EVENT != 0 && !isCall
 
 internal fun notificationCallType(value: Int): String = when (value) {
     1 -> "incoming"

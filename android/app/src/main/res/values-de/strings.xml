@@ -39,6 +39,7 @@
     <string name="save_name">Namen speichern</string>
     <string name="phone_features">Funktionen auf diesem Handy</string>
     <string name="calls_controls">Anrufstatus und Steuerung</string>
+    <string name="direct_calls">Direkt vom Mac anrufen</string>
     <string name="notification_apps">Apps mit Benachrichtigungen</string>
     <string name="paired">Gekoppelte Geräte</string>
     <string name="no_paired">Keine gekoppelten Geräte</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Öffne Bridgey im Hauptprofil, damit das Handy nicht doppelt erscheint.</string>
     <string name="ask_forward">Android-Benachrichtigungen weiterleiten?</string>
     <string name="ask_calls">Anrufstatus und Steuerung erlauben?</string>
+    <string name="ask_direct_calls">Anrufe ohne Bestätigung zulassen?</string>
     <string name="ask_notifications">Bridgey-Benachrichtigungen erlauben?</string>
     <string name="forward_explained">Mit dieser optionalen Berechtigung liest Bridgey Titel und Text von Benachrichtigungen und sendet sie über die verschlüsselte lokale Verbindung nur an den gekoppelten Mac.</string>
-    <string name="calls_explained">Mit diesen optionalen Telefonberechtigungen kann ein verifizierter, gekoppelter Mac Anrufe starten, zwischen Klingeln und laufenden Gesprächen unterscheiden und Anrufe annehmen, ablehnen oder beenden. Bridgey liest weder Kontakte noch Anruflisten.</string>
+    <string name="calls_explained">Bei aktivierter Mitteilungsweiterleitung zeigt dein gekoppelter Mac Mobilfunk- und App-Anrufe an. Mit den Telefonberechtigungen kann er eingehende und laufende Anrufe unterscheiden, annehmen, ablehnen oder beenden. Bridgey liest weder Kontakte noch Anruflisten.</string>
+    <string name="direct_calls_explained">Mit der Telefonberechtigung kann dein gekoppelter Mac Anrufe sofort und ohne Bestätigung auf diesem Telefon starten. Es können Gebühren anfallen.</string>
     <string name="notifications_explained">Bridgey zeigt die Verbindung, Übertragungen, empfangene Dateien und die Gerätesuche in Benachrichtigungen an. Sie enthalten keine Werbung.</string>
     <string name="share_file">Ausgewählte Datei an den Mac senden?</string>
     <string name="share_files">%1$d Dateien an den Mac senden?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">Warte auf einen vertrauten Mac.</string>
     <string name="feature_off">Diese Funktion ist auf einem Gerät ausgeschaltet.</string>
     <string name="features_hint">Lege fest, was das Handy mit allen gekoppelten Geräten teilt. Änderungen gelten sofort.</string>
-    <string name="call_hint">Der gekoppelte Mac kann Anrufe starten, erkennen, annehmen, ablehnen und beenden.</string>
+    <string name="call_hint">Anrufe auf dem Mac anzeigen und steuern. Erfordert die Weiterleitung von Benachrichtigungen.</string>
+    <string name="direct_call_hint">Anrufe ohne Bestätigung am Telefon starten.</string>
     <string name="apps_empty">Apps erscheinen nach ihrer ersten Benachrichtigung.</string>
     <string name="apps_hint">Wähle die Apps, deren Benachrichtigungen an den Mac gehen.</string>
     <string name="peer_hint">Wähle die Funktionen für dieses Gerät.</string>

@@ -2,9 +2,9 @@
 
 Reviewed on 2026-08-17 against the current Android and Google Play guidance.
 
-## Bridgey v0.5 decision
+## Bridgey 0.7 preview (build 53)
 
-Bridgey v0.5 does not declare `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`,
+Bridgey does not declare `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`,
 `WRITE_CALL_LOG`, or `PROCESS_OUTGOING_CALLS`.
 
 - Incoming message content can already be mirrored through the explicitly
@@ -12,18 +12,19 @@ Bridgey v0.5 does not declare `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`,
 - A reply is available only when the source notification provides a bounded
   free-form `RemoteInput`; Bridgey returns that reply to the retained action
   token and cannot address an arbitrary recipient.
-- `CATEGORY_CALL` notifications are forwarded even when marked ongoing. When
-  the optional call integration is enabled, Bridgey uses `READ_PHONE_STATE`
+- Live call notifications (including CallStyle) require **Call status and
+  controls** and permission to forward notifications. With that option
+  enabled, Bridgey uses `READ_PHONE_STATE`
   only to distinguish ringing, active, and ended states and uses
   `ANSWER_PHONE_CALLS` for Answer, Decline, and Hang Up. It does not request
-  contacts or call-log access. Without this opt-in, controls remain limited to
-  the actions exposed by the phone application and may vary by phone/OEM.
+  contacts or call-log access. Disabling controls also suppresses live VoIP
+  cards and their actions. Missed calls follow ordinary notification filters.
 - Bridgey does not read the SMS database or call log and does not make itself
   the default SMS or Phone application.
 - A Mac may send a validated phone number to Android. The default path uses
   `ACTION_DIAL` and requires confirmation on the phone. Users may separately
-  opt in to call status and controls, which requests `CALL_PHONE`,
-  `READ_PHONE_STATE`, and `ANSWER_PHONE_CALLS`. Bridgey blocks direct handling
+  opt in to **Direct dialing from Mac**, which requests `CALL_PHONE`.
+  Upgrading from 52 requires a fresh opt-in. Bridgey blocks direct handling
   of platform-recognized emergency numbers.
 
 This keeps the feature useful without adding broad access to unrelated message

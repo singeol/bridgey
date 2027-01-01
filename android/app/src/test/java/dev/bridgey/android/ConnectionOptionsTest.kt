@@ -103,14 +103,15 @@ class ConnectionOptionsTest {
         assertNull(peerFeatures(values))
     }
 
-    @Test fun bluetoothRefreshesActiveCallsOncePerNotificationGrant() {
+    @Test fun bluetoothRefreshesAndRetractsActiveCallsOncePerGrantChange() {
         val stream = byteArrayOf().inputStream()
         val session = PairingCoordinator.Session(stream, stream, java.io.ByteArrayOutputStream(), null, null, true) { 0L }
-        assertFalse(session.shouldResendActiveCalls(false))
-        assertTrue(session.shouldResendActiveCalls(true))
-        assertFalse(session.shouldResendActiveCalls(true))
-        assertFalse(session.shouldResendActiveCalls(false))
-        assertTrue(session.shouldResendActiveCalls(true))
+        assertFalse(session.callStatusChanged(false))
+        assertTrue(session.callStatusChanged(true))
+        assertFalse(session.callStatusChanged(true))
+        assertTrue(session.callStatusChanged(false))
+        assertFalse(session.callStatusChanged(false))
+        assertTrue(session.callStatusChanged(true))
     }
 
     @Test fun bluetoothChunkOnlyAdvancesOnTheMatchingTransferAndSequence() = runBlocking {

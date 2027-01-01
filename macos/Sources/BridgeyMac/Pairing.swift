@@ -138,6 +138,12 @@ struct FeatureStatePayload: Codable {
     let version: Int
     let features: [String: Bool]
 
+    // Older phones mirrored live calls as regular notifications, even with controls off.
+    var sharesCallStatus: Bool {
+        version == 1 && features["call_status"] == true &&
+            features["calls"] == true && features["notifications"] == true
+    }
+
     var peerFeatures: [BridgeyFeature: Bool]? {
         guard version == 1, BridgeyFeature.allCases.filter(featureEnabledByLegacyPeer)
             .allSatisfy({ features[$0.rawValue] != nil }) else { return nil }
@@ -500,7 +506,7 @@ final class PairingCoordinator: ObservableObject {
                     if !self.isFeatureAvailable(.links) { self.quickActions.reset() }
                     self.mediaController.reset()
                     if !self.featureEnabled(.clipboard) { self.clearClipboardSendStatus() }
-                    if !self.featureEnabled(.notifications) { self.clearRemoteCall() }
+                    if !self.canShowRemoteCalls { self.clearRemoteCall() }
                     if !self.featureEnabled(.calls) {
                         self.clearPendingCall()
                         self.clearCallStatus()
@@ -1700,6 +1706,7 @@ final class PairingCoordinator: ObservableObject {
                     saveTrust(current)
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
+                current.peerSharesCallStatus = payload.sharesCallStatus
                 remoteFeatures = received
                 remoteFeatureStateReceived = true
                 if !isFeatureAvailable(.links) { quickActions.reset() }
@@ -1708,7 +1715,7 @@ final class PairingCoordinator: ObservableObject {
                 if remoteFeatures[.battery] == false { remoteBattery = nil }
                 if remoteFeatures[.ping] == false { clearPingStatus() }
                 if remoteFeatures[.clipboard] == false { clearClipboardSendStatus() }
-                if remoteFeatures[.notifications] == false { clearRemoteCall() }
+                if !canShowRemoteCalls { clearRemoteCall() }
                 if remoteFeatures[.calls] == false { clearCallStatus() }
                 if remoteFeatures[.files] == false && fileTransferActive {
                     cancelFileTransfer()
@@ -1816,8 +1823,14 @@ final class PairingCoordinator: ObservableObject {
                       (!payload.title.isEmpty || !payload.text.isEmpty) else {
                     throw PairingError.invalidMessage
                 }
-                recordNotificationHistory(payload, deviceID: current.remoteDeviceID)
-                updateRemoteCall(payload, deviceID: current.remoteDeviceID)
+                if payload.callType != nil {
+                    guard canShowRemoteCalls else { return }
+                    updateRemoteCall(payload, deviceID: current.remoteDeviceID)
+                } else {
+                    // A missed-call notification can replace the ringing card under the same ID.
+                    removeCallCard(payload.notificationId, deviceID: current.remoteDeviceID)
+                    recordNotificationHistory(payload, deviceID: current.remoteDeviceID)
+                }
                 if shouldUseSystemNotification(callType: payload.callType) {
                     postNotification(payload, deviceID: current.remoteDeviceID)
                 }
@@ -2287,8 +2300,12 @@ final class PairingCoordinator: ObservableObject {
         }
     }
 
+    private var canShowRemoteCalls: Bool {
+        session?.peerSharesCallStatus == true && isFeatureAvailable(.calls) && isFeatureAvailable(.notifications)
+    }
+
     func performRemoteCallAction(_ action: RemoteCallAction) {
-        guard let call = remoteCall, call.actions.contains(action) else { return }
+        guard canShowRemoteCalls, let call = remoteCall, call.actions.contains(action) else { return }
         performAndroidNotificationAction(
             call.notificationID,
             deviceID: call.deviceID,
@@ -2481,13 +2498,17 @@ final class PairingCoordinator: ObservableObject {
         return payload
     }
 
-    private func removeRemoteNotification(_ notificationID: String, deviceID: String) {
+    private func removeCallCard(_ notificationID: String, deviceID: String) {
         if activeRemoteCalls.remove(notificationID: notificationID, deviceID: deviceID) != nil {
             let identity = callOverlayIdentity(notificationID, deviceID: deviceID)
             hiddenCallOverlayIdentities.remove(identity)
             audibleCallIdentities.remove(identity)
             publishRemoteCall()
         }
+    }
+
+    private func removeRemoteNotification(_ notificationID: String, deviceID: String) {
+        removeCallCard(notificationID, deviceID: deviceID)
         let identifier = remoteNotificationRequestIdentifier(deviceID: deviceID, notificationID: notificationID)
         alertedNotificationIdentifiers.remove(identifier)
         let center = UNUserNotificationCenter.current()
@@ -2535,6 +2556,7 @@ final class Session {
     let bluetooth: BluetoothTransport?
     let relay: RelayConfiguration?
     var peerName: String
+    var peerSharesCallStatus = false
     var invitationID: String?
     var returningPeer: String?
     var automaticLANPeer: DiscoveredPeer?

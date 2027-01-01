@@ -39,6 +39,7 @@
     <string name="save_name">Сохранить имя</string>
     <string name="phone_features">Функции телефона</string>
     <string name="calls_controls">Состояние звонков и управление</string>
+    <string name="direct_calls">Звонки с Mac без подтверждения</string>
     <string name="notification_apps">Уведомления приложений</string>
     <string name="paired">Связанные устройства</string>
     <string name="no_paired">Нет связанных устройств</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Откройте Bridgey в основном профиле, чтобы телефон не отображался дважды.</string>
     <string name="ask_forward">Пересылать уведомления Android?</string>
     <string name="ask_calls">Разрешить доступ к состоянию звонков и управлению ими?</string>
+    <string name="ask_direct_calls">Разрешить звонки без подтверждения?</string>
     <string name="ask_notifications">Разрешить уведомления Bridgey?</string>
     <string name="forward_explained">С вашего разрешения Bridgey сможет читать заголовки и текст уведомлений и отправлять их только на связанный Mac по зашифрованному локальному соединению.</string>
-    <string name="calls_explained">С этими необязательными разрешениями проверенный Mac сможет начинать звонки, различать входящие и активные вызовы, отвечать, отклонять и завершать звонки. Bridgey не читает контакты и историю вызовов.</string>
+    <string name="calls_explained">При включённой пересылке уведомлений Mac показывает обычные звонки и звонки в приложениях. Разрешения телефона нужны, чтобы различать входящие и активные вызовы, отвечать, отклонять и завершать звонки. Bridgey не читает контакты и историю вызовов.</string>
+    <string name="direct_calls_explained">Связанный Mac сможет сразу начинать звонки с этого телефона. Подтверждение на телефоне не потребуется. Оператор может взимать плату за звонки.</string>
     <string name="notifications_explained">Bridgey показывает в уведомлениях подключение, передачу файлов, полученные файлы и поиск устройства. Рекламы в уведомлениях нет.</string>
     <string name="share_file">Отправить выбранный файл на Mac?</string>
     <string name="share_files">Отправить выбранные файлы на Mac (%1$d)?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">Ожидание подключения доверенного Mac.</string>
     <string name="feature_off">Эта функция отключена на одном из устройств.</string>
     <string name="features_hint">Выберите, чем телефон делится со всеми связанными устройствами. Изменения вступают в силу сразу.</string>
-    <string name="call_hint">Связанный Mac сможет начинать, определять, принимать, отклонять и завершать звонки.</string>
+    <string name="call_hint">Показывать звонки на Mac и управлять ими. Нужна пересылка уведомлений.</string>
+    <string name="direct_call_hint">Начинать звонки сразу, без подтверждения на телефоне.</string>
     <string name="apps_empty">Приложения появятся здесь после первого уведомления.</string>
     <string name="apps_hint">Выберите, от каких приложений пересылать уведомления на Mac.</string>
     <string name="peer_hint">Выберите доступные функции для этого устройства.</string>

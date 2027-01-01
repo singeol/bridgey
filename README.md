@@ -61,9 +61,9 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android and Mac 52)**
+**Connectivity preview (Android and Mac 53)**
 
-Use build 52 on both devices for all nine Bluetooth features. Install over the
+Use build 53 on both devices for live call cards. Install over the
 previous preview to keep your pairing. Both apps use the private discovery
 and connection handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
@@ -89,8 +89,9 @@ Bluetooth supports Ping, battery status, clipboard, media controls and file
 transfers. Build 52 adds Find Device, web links, Android notifications with
 supported actions and replies, and calls from Mac. Each device can turn off
 features for a pair. With a build 51 peer, only the first five are available.
-Opening a link takes a tap. Calls use the phone's existing confirmation
-setting and stay on the phone for audio.
+Opening a link takes a tap. Call audio stays on the phone. Build 53 keeps your
+call status preference and restores confirmation on Android for outgoing calls.
+Turn on **Direct dialing from Mac** separately if you want to skip confirmation.
 
 Choose **File** on either device and keep them close. Leave **File transfer**
 enabled on both devices. A transfer stays on Bluetooth when Wi-Fi comes back.
@@ -332,12 +333,11 @@ Bridgey asks for access only when the related feature needs it:
   received files, and Find Device controls remain visible.
 - Android notification access is optional and is used only to forward a
   notification's application name, title, and text to the paired Mac.
-- Android Phone access is optional and requested only when the user enables
-  call status and controls. `CALL_PHONE` starts validated calls,
-  `READ_PHONE_STATE` distinguishes ringing from active calls, and
-  `ANSWER_PHONE_CALLS` enables Answer, Decline, and Hang Up. Bridgey does not
-  request contacts or call-log access. Without this opt-in, a request from Mac
-  opens the system dialer through an Android notification for confirmation.
+- **Call status and controls** requests `READ_PHONE_STATE` to distinguish
+  ringing from active calls and `ANSWER_PHONE_CALLS` to answer, decline or
+  hang up. **Direct dialing from Mac** independently requests `CALL_PHONE`.
+  Both options start off on a new install. Bridgey does not request contacts
+  or call-log access.
 - macOS local-network access is required for Bonjour discovery and direct
   encrypted connections to Android devices.
 - macOS notifications are optional and are requested only when the user enables
@@ -366,24 +366,23 @@ Open **Settings** on Android or the gear menu on macOS to:
 
 To call from macOS, copy a phone number and press **Call** in Bridgey or
 `Control-Option-P`. In applications that expose macOS Services, select a phone
-number and choose **Services → Call with Bridgey**. Android uses confirmation
-mode by default: tap the call-request notification to review the number in the
-system dialer. An explicit Android Settings switch enables call status and
-controls. It asks for `CALL_PHONE`, `READ_PHONE_STATE`, and
-`ANSWER_PHONE_CALLS` so Bridgey can start a validated call, distinguish
-ringing from an active call, and answer, decline, or hang up from the paired
-Mac. It does not request contacts or call history, and emergency numbers are
-never dialled directly by Bridgey.
+number and choose **Services → Call with Bridgey**. By default, tap the
+Android notification to review the number in the phone dialer. Enabling
+**Direct dialing from Mac** lets the paired Mac start a validated call
+immediately. Bridgey always requires confirmation for numbers that Android
+identifies as emergency numbers.
 
 Bridgey can also handle `tel:` links from browsers. In macOS Settings, press
 **Use Bridgey for phone links** once; this explicit action makes Bridgey the
 default phone-link handler. Browsers still show their external-application
 confirmation before opening Bridgey and sending the validated number.
 
-Incoming and active calls appear in a compact floating macOS call panel with
-explicit controls. It stays available across Spaces without activating Bridgey
-or taking focus from the current app; hiding it leaves the same controls in the
-Bridgey menu-bar panel.
+To see live calls on Mac, enable **Call status and controls** on Android
+and allow calls and notification forwarding for the pair and the calling app.
+Turning off call controls removes the floating panel and the menu controls.
+Missed call alerts follow ordinary notification filters. Live calls do not
+enter Bridgey’s notification history. The panel works across Spaces without
+taking focus. Hiding it leaves the controls in the menu bar.
 
 Connected devices exchange their effective feature state over the encrypted
 session. A feature is available only when both devices enable it, so controls

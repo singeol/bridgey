@@ -99,16 +99,18 @@ the phone. If the Mac was found but the connection failed, check both
 devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. Both devices exchange their feature settings
 for this pair. With build 51, the available features are battery, clipboard,
-Ping, media and files. Build 52 on both devices also supports the following.
+Ping, media and files. Build 53 on both devices also supports the following.
 
 - Use **Ring** to locate the other device. Stop the sound on either device.
 - Send a web link in either direction. The recipient chooses whether to open it.
 - Allow notification access on Android and notifications on Mac to see alerts.
   Android's app filters apply. Replies and actions depend on the source app.
-- Initiate calls from Mac. Android normally asks for confirmation. Direct
-  calling requires the existing Android opt-in and system permission. To
-  display an active call on Mac, allow notification forwarding for the phone
-  app. Bridgey does not stream voice audio.
+- Initiate calls from Mac. Android asks for confirmation unless you enable
+  **Direct dialing from Mac**. After upgrading from 52, enable it again if
+  needed. The previous setting carries over to **Call status and controls**
+  only. Live calls require that switch, calls and notifications for the pair,
+  and notification forwarding for the calling app. Mac 53 hides live calls
+  from older phones that cannot signal consent. Audio stays on the phone.
 
 For files, both devices must run build 51 or later and allow
 **File transfer**. Use **File** on either device. The recipient saves to the

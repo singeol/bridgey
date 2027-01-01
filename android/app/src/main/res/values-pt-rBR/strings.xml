@@ -39,6 +39,7 @@
     <string name="save_name">Salvar nome</string>
     <string name="phone_features">Recursos deste celular</string>
     <string name="calls_controls">Estado e controle de ligações</string>
+    <string name="direct_calls">Ligações diretas do Mac</string>
     <string name="notification_apps">Notificações de apps</string>
     <string name="paired">Dispositivos pareados</string>
     <string name="no_paired">Não há dispositivos pareados</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Abra o Bridgey no perfil principal para que o celular não apareça duas vezes.</string>
     <string name="ask_forward">Encaminhar notificações do Android?</string>
     <string name="ask_calls">Permitir acesso ao estado e controle das ligações?</string>
+    <string name="ask_direct_calls">Permitir ligações sem confirmação?</string>
     <string name="ask_notifications">Permitir notificações do Bridgey?</string>
     <string name="forward_explained">Com esta permissão opcional, o Bridgey pode ler títulos e textos de notificações e enviá-los apenas ao Mac pareado pela conexão local criptografada.</string>
-    <string name="calls_explained">Essas permissões opcionais de telefone permitem que o Mac pareado e verificado faça ligações, diferencie chamadas recebidas das ativas, atenda, recuse ou desligue. O Bridgey não lê contatos nem histórico de chamadas.</string>
+    <string name="calls_explained">Com o encaminhamento de notificações, o Mac pareado mostra ligações de celular e de apps. As permissões de telefone permitem distinguir ligações recebidas e em andamento, atender, recusar e desligar. O Bridgey não lê seus contatos nem o histórico de ligações.</string>
+    <string name="direct_calls_explained">Com a permissão de telefone, o Mac pareado poderá iniciar ligações imediatamente, sem confirmação neste telefone. Sua operadora poderá cobrar pelas ligações.</string>
     <string name="notifications_explained">O Bridgey usa notificações para mostrar a conexão, as transferências, os arquivos recebidos e a localização do dispositivo. Não usa notificações para publicidade.</string>
     <string name="share_file">Enviar o arquivo ao Mac?</string>
     <string name="share_files">Enviar %1$d arquivos ao Mac?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">Aguardando a reconexão de um Mac confiável.</string>
     <string name="feature_off">Recurso desativado em um dos dispositivos.</string>
     <string name="features_hint">Escolha o que o celular compartilha com todos os dispositivos pareados. As alterações são imediatas.</string>
-    <string name="call_hint">O Mac pareado poderá iniciar, identificar, atender, recusar e encerrar ligações.</string>
+    <string name="call_hint">Mostrar e controlar ligações no Mac. Requer o encaminhamento de notificações.</string>
+    <string name="direct_call_hint">Iniciar ligações sem confirmar no telefone.</string>
     <string name="apps_empty">Os apps aparecem após enviar uma notificação.</string>
     <string name="apps_hint">Escolha os apps que podem enviar notificações ao Mac pareado.</string>
     <string name="peer_hint">Escolha os recursos para este dispositivo.</string>

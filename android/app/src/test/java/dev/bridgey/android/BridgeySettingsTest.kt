@@ -6,6 +6,30 @@ import org.junit.Test
 
 class BridgeySettingsTest {
     @Test
+    fun migratingBuild52PreservesControlsButNeverGrantsDirectDial() {
+        assertTrue(loadCallPreferences(emptyMap<String, Boolean>()) == CallPreferences())
+        for (old in listOf(false, true)) {
+            val values = mapOf("calls.direct_enabled" to old)
+            assertTrue(loadCallPreferences(values) == CallPreferences(controls = old))
+            assertTrue(loadCallPreferences(values + ("global.calls" to false)) == CallPreferences())
+            assertFalse(loadCallPreferences(values + ("calls.controls" to false)).controls)
+        }
+    }
+
+    @Test
+    fun directDialAndLiveCallConsentAreIndependent() {
+        val choices = listOf(false, true)
+        for (controls in choices) for (dial in choices) {
+            val calls = loadCallPreferences(mapOf("calls.controls" to controls, "calls.dial_without_confirmation" to dial))
+            assertTrue(calls.directDial == dial)
+            for (enabled in choices) for (notifications in choices) for (grant in choices) {
+                val expected = controls && enabled && notifications && grant
+                assertTrue(calls.canShareStatus(enabled, notifications, grant) == expected)
+            }
+        }
+    }
+
+    @Test
     fun globalSwitchOverridesPerDeviceSwitch() {
         assertFalse(effectiveFeatureEnabled(globalEnabled = false, deviceEnabled = true))
         assertFalse(effectiveFeatureEnabled(globalEnabled = false, deviceEnabled = null))

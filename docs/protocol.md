@@ -184,6 +184,13 @@ predating this message are treated as enabling the original v1 features for
 compatibility; the later `calls`, `ping`, `links`, and `media` features are disabled unless a peer
 advertises them explicitly.
 
+From build 53, Android includes an optional `call_status` boolean in the same
+map. It requires local permission for live call controls, phone state and
+answer grants, and both `calls` and `notifications` for the pair. Android
+also checks the Mac grants before posting calls or executing their actions.
+Mac 53 treats a missing flag as false. Withdrawal clears the panel and live
+actions. This flag does not authorize direct dialing.
+
 ## Pairing flow
 
 Pairing runs only after a user selects a discovered peer:
@@ -382,11 +389,11 @@ In the current JSON transport, the notification payload is AES-GCM encrypted
 and contains `packageName`, `applicationName`, `notificationId`, `title`, `text`,
 and the Android post time in Unix milliseconds. Android excludes Bridgey's own
 foreground notification, ongoing items, group summaries, secret notifications,
-and empty content before encryption. A `CATEGORY_CALL` notification may include
-`callType` with one of `incoming`, `ongoing`, `screening`, or `unknown`; calls
-are the only ongoing notifications forwarded. Call controls reuse the same
-scoped notification action tokens and therefore exist only when the Android
-phone application supplies the corresponding `PendingIntent`.
+and empty content before encryption. The only ongoing items allowed are
+authorized live calls. Android tags `CATEGORY_CALL` and CallStyle notifications
+with a `callType` of `incoming`, `ongoing`, `screening`, or `unknown`. Mac
+keeps these out of notification history. Missed calls follow ordinary filters.
+Call controls use scoped action tokens for Telecom or app-provided actions.
 
 ### Find device (`find-device.v1`)
 
@@ -428,7 +435,7 @@ Android answers with the same message ID using `calls.started`,
 `calls.confirmation_required`, or `calls.rejected`. Confirmation mode is the
 default and posts a local notification whose explicit action opens the system
 dialer with `ACTION_DIAL`. Direct mode is a separate local opt-in that requires
-`CALL_PHONE`; the same local call-integration opt-in requests
+`CALL_PHONE`. The independent call status and controls option requests
 `READ_PHONE_STATE` and `ANSWER_PHONE_CALLS` to identify call state and execute
 Answer, Decline, and Hang Up commands sent through authenticated notification
 action tokens. The phone checks live call state again at execution time.

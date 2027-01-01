@@ -28,8 +28,10 @@ final class BluetoothActionPeer {
             let update = try decoder.decode(FeatureStatePayload.self, from: payload())
             guard let flags = update.peerFeatures else { MacInteropPeer.fail("feature map") }
             enabled = flags
+            var response = update.features
+            response["call_status"] = update.sharesCallStatus
             try send("features.update", encoder.encode(FeatureStatePayload(
-                name: "Mac", version: 1, features: update.features
+                name: "Mac", version: 1, features: response
             )))
         case "find.start", "find.stopped":
             let alert = try decoder.decode(FindDevicePayload.self, from: payload())

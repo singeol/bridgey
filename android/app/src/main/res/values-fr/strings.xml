@@ -39,6 +39,7 @@
     <string name="save_name">Enregistrer le nom</string>
     <string name="phone_features">Fonctions de ce téléphone</string>
     <string name="calls_controls">État et commandes d’appel</string>
+    <string name="direct_calls">Appels directs depuis le Mac</string>
     <string name="notification_apps">Notifications des apps</string>
     <string name="paired">Appareils jumelés</string>
     <string name="no_paired">Aucun appareil jumelé</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Ouvrez Bridgey dans le profil principal pour éviter d’afficher ce téléphone deux fois.</string>
     <string name="ask_forward">Transférer les notifications Android ?</string>
     <string name="ask_calls">Autoriser l’accès à l’état et aux commandes d’appel ?</string>
+    <string name="ask_direct_calls">Autoriser les appels sans confirmation ?</string>
     <string name="ask_notifications">Autoriser les notifications Bridgey ?</string>
     <string name="forward_explained">Cet accès facultatif permet à Bridgey de lire le titre et le texte des notifications et de les envoyer uniquement au Mac jumelé via la connexion locale chiffrée.</string>
-    <string name="calls_explained">Ces autorisations Téléphone facultatives permettent au Mac jumelé et vérifié de lancer un appel, de distinguer une sonnerie d’un appel en cours, de répondre, de refuser ou de raccrocher. Bridgey ne lit ni vos contacts ni votre historique d’appels.</string>
+    <string name="calls_explained">Avec le transfert des notifications, le Mac jumelé affiche les appels mobiles et ceux des applications. Les autorisations Téléphone permettent de distinguer les appels entrants et en cours, de répondre, de refuser ou de raccrocher. Bridgey ne lit ni les contacts ni le journal des appels.</string>
+    <string name="direct_calls_explained">Avec l’autorisation Téléphone, le Mac jumelé pourra lancer des appels immédiatement, sans confirmation sur ce téléphone. Des frais peuvent s’appliquer selon votre forfait.</string>
     <string name="notifications_explained">Les notifications de Bridgey affichent la connexion, les transferts, les fichiers reçus et la localisation de l’appareil. Elles ne servent pas à la publicité.</string>
     <string name="share_file">Envoyer le fichier au Mac ?</string>
     <string name="share_files">Envoyer %1$d fichiers au Mac ?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">En attente de la reconnexion d’un Mac approuvé.</string>
     <string name="feature_off">Fonction désactivée sur l’un des appareils.</string>
     <string name="features_hint">Choisissez ce que le téléphone partage avec tous les appareils jumelés. Les changements sont immédiats.</string>
-    <string name="call_hint">Le Mac jumelé pourra lancer, identifier, accepter, refuser et terminer des appels mobiles.</string>
+    <string name="call_hint">Afficher et gérer les appels sur le Mac. Nécessite le transfert des notifications.</string>
+    <string name="direct_call_hint">Lancer les appels sans confirmation sur le téléphone.</string>
     <string name="apps_empty">Les apps apparaissent après leur première notification.</string>
     <string name="apps_hint">Choisissez les apps dont les notifications sont transmises au Mac.</string>
     <string name="peer_hint">Choisissez les fonctions disponibles pour cet appareil.</string>

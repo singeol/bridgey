@@ -39,6 +39,7 @@
     <string name="save_name">Guardar nombre</string>
     <string name="phone_features">Funciones del teléfono</string>
     <string name="calls_controls">Estado y control de llamadas</string>
+    <string name="direct_calls">Llamadas directas desde el Mac</string>
     <string name="notification_apps">Notificaciones de apps</string>
     <string name="paired">Dispositivos vinculados</string>
     <string name="no_paired">No hay dispositivos vinculados</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Abre Bridgey desde el perfil principal para que el teléfono no aparezca dos veces.</string>
     <string name="ask_forward">¿Reenviar notificaciones de Android?</string>
     <string name="ask_calls">¿Permitir consultar y controlar llamadas?</string>
+    <string name="ask_direct_calls">¿Permitir llamadas sin confirmación?</string>
     <string name="ask_notifications">¿Permitir notificaciones de Bridgey?</string>
     <string name="forward_explained">Este permiso opcional deja que Bridgey lea títulos y textos de notificaciones y los envíe solo al Mac vinculado por la conexión local cifrada.</string>
-    <string name="calls_explained">Estos permisos opcionales de teléfono permiten al Mac vinculado y verificado iniciar llamadas, distinguir si suenan o están activas, responder, rechazar o colgar. Bridgey no lee contactos ni el historial de llamadas.</string>
+    <string name="calls_explained">Con el reenvío de notificaciones, el Mac vinculado muestra llamadas de la red móvil y de aplicaciones. Los permisos de teléfono permiten distinguir llamadas entrantes y activas, contestar, rechazar y colgar. Bridgey no lee los contactos ni el historial de llamadas.</string>
+    <string name="direct_calls_explained">Con el permiso de teléfono, el Mac vinculado podrá iniciar llamadas de inmediato sin confirmación en este teléfono. Tu operador puede aplicar cargos.</string>
     <string name="notifications_explained">Bridgey usa notificaciones para mostrar la conexión, las transferencias, los archivos recibidos y la búsqueda del dispositivo. No envía publicidad.</string>
     <string name="share_file">¿Enviar el archivo al Mac?</string>
     <string name="share_files">¿Enviar %1$d archivos al Mac?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">Esperando a que se reconecte un Mac de confianza.</string>
     <string name="feature_off">Función desactivada en uno de los dispositivos.</string>
     <string name="features_hint">Elige qué comparte el teléfono con todos los dispositivos vinculados. Los cambios se aplican de inmediato.</string>
-    <string name="call_hint">El Mac vinculado podrá iniciar, identificar, contestar, rechazar y finalizar llamadas móviles.</string>
+    <string name="call_hint">Ver y controlar llamadas en el Mac. Requiere el reenvío de notificaciones.</string>
+    <string name="direct_call_hint">Iniciar llamadas sin confirmación en el teléfono.</string>
     <string name="apps_empty">Las apps aparecerán tras enviar una notificación.</string>
     <string name="apps_hint">Elige qué apps pueden reenviar notificaciones al Mac vinculado.</string>
     <string name="peer_hint">Elige las funciones disponibles para este dispositivo.</string>

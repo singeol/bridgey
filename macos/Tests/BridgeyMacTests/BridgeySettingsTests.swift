@@ -56,6 +56,20 @@ final class BridgeySettingsTests: XCTestCase {
         XCTAssertNil(FeatureStatePayload(name: "Test", version: 1, features: values).peerFeatures)
     }
 
+    func testLiveCallsRequireExplicitConsentAndBothFeatures() {
+        var flags = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map { ($0.rawValue, true) })
+        func allowed() -> Bool { FeatureStatePayload(name: "Test", version: 1, features: flags).sharesCallStatus }
+        XCTAssertFalse(allowed())
+        flags["call_status"] = true
+        for key in ["notifications", "calls", "call_status"] {
+            XCTAssertTrue(allowed())
+            flags[key] = false
+            XCTAssertFalse(allowed())
+            flags[key] = true
+        }
+        XCTAssertFalse(FeatureStatePayload(name: "Test", version: 2, features: flags).sharesCallStatus)
+    }
+
     func testNewerFeaturesAreOffForLegacyPeers() {
         XCTAssertFalse(featureEnabledByLegacyPeer(.calls))
         XCTAssertFalse(featureEnabledByLegacyPeer(.ping))

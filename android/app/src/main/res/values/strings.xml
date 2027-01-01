@@ -39,6 +39,7 @@
     <string name="save_name">Save name</string>
     <string name="phone_features">Features on this phone</string>
     <string name="calls_controls">Call status and controls</string>
+    <string name="direct_calls">Direct dialing from Mac</string>
     <string name="notification_apps">Notification applications</string>
     <string name="paired">Paired devices</string>
     <string name="no_paired">No paired devices</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">Open Bridgey from the main profile to avoid showing this phone twice.</string>
     <string name="ask_forward">Forward Android notifications?</string>
     <string name="ask_calls">Allow call status and controls?</string>
+    <string name="ask_direct_calls">Let your Mac dial without confirmation?</string>
     <string name="ask_notifications">Allow Bridgey notifications?</string>
     <string name="forward_explained">This optional access lets Bridgey read notification titles and text and send them only to your paired Mac over the encrypted local connection.</string>
-    <string name="calls_explained">These optional Phone permissions let an authenticated paired Mac start calls, distinguish ringing from active calls, and answer, decline, or hang up. Bridgey does not read contacts or call history.</string>
+    <string name="calls_explained">With notification access, your paired Mac can show cellular and app calls. Phone permissions let it tell when a call is ringing, answer, decline or hang up. Bridgey does not read contacts or call history.</string>
+    <string name="direct_calls_explained">Your paired Mac can use the Phone permission to start calls immediately, without confirmation on this phone. Carrier charges may apply.</string>
     <string name="notifications_explained">Bridgey uses notifications to keep the connection visible and show file transfers, received files, and Find Device. It does not use notifications for advertising.</string>
     <string name="share_file">Send the selected file to your Mac?</string>
     <string name="share_files">Send selected files to your Mac? (%1$d)</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">Waiting for a trusted Mac to reconnect.</string>
     <string name="feature_off">This feature is turned off on one of your devices.</string>
     <string name="features_hint">These switches control what this phone shares with every paired device. Changes appear on a connected device immediately.</string>
-    <string name="call_hint">Allows your paired Mac to start, identify, answer, decline, and end cellular calls.</string>
+    <string name="call_hint">Show and control live calls on your Mac. Requires notification forwarding.</string>
+    <string name="direct_call_hint">Start calls without confirming on your phone.</string>
     <string name="apps_empty">Applications appear here after they post a notification.</string>
     <string name="apps_hint">Choose which applications may forward notifications to your paired Mac.</string>
     <string name="peer_hint">Choose what this phone may use with this device.</string>

@@ -102,6 +102,7 @@ private val BridgeyDarkScheme = darkColorScheme(
 private enum class PermissionPrompt {
     BridgeyNotifications,
     NotificationForwarding,
+    CallControls,
     DirectCalls,
 }
 
@@ -121,9 +122,11 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         refreshPermissionState()
     }
-    private val callPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        bridgeySettings.setDirectCallsEnabled(hasCallIntegrationPermissions())
-        BridgeyNotificationListenerService.callPermissionsChanged()
+    private val controlsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        bridgeySettings.setCallControlsEnabled(hasCallControlPermissions())
+    }
+    private val directDialLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        bridgeySettings.setDirectCallsEnabled(granted)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,7 +162,8 @@ class MainActivity : ComponentActivity() {
                     onOpenNotificationAccessSettings = {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     },
-                    onRequestDirectCalls = ::requestDirectCalls,
+                    onRequestCallControls = { controlsLauncher.launch(callControlPermissions) },
+                    onRequestDirectCalls = { directDialLauncher.launch(Manifest.permission.CALL_PHONE) },
                     onExportDiagnostics = ::exportDiagnostics,
                     sharedContent = sharedContent,
                     onSharedContentHandled = ::clearSharedContent,
@@ -215,12 +219,14 @@ class MainActivity : ComponentActivity() {
     private fun refreshPermissionState() {
         appNotificationsEnabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
         notificationAccessEnabled = NotificationAccess.isEnabled(this)
-        if (
-            ::bridgeySettings.isInitialized && bridgeySettings.state.value.directCallsEnabled &&
-            !hasCallIntegrationPermissions()
-        ) {
-            bridgeySettings.setDirectCallsEnabled(false)
+        if (!::bridgeySettings.isInitialized) return
+        val calls = bridgeySettings.state.value.calls
+        if (calls.controls && !hasCallControlPermissions()) {
+            bridgeySettings.setCallControlsEnabled(false)
             BridgeyNotificationListenerService.callPermissionsChanged()
+        }
+        if (calls.directDial && checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            bridgeySettings.setDirectCallsEnabled(false)
         }
     }
 
@@ -237,18 +243,6 @@ class MainActivity : ComponentActivity() {
             openAppNotificationSettings()
         }
     }
-
-    private fun requestDirectCalls() {
-        if (hasCallIntegrationPermissions()) {
-            bridgeySettings.setDirectCallsEnabled(true)
-            BridgeyNotificationListenerService.callPermissionsChanged()
-        } else {
-            callPermissionLauncher.launch(CALL_INTEGRATION_PERMISSIONS)
-        }
-    }
-
-    private fun hasCallIntegrationPermissions(): Boolean =
-        CALL_INTEGRATION_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun openAppNotificationSettings() {
         startActivity(
@@ -317,6 +311,7 @@ private fun BridgeyApp(
     onRequestAppNotifications: () -> Unit,
     onOpenAppNotificationSettings: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
+    onRequestCallControls: () -> Unit,
     onRequestDirectCalls: () -> Unit,
     onExportDiagnostics: () -> Unit,
     sharedContent: SharedContent?,
@@ -374,7 +369,6 @@ private fun BridgeyApp(
                     settings.setGlobal(feature, enabled)
                     if (feature == BridgeyFeature.FIND_DEVICE && !enabled) pairing.stopFinding()
                     if (feature == BridgeyFeature.CALLS && !enabled) {
-                        settings.setDirectCallsEnabled(false)
                         BridgeyNotificationListenerService.callPermissionsChanged()
                     }
                 },
@@ -389,12 +383,16 @@ private fun BridgeyApp(
                     settings.setNotificationApplicationEnabled(packageName, enabled)
                     BridgeyNotificationListenerService.filterChanged(packageName, enabled)
                 },
-                onDirectCallsChanged = { enabled ->
-                    if (enabled) permissionPrompt = PermissionPrompt.DirectCalls
+                onCallControlsChanged = { enabled ->
+                    if (enabled) permissionPrompt = PermissionPrompt.CallControls
                     else {
-                        settings.setDirectCallsEnabled(false)
+                        settings.setCallControlsEnabled(false)
                         BridgeyNotificationListenerService.callPermissionsChanged()
                     }
+                },
+                onDirectCallsChanged = { enabled ->
+                    if (enabled) permissionPrompt = PermissionPrompt.DirectCalls
+                    else settings.setDirectCallsEnabled(false)
                 },
                 onForget = pairing::forget,
                 relay = relay,
@@ -492,35 +490,36 @@ private fun BridgeyApp(
     }
 
     permissionPrompt?.let { prompt ->
-        val isForwarding = prompt == PermissionPrompt.NotificationForwarding
-        val isDirectCalls = prompt == PermissionPrompt.DirectCalls
         AlertDialog(
             onDismissRequest = { permissionPrompt = null },
             title = {
                 Text(
-                    when {
-                        isForwarding -> stringResource(R.string.ask_forward)
-                        isDirectCalls -> stringResource(R.string.ask_calls)
-                        else -> stringResource(R.string.ask_notifications)
+                    when (prompt) {
+                        PermissionPrompt.NotificationForwarding -> stringResource(R.string.ask_forward)
+                        PermissionPrompt.CallControls -> stringResource(R.string.ask_calls)
+                        PermissionPrompt.DirectCalls -> stringResource(R.string.ask_direct_calls)
+                        PermissionPrompt.BridgeyNotifications -> stringResource(R.string.ask_notifications)
                     },
                 )
             },
             text = {
                 Text(
-                    when {
-                        isForwarding -> stringResource(R.string.forward_explained)
-                        isDirectCalls -> stringResource(R.string.calls_explained)
-                        else -> stringResource(R.string.notifications_explained)
+                    when (prompt) {
+                        PermissionPrompt.NotificationForwarding -> stringResource(R.string.forward_explained)
+                        PermissionPrompt.CallControls -> stringResource(R.string.calls_explained)
+                        PermissionPrompt.DirectCalls -> stringResource(R.string.direct_calls_explained)
+                        PermissionPrompt.BridgeyNotifications -> stringResource(R.string.notifications_explained)
                     },
                 )
             },
             confirmButton = {
                 Button(onClick = {
                     permissionPrompt = null
-                    when {
-                        isForwarding -> onOpenNotificationAccessSettings()
-                        isDirectCalls -> onRequestDirectCalls()
-                        else -> onRequestAppNotifications()
+                    when (prompt) {
+                        PermissionPrompt.NotificationForwarding -> onOpenNotificationAccessSettings()
+                        PermissionPrompt.CallControls -> onRequestCallControls()
+                        PermissionPrompt.DirectCalls -> onRequestDirectCalls()
+                        PermissionPrompt.BridgeyNotifications -> onRequestAppNotifications()
                     }
                 }) { Text(stringResource(R.string.proceed)) }
             },
@@ -594,6 +593,7 @@ private fun SettingsScreen(
     onGlobalFeatureChanged: (BridgeyFeature, Boolean) -> Unit,
     onDeviceFeatureChanged: (String, BridgeyFeature, Boolean) -> Unit,
     onNotificationApplicationChanged: (String, Boolean) -> Unit,
+    onCallControlsChanged: (Boolean) -> Unit,
     onDirectCallsChanged: (Boolean) -> Unit,
     onForget: (String) -> Unit,
     relay: RelayProfile?,
@@ -646,25 +646,20 @@ private fun SettingsScreen(
 
         if (state.globalFeatures[BridgeyFeature.CALLS] != false) {
             item {
-                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(stringResource(R.string.calls_controls), fontWeight = FontWeight.Medium)
-                            Text(
-                                stringResource(R.string.call_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = state.directCallsEnabled,
-                            onCheckedChange = onDirectCallsChanged,
-                        )
-                    }
-                }
+                FeatureToggle(
+                    title = stringResource(R.string.calls_controls),
+                    hint = stringResource(R.string.call_hint),
+                    enabled = state.calls.controls,
+                    onChanged = onCallControlsChanged,
+                )
+            }
+            item {
+                FeatureToggle(
+                    title = stringResource(R.string.direct_calls),
+                    hint = stringResource(R.string.direct_call_hint),
+                    enabled = state.calls.directDial,
+                    onChanged = onDirectCallsChanged,
+                )
             }
         }
 
@@ -784,17 +779,16 @@ private fun PrivacyPolicyLink() {
     }
 }
 
-private val CALL_INTEGRATION_PERMISSIONS = arrayOf(
-    Manifest.permission.CALL_PHONE,
-    Manifest.permission.READ_PHONE_STATE,
-    Manifest.permission.ANSWER_PHONE_CALLS,
-)
-
 @Composable
-private fun FeatureToggle(title: String, enabled: Boolean, onChanged: (Boolean) -> Unit) {
+private fun FeatureToggle(title: String, enabled: Boolean, onChanged: (Boolean) -> Unit, hint: String? = null) {
     Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, fontWeight = FontWeight.Medium)
+                if (hint != null) {
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Switch(checked = enabled, onCheckedChange = onChanged)
         }
     }

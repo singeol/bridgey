@@ -1,6 +1,9 @@
 package dev.bridgey.android
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,13 +27,38 @@ internal fun featureEnabledByLegacyPeer(feature: BridgeyFeature): Boolean =
 internal fun defaultFeatureState(bluetooth: Boolean = false): Map<BridgeyFeature, Boolean> =
     BridgeyFeature.entries.associateWith { !bluetooth && featureEnabledByLegacyPeer(it) }
 
+private const val CALL_CONTROLS_KEY = "calls.controls"
+private const val DIRECT_DIAL_KEY = "calls.dial_without_confirmation"
+private const val LEGACY_CALLS_KEY = "calls.direct_enabled"
+
+internal val callControlPermissions = arrayOf(
+    Manifest.permission.READ_PHONE_STATE,
+    Manifest.permission.ANSWER_PHONE_CALLS,
+)
+
+internal fun Context.hasCallControlPermissions(): Boolean =
+    callControlPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+data class CallPreferences(val controls: Boolean = false, val directDial: Boolean = false) {
+    internal fun canShareStatus(calls: Boolean, notifications: Boolean, granted: Boolean): Boolean =
+        controls && calls && notifications && granted
+}
+
+// Before build 53 a single switch covered both actions. Never infer direct dial consent
+// from that switch or from an existing Android CALL_PHONE grant.
+internal fun loadCallPreferences(values: Map<String, *>): CallPreferences =
+    if (values["global.calls"] == false) CallPreferences() else CallPreferences(
+        controls = (values[CALL_CONTROLS_KEY] ?: values[LEGACY_CALLS_KEY]) == true,
+        directDial = values[DIRECT_DIAL_KEY] == true,
+    )
+
 data class BridgeySettingsState(
     val deviceName: String,
     val globalFeatures: Map<BridgeyFeature, Boolean>,
     val deviceFeatures: Map<String, Map<BridgeyFeature, Boolean>>,
     val notificationApplications: Map<String, String>,
     val disabledNotificationPackages: Set<String>,
-    val directCallsEnabled: Boolean,
+    val calls: CallPreferences,
 )
 
 internal fun effectiveFeatureEnabled(
@@ -53,9 +81,14 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
     }
 
     fun setGlobal(feature: BridgeyFeature, enabled: Boolean) {
-        preferences.edit().putBoolean("global.${feature.key}", enabled).apply()
-        mutableState.value = mutableState.value.copy(
-            globalFeatures = mutableState.value.globalFeatures + (feature to enabled),
+        val editor = preferences.edit().putBoolean("global.${feature.key}", enabled)
+        val current = mutableState.value
+        val clearCalls = feature == BridgeyFeature.CALLS && !enabled
+        if (clearCalls) editor.remove(CALL_CONTROLS_KEY).remove(DIRECT_DIAL_KEY)
+        editor.apply()
+        mutableState.value = current.copy(
+            globalFeatures = current.globalFeatures + (feature to enabled),
+            calls = if (clearCalls) CallPreferences() else current.calls,
         )
     }
 
@@ -102,9 +135,18 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
     fun isNotificationApplicationEnabled(packageName: String): Boolean =
         packageName !in mutableState.value.disabledNotificationPackages
 
+    fun setCallControlsEnabled(enabled: Boolean) {
+        if (enabled && !isEnabled(BridgeyFeature.CALLS, null)) return
+        preferences.edit { putBoolean(CALL_CONTROLS_KEY, enabled) }
+        val current = mutableState.value
+        mutableState.value = current.copy(calls = current.calls.copy(controls = enabled))
+    }
+
     fun setDirectCallsEnabled(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_DIRECT_CALLS_ENABLED, enabled).apply()
-        mutableState.value = mutableState.value.copy(directCallsEnabled = enabled)
+        if (enabled && !isEnabled(BridgeyFeature.CALLS, null)) return
+        preferences.edit { putBoolean(DIRECT_DIAL_KEY, enabled) }
+        val current = mutableState.value
+        mutableState.value = current.copy(calls = current.calls.copy(directDial = enabled))
     }
 
     fun removeDevice(deviceId: String) {
@@ -131,13 +173,20 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
             val packageName = key.removePrefix(KEY_NOTIFICATION_APPLICATION_PREFIX)
             if (packageName.isBlank() || value.isBlank()) null else packageName to value
         }.toMap()
+        val calls = loadCallPreferences(preferences.all)
+        if (preferences.contains(LEGACY_CALLS_KEY)) {
+            preferences.edit {
+                putBoolean(CALL_CONTROLS_KEY, calls.controls)
+                remove(LEGACY_CALLS_KEY)
+            }
+        }
         return BridgeySettingsState(
             deviceName = preferences.getString(KEY_DEVICE_NAME, null) ?: defaultDeviceName,
             globalFeatures = globals,
             deviceFeatures = perDevice,
             notificationApplications = notificationApplications,
             disabledNotificationPackages = preferences.getStringSet(KEY_DISABLED_NOTIFICATION_PACKAGES, emptySet()).orEmpty(),
-            directCallsEnabled = preferences.getBoolean(KEY_DIRECT_CALLS_ENABLED, false),
+            calls = calls,
         )
     }
 
@@ -145,6 +194,5 @@ class BridgeySettings(context: Context, defaultDeviceName: String) {
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_NOTIFICATION_APPLICATION_PREFIX = "notification.application."
         private const val KEY_DISABLED_NOTIFICATION_PACKAGES = "notification.disabled_packages"
-        private const val KEY_DIRECT_CALLS_ENABLED = "calls.direct_enabled"
     }
 }

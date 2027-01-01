@@ -210,18 +210,23 @@ class MacInteropTest {
             val data = checkNotNull(Crypto.decrypt(key, message.nonce!!, message.ciphertext!!))
             return request to JSONObject(data.decodeToString())
         }
-        fun grants(features: Set<BridgeyFeature>) {
+        fun grants(features: Set<BridgeyFeature>, callStatus: Boolean? = null) {
             val values = JSONObject()
             BridgeyFeature.entries.forEach { values.put(it.key, it in features) }
+            if (callStatus != null) values.put("call_status", callStatus)
             send("features.update", JSONObject().put("version", 1).put("name", "Phone").put("features", values))
             val response = receive("features.update").second
             assertEquals(1, response.getInt("version"))
-            assertEquals(features, peerFeatures(response.getJSONObject("features"))!!.filterValues { it }.keys)
+            val received = response.getJSONObject("features")
+            assertEquals(features, peerFeatures(received)!!.filterValues { it }.keys)
+            assertEquals(callStatus == true, received.getBoolean("call_status"))
         }
         val previous = setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING,
             BridgeyFeature.FILES, BridgeyFeature.MEDIA)
         grants(previous)
         grants(BluetoothService.features)
+        grants(BluetoothService.features, callStatus = true)
+        grants(BluetoothService.features, callStatus = false)
         val alert = JSONObject().put("alertId", "active")
         send("find.start", alert)
         assertEquals("active", receive("find.started").second.getString("alertId"))

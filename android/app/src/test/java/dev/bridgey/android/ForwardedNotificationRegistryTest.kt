@@ -7,6 +7,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ForwardedNotificationRegistryTest {
+    @Test fun liveCallGateCoversDialerAndVoipButKeepsMissedCalls() {
+        assertTrue(isLiveCallNotification(Notification.CATEGORY_CALL, 0, null))
+        assertTrue(isLiveCallNotification(null, 2, null))
+        assertTrue(isLiveCallNotification(null, 0, "android.app.Notification\$CallStyle"))
+        assertFalse(isLiveCallNotification(Notification.CATEGORY_MISSED_CALL, 0, null))
+        assertFalse(isLiveCallNotification(Notification.CATEGORY_MESSAGE, 0, null))
+    }
+
+    @Test fun withdrawalInvalidatesLiveActionsWithoutRemovingOrdinaryNotifications() {
+        val registry = ForwardedNotificationRegistry()
+        registry.record("call", "one", "phone", isCall = true)
+        registry.record("voip", "two", "chat", isCall = true)
+        registry.record("missed", "three", "phone")
+        assertTrue(registry.mayAct("voip") { true })
+        assertFalse(registry.mayAct("voip") { false })
+        assertFalse(registry.mayAct("call") { false })
+        assertTrue(registry.callKeys() == listOf("one", "two"))
+        registry.callKeys().forEach { registry.removeSystemKey(it) }
+        assertFalse(registry.mayAct("call") { true })
+        assertTrue(registry.mayAct("missed") { false })
+        assertTrue(registry.callKeys().isEmpty())
+    }
+
+    @Test fun missedAlertCanReplaceACallWithTheSameKey() {
+        val registry = ForwardedNotificationRegistry()
+        registry.record("id", "key", "dialer", isCall = true)
+        registry.record("id", "key", "dialer", isCall = false)
+        assertTrue(registry.callKeys().isEmpty())
+        assertTrue(registry.mayAct("id") { false })
+    }
+
     @Test fun removesOnlyForwardedNotificationsOnce() {
         val registry = ForwardedNotificationRegistry()
         registry.record("one", "system-one", "one.app")
@@ -61,9 +92,9 @@ class ForwardedNotificationRegistryTest {
     }
 
     @Test fun ongoingCallsAreForwardedWhileOtherOngoingNotificationsAreIgnored() {
-        assertFalse(shouldIgnoreOngoingNotification(Notification.FLAG_ONGOING_EVENT, Notification.CATEGORY_CALL))
-        assertTrue(shouldIgnoreOngoingNotification(Notification.FLAG_ONGOING_EVENT, Notification.CATEGORY_SERVICE))
-        assertFalse(shouldIgnoreOngoingNotification(0, Notification.CATEGORY_SERVICE))
+        assertFalse(shouldIgnoreOngoingNotification(Notification.FLAG_ONGOING_EVENT, isCall = true))
+        assertTrue(shouldIgnoreOngoingNotification(Notification.FLAG_ONGOING_EVENT, isCall = false))
+        assertFalse(shouldIgnoreOngoingNotification(0, isCall = false))
     }
 
     @Test fun readsBoundedCallTypeWithoutPhonePermissions() {

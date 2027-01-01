@@ -171,6 +171,7 @@ class PairingCoordinator(
         set(value) {
             field = value
             pendingRelay.value = null
+            if (value == null) BridgeyNotificationListenerService.callPermissionsChanged()
         }
     @Volatile private var acceptJob: Job? = null
     private val relayStorage = RelayStorage(appContext)
@@ -789,6 +790,19 @@ class PairingCoordinator(
         quickActions.receive(message.kind, payload)
     }
 
+    private fun offersCallStatus(current: Session): Boolean = settings.state.value.calls.canShareStatus(
+        calls = featureEnabled(BridgeyFeature.CALLS, current),
+        notifications = featureEnabled(BridgeyFeature.NOTIFICATIONS, current),
+        granted = appContext.hasCallControlPermissions(),
+    )
+
+    internal fun canShareCallStatus(): Boolean {
+        val current = session ?: return false
+        return mutableState.value is PairingState.Connected && offersCallStatus(current) &&
+            mutableRemoteFeatures.value[BridgeyFeature.CALLS] == true &&
+            mutableRemoteFeatures.value[BridgeyFeature.NOTIFICATIONS] == true
+    }
+
     fun sendNotification(
         packageName: String,
         applicationName: String,
@@ -801,12 +815,12 @@ class PairingCoordinator(
         callType: String? = null,
     ) {
         val connectedSession = session ?: return
-        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) return
-        if (mutableState.value !is PairingState.Connected) return
+        fun allowed() = session === connectedSession && mutableState.value is PairingState.Connected &&
+            isFeatureAvailable(BridgeyFeature.NOTIFICATIONS) && settings.isNotificationApplicationEnabled(packageName) &&
+            (callType == null || canShareCallStatus())
+        if (!allowed()) return
         scope.launch {
-            if (session !== connectedSession || mutableState.value !is PairingState.Connected) return@launch
-            if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS) ||
-                !settings.isNotificationApplicationEnabled(packageName)) return@launch
+            if (!allowed()) return@launch
             val payload = JSONObject()
                 .put("packageName", packageName.take(256))
                 .put("applicationName", applicationName.take(128))
@@ -833,6 +847,7 @@ class PairingCoordinator(
                 .toString()
                 .toByteArray()
             val encrypted = Crypto.encrypt(connectedSession.pairingKey!!, payload)
+            if (!allowed()) return@launch
             if (connectedSession.send(
                     Message(
                         kind = "notifications.post",
@@ -1580,7 +1595,7 @@ class PairingCoordinator(
             return
         }
         lastRemoteCallRequestAt = now
-        val result = remoteCallRequest.execute(number, settings.state.value.directCallsEnabled)
+        val result = remoteCallRequest.execute(number, settings.state.value.calls.directDial)
         current.send(Message(kind = result.wireKind, sessionId = current.id, messageId = messageId))
         diagnostics.record("calls", "request", outcome = result.name.lowercase())
     }
@@ -1877,8 +1892,9 @@ class PairingCoordinator(
 
     // Refresh the call card once per grant. A settings update or reconnect must not replay actions.
     private fun refreshActiveCalls(current: Session) {
-        if (session === current && current.shouldResendActiveCalls(isFeatureAvailable(BridgeyFeature.NOTIFICATIONS))) {
-            BridgeyNotificationListenerService.resendActiveCalls()
+        if (session !== current) return
+        if (current.callStatusChanged(canShareCallStatus())) {
+            BridgeyNotificationListenerService.callPermissionsChanged()
         }
     }
 
@@ -1889,6 +1905,8 @@ class PairingCoordinator(
         BridgeyFeature.entries.forEach { feature ->
             featureValues.put(feature.key, featureEnabled(feature, current))
         }
+        // This is a local grant, independent of outgoing call requests and peer permissions.
+        featureValues.put("call_status", offersCallStatus(current))
         val payload = JSONObject()
             .put("version", 1)
             .put("features", featureValues)
@@ -2008,10 +2026,10 @@ class PairingCoordinator(
         private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     ) {
         val fileAcks = if (bluetooth) BluetoothFileAcks() else null
-        private val notificationsEnabled = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val callStatusEnabled = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        fun shouldResendActiveCalls(enabled: Boolean): Boolean =
-            !notificationsEnabled.getAndSet(enabled) && enabled
+        fun callStatusChanged(enabled: Boolean): Boolean =
+            callStatusEnabled.getAndSet(enabled) != enabled
 
         suspend fun sendFileChunk(message: Message): Boolean =
             fileAcks?.sendChunk(message, ::send) ?: send(message)

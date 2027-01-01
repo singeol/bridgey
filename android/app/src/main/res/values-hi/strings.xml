@@ -39,6 +39,7 @@
     <string name="save_name">नाम सेव करें</string>
     <string name="phone_features">इस फ़ोन की सुविधाएँ</string>
     <string name="calls_controls">कॉल की स्थिति और नियंत्रण</string>
+    <string name="direct_calls">Mac से सीधे कॉल करें</string>
     <string name="notification_apps">ऐप की सूचनाएँ</string>
     <string name="paired">जोड़े गए डिवाइस</string>
     <string name="no_paired">कोई डिवाइस नहीं जोड़ा गया</string>
@@ -95,9 +96,11 @@
     <string name="main_profile_hint">फ़ोन दो बार न दिखे, इसके लिए मुख्य प्रोफ़ाइल में Bridgey खोलें।</string>
     <string name="ask_forward">Android की सूचनाएँ भेजें?</string>
     <string name="ask_calls">कॉल की स्थिति देखने और उसे नियंत्रित करने दें?</string>
+    <string name="ask_direct_calls">बिना पुष्टि के कॉल करने दें?</string>
     <string name="ask_notifications">Bridgey को सूचनाएँ दिखाने दें?</string>
     <string name="forward_explained">इस वैकल्पिक अनुमति से Bridgey सूचनाओं के शीर्षक और टेक्स्ट पढ़कर एन्क्रिप्ट किए गए स्थानीय कनेक्शन से सिर्फ़ आपके जोड़े गए Mac पर भेज सकता है।</string>
-    <string name="calls_explained">फ़ोन की इन वैकल्पिक अनुमतियों से आपके जोड़े गए और सत्यापित Mac को कॉल करने, घंटी और चालू कॉल में फ़र्क़ करने, कॉल उठाने, अस्वीकार करने या काटने की सुविधा मिलेगी। Bridgey संपर्क या कॉल इतिहास नहीं पढ़ता।</string>
+    <string name="calls_explained">सूचनाएँ फ़ॉरवर्ड करने पर आपका जुड़ा हुआ Mac मोबाइल और ऐप की कॉल दिखाता है। फ़ोन की अनुमतियों से Mac आने वाली और चालू कॉल में अंतर कर सकता है, कॉल उठा सकता है, अस्वीकार कर सकता है या काट सकता है। Bridgey आपके संपर्क या कॉल इतिहास नहीं पढ़ता।</string>
+    <string name="direct_calls_explained">फ़ोन की अनुमति से आपका जुड़ा हुआ Mac इस फ़ोन पर पुष्टि के बिना तुरंत कॉल कर सकेगा। आपका मोबाइल ऑपरेटर शुल्क ले सकता है।</string>
     <string name="notifications_explained">Bridgey सूचनाओं में कनेक्शन, फ़ाइल ट्रांसफ़र, मिली हुई फ़ाइलें और डिवाइस खोज दिखाता है। सूचनाओं में विज्ञापन नहीं होते।</string>
     <string name="share_file">चुनी हुई फ़ाइल Mac पर भेजें?</string>
     <string name="share_files">चुनी हुई %1$d फ़ाइलें Mac पर भेजें?</string>
@@ -106,7 +109,8 @@
     <string name="waiting_mac">भरोसेमंद Mac के फिर जुड़ने का इंतज़ार है।</string>
     <string name="feature_off">एक डिवाइस पर यह सुविधा बंद है।</string>
     <string name="features_hint">चुनें कि फ़ोन सभी जोड़े गए डिवाइस के साथ क्या शेयर करे। बदलाव तुरंत लागू होंगे।</string>
-    <string name="call_hint">जोड़ा गया Mac कॉल कर सकता है, पहचान सकता है, उठा सकता है, अस्वीकार कर सकता है और काट सकता है।</string>
+    <string name="call_hint">Mac पर कॉल देखें और नियंत्रित करें। सूचनाएँ फ़ॉरवर्ड करना ज़रूरी है।</string>
+    <string name="direct_call_hint">फ़ोन पर पुष्टि के बिना कॉल शुरू करें।</string>
     <string name="apps_empty">पहली सूचना भेजने के बाद ऐप यहाँ दिखेंगे।</string>
     <string name="apps_hint">चुनें कि किन ऐप की सूचनाएँ जुड़े हुए Mac पर भेजनी हैं।</string>
     <string name="peer_hint">इस डिवाइस के लिए सुविधाएँ चुनें।</string>
