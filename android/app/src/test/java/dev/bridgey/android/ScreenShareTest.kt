@@ -8,6 +8,43 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ScreenShareTest {
+    @Test fun onlyLiveBackgroundInvitationsNotifyAndStaleTapsCannotAccept() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        try {
+            val sent = mutableListOf<Message>()
+            val screen = ScreenShare(scope)
+            screen.bind("session", sent::add)
+            val first = UUID.randomUUID().toString()
+            val next = UUID.randomUUID().toString()
+            fun notification() = screenInviteToken(screen.state.value, visible = false)
+            assertNull(notification())
+            screen.receive(Message("screen.offer", "session", transferId = first))
+            assertEquals(first, notification())
+            assertNull(screenInviteToken(screen.state.value, visible = true))
+            screen.receive(Message("screen.stop", "session", transferId = first))
+            assertNull(notification())
+            screen.receive(Message("screen.offer", "session", transferId = next))
+            screen.view(first)
+            assertEquals(next, notification())
+            assertTrue(sent.isEmpty())
+            screen.stop(next)
+            assertNull(notification())
+            assertEquals("screen.stop", sent.single().kind)
+            screen.receive(Message("screen.offer", "session", transferId = first))
+            screen.disconnect()
+            assertNull(notification())
+            screen.view(first)
+            assertEquals(1, sent.size)
+        } finally { scope.cancel() }
+    }
+
+    @Test fun onlyIncomingOffersShowThePrompt() {
+        for (phase in ScreenPhase.entries) {
+            val token = screenInviteToken(ScreenStatus(phase, "id"), visible = false)
+            assertEquals(phase == ScreenPhase.INVITED, token != null)
+        }
+    }
+
     @Test fun onlyLocalOfferFollowedByPeerConsentCanStartCapture() {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         try {

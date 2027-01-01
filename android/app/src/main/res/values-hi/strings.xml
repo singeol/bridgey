@@ -286,4 +286,9 @@
     <string name="video_speed">गति</string>
     <string name="video_quality">गुणवत्ता</string>
     <string name="video_retry">वीडियो उपलब्ध नहीं है। JPEG के लिए फिर से शेयर करें।</string>
+    <string name="screen_invitation">स्क्रीन देखने का निमंत्रण</string>
+    <string name="screen_invite_open">Mac की स्क्रीन देखने या मना करने के लिए Bridgey खोलें।</string>
+    <string name="screen_invite_body">%1$s अपनी स्क्रीन आपके साथ शेयर करना चाहता है। आपके फ़ोन की स्क्रीन निजी रहेगी।</string>
+    <string name="screen_decline">मना करें</string>
+    <string name="screen_confirm_send">%1$s तैयार है। Android के डायलॉग में चुनें कि क्या शेयर करना है।</string>
 </resources>

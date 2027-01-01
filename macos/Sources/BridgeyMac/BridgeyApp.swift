@@ -44,6 +44,7 @@ struct BridgeyApp: App {
     }
 
     private var menuBarSymbol: String {
+        if pairing.isSharingScreen { return "airplayvideo" }
         if case .connected = pairing.state, !pairing.checkingLAN { return "link.circle.fill" }
         return "link.circle"
     }
@@ -78,6 +79,16 @@ private struct BridgeyPanel: View {
                 Circle()
                     .fill(isConnected ? Color.green : Color.secondary.opacity(0.45))
                     .frame(width: 8, height: 8)
+            }
+
+            if pairing.isSharingScreen {
+                HStack {
+                    Button(action: pairing.screen.prompt) {
+                        Label(L10n.text("ui.screen_sending", fallback: "Sharing your screen"), systemImage: "airplayvideo")
+                    }.buttonStyle(.plain)
+                    Spacer()
+                    StopSharingButton(stop: pairing.screen.stop)
+                }
             }
 
             if !settings.hasCompletedOnboarding {

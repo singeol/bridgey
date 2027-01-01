@@ -60,6 +60,7 @@ class BridgeyConnectionService : Service() {
         )
         startForeground(NOTIFICATION_ID, buildNotification(lastStatus))
         val media = MacMediaSession(this, bridgey.pairing)
+        serviceScope.launch { ScreenInvitations.observe(bridgey, notificationManager) }
         mediaSession = media
         serviceScope.launch { bridgey.pairing.quickActions.media.collect { media.update() } }
         serviceScope.launch { bridgey.pairing.quickActions.panelHidden.collect { media.update() } }

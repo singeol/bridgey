@@ -188,6 +188,7 @@ private final class NotificationPresenter: NSObject, UNUserNotificationCenterDel
 @MainActor
 final class PairingCoordinator: ObservableObject {
     let screen = ScreenShare()
+    @Published private(set) var isSharingScreen = false
     let remoteInput = RemoteInputHost.live()
     @Published private(set) var state: PairingState = .idle {
         didSet {
@@ -467,6 +468,7 @@ final class PairingCoordinator: ObservableObject {
         self.trustRegistry = trustRegistry
         Migration07().seed(trustRegistry.devices)
         trustedDeviceIDs = trustRegistry.deviceIDs
+        screen.$phase.map { $0 == .sending }.removeDuplicates().assign(to: &$isSharingScreen)
         notificationPresenter.onDismiss = { [weak self] notificationID, deviceID in
             Task { @MainActor [weak self] in
                 self?.dismissAndroidNotification(notificationID, deviceID: deviceID)

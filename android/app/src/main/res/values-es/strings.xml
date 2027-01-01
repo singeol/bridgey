@@ -286,4 +286,9 @@
     <string name="video_speed">Velocidad</string>
     <string name="video_quality">Calidad</string>
     <string name="video_retry">Vídeo no disponible. Inicia de nuevo en modo JPEG.</string>
+    <string name="screen_invitation">Invitación para ver la pantalla</string>
+    <string name="screen_invite_open">Abre Bridgey para ver la pantalla del Mac o rechazar la invitación.</string>
+    <string name="screen_invite_body">%1$s quiere compartir su pantalla contigo. La pantalla de tu teléfono sigue siendo privada.</string>
+    <string name="screen_decline">Rechazar</string>
+    <string name="screen_confirm_send">%1$s está listo. Elige qué compartir en la ventana de Android.</string>
 </resources>

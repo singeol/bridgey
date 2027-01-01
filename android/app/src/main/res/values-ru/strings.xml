@@ -286,4 +286,9 @@
     <string name="video_speed">Скорость</string>
     <string name="video_quality">Качество</string>
     <string name="video_retry">Видео недоступно. Запустите трансляцию заново в режиме JPEG.</string>
+    <string name="screen_invitation">Приглашение к просмотру</string>
+    <string name="screen_invite_open">Откройте Bridgey, чтобы посмотреть экран Mac или отклонить приглашение.</string>
+    <string name="screen_invite_body">Устройство «%1$s» предлагает показать свой экран. Экран телефона останется виден только вам.</string>
+    <string name="screen_decline">Отклонить</string>
+    <string name="screen_confirm_send">Устройство «%1$s» готово к просмотру. Выберите, что показывать, в системном окне Android.</string>
 </resources>

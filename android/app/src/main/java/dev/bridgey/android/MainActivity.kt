@@ -205,7 +205,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        (application as BridgeyApplication).mainVisible.value = true
         refreshPermissionState()
+    }
+
+    override fun onPause() {
+        (application as BridgeyApplication).mainVisible.value = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -481,6 +487,10 @@ private fun BridgeyApp(
             )
         }
     }
+
+    // Keep approval and the viewer alive regardless of scroll position or settings navigation.
+    val screenPeer = pairingState as? PairingState.Connected
+    if (screenPeer != null && !showOnboarding) ScreenDialogs(pairing.screen, screenPeer.peerName)
 
     if (showOnboarding) {
         AlertDialog(

@@ -26,22 +26,9 @@ import androidx.compose.ui.window.DialogProperties
 
 @Composable
 internal fun ScreenControls(share: ScreenShare) {
-    val context = LocalContext.current
     val state by share.state.collectAsState()
-    var pending by rememberSaveable { mutableStateOf("") }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val id = pending
-        pending = ""
-        if (result.resultCode == Activity.RESULT_OK && result.data != null &&
-            share.state.value.let { it.phase == ScreenPhase.CONSENT && it.token == id }) {
-            val service = Intent(context, ScreenProjectionService::class.java)
-                .putExtra("token", id).putExtra("grant", result.data)
-            runCatching { context.startForegroundService(service) }.onFailure { share.stop(id) }
-        } else share.stop(id)
-    }
     val token = state.token
     when (state.phase) {
-        ScreenPhase.OFF -> Unit
         ScreenPhase.READY -> {
             var choose by remember { mutableStateOf(false) }
             Column {
@@ -61,6 +48,66 @@ internal fun ScreenControls(share: ScreenShare) {
                 }
             }
         }
+        ScreenPhase.OFFERED, ScreenPhase.SENDING -> Column {
+            if (state.phase == ScreenPhase.OFFERED) Text(stringResource(R.string.screen_wait))
+            else Text(stringResource(R.string.screen_sending), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.screen_stop)) }
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
+    val context = LocalContext.current
+    val state by share.state.collectAsState()
+    var pending by rememberSaveable { mutableStateOf("") }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = pending
+        pending = ""
+        if (result.resultCode == Activity.RESULT_OK && result.data != null &&
+            share.state.value.let { it.phase == ScreenPhase.CONSENT && it.token == id }) {
+            val service = Intent(context, ScreenProjectionService::class.java)
+                .putExtra("token", id).putExtra("grant", result.data)
+            runCatching { context.startForegroundService(service) }.onFailure { share.stop(id) }
+        } else share.stop(id)
+    }
+    val token = state.token
+    when (state.phase) {
+        ScreenPhase.INVITED -> AlertDialog(
+            onDismissRequest = { share.stop(token) },
+            title = { Text(stringResource(R.string.screen_invitation)) },
+            text = { Text(stringResource(R.string.screen_invite_body, peerName)) },
+            confirmButton = {
+                Button(onClick = { share.view(token) }) { Text(stringResource(R.string.screen_view)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.screen_decline)) }
+            },
+        )
+        ScreenPhase.CONSENT -> AlertDialog(
+            onDismissRequest = { share.stop(token) },
+            title = { Text(stringResource(R.string.screen_start)) },
+            text = { Text(stringResource(R.string.screen_confirm_send, peerName)) },
+            confirmButton = {
+                Button(enabled = pending.isEmpty(), onClick = {
+                    val notifications = context.getSystemService(NotificationManager::class.java)
+                    if (!notifications.areNotificationsEnabled() || notifications.getNotificationChannel("screen")?.importance == 0) {
+                        Toast.makeText(context, R.string.screen_notify, Toast.LENGTH_LONG).show()
+                    } else {
+                        pending = token
+                        val manager = context.getSystemService(MediaProjectionManager::class.java)
+                        runCatching { launcher.launch(manager.createScreenCaptureIntent()) }.onFailure {
+                            pending = ""
+                            share.stop(token)
+                        }
+                    }
+                }) { Text(stringResource(R.string.screen_start)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
         ScreenPhase.VIEWING -> Dialog(onDismissRequest = { share.stop(token) },
             properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(modifier = Modifier.fillMaxSize()) {
@@ -78,25 +125,7 @@ internal fun ScreenControls(share: ScreenShare) {
                 }
             }
         }
-        else -> Column {
-            when (state.phase) {
-                ScreenPhase.INVITED -> Button(onClick = { share.view(token) }) { Text(stringResource(R.string.screen_view)) }
-                ScreenPhase.OFFERED -> Text(stringResource(R.string.screen_wait))
-                ScreenPhase.SENDING -> Text(stringResource(R.string.screen_sending), color = MaterialTheme.colorScheme.error)
-                ScreenPhase.CONSENT -> Button(enabled = pending.isEmpty(), onClick = {
-                    val notifications = context.getSystemService(NotificationManager::class.java)
-                    if (!notifications.areNotificationsEnabled() || notifications.getNotificationChannel("screen")?.importance == 0) {
-                        Toast.makeText(context, R.string.screen_notify, Toast.LENGTH_LONG).show()
-                    } else {
-                        pending = token
-                        val manager = context.getSystemService(MediaProjectionManager::class.java)
-                        launcher.launch(manager.createScreenCaptureIntent())
-                    }
-                }) { Text(stringResource(R.string.screen_start)) }
-                else -> Unit
-            }
-            TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.screen_stop)) }
-        }
+        else -> Unit
     }
 }
 

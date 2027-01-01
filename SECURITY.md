@@ -29,7 +29,10 @@ option for that peer. Failed connections never trigger a protocol change.
 ## Screen sharing and remote control in development
 
 Build 58 adds view-only sharing. Every session requires consent and ends
-when the connection closes. Visible notifications can appear in the stream.
+when the connection closes. When sharing a display, visible notifications
+from other apps can appear in the stream. In build 62, select a single
+Mac window to limit capture. Opening the Android invitation still requires
+an explicit tap to start viewing.
 Build 59 adds a separate, default-off permission for a trusted phone to
 control the Mac over LAN. Both features are unavailable over Bluetooth
 and Relay. A screen-sharing session grants no input privileges.

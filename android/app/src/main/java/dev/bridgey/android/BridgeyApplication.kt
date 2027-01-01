@@ -16,10 +16,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class BridgeyApplication : Application() {
+    internal val mainVisible = MutableStateFlow(false)
     var isPrimaryUser: Boolean = true
         private set
     lateinit var remoteInput: RemoteInputController

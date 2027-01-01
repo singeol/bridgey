@@ -182,9 +182,19 @@ with a ten-second timeout. Drop stale tokens, frames and acknowledgements.
 A stop on either side or a new connection discards consent and the preview.
 
 Android uses a non-exported mediaProjection foreground service and the
-system capture picker. Stop from the notification or Bridgey. Mac uses
-ScreenCaptureKit for the main display with a floating Stop panel. The
-session may include visible notifications. There is no audio track,
+system capture picker. Stop from the notification or Bridgey. From build
+62, a Mac offer opens a confirmation dialog in Bridgey on Android. If
+Bridgey is in the background and notifications are allowed, tapping the
+invitation opens the app. It never accepts a stream. The notice expires
+when the invitation ends.
+
+On Mac, choose a display or an individual window before sending an offer.
+The choice stays local. After acceptance Bridgey rechecks the display ID
+or the window ID and owner process before creating a ScreenCaptureKit
+filter. An unavailable source ends the offer. A display can include
+notifications from other apps. The filter excludes Bridgey. A window
+stream cannot switch to display capture. Stop from the temporary control
+bar or the Bridgey menu while sharing. There is no audio track,
 screen recording file or implicit remote input grant.
 
 Before release, verify OS consent denial, stopping via system controls,

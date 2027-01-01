@@ -286,4 +286,9 @@
     <string name="video_speed">Speed</string>
     <string name="video_quality">Quality</string>
     <string name="video_retry">Video unavailable. Start sharing again to use JPEG.</string>
+    <string name="screen_invitation">Screen sharing invitation</string>
+    <string name="screen_invite_open">Open Bridgey to view the Mac screen or decline.</string>
+    <string name="screen_invite_body">%1$s wants to share its screen with you. Your phone screen stays private.</string>
+    <string name="screen_decline">Decline</string>
+    <string name="screen_confirm_send">%1$s is ready to watch. Choose what to share in the Android prompt.</string>
 </resources>

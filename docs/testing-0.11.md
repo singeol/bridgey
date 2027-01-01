@@ -13,6 +13,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 59 | LAN touchpad, keyboard and slide controls |
 | release/0.11 | 60 | Settings navigation and app languages |
 | release/0.11 | 61 | Adaptive HEVC, JPEG fallback and trusted 0.7 migration |
+| release/0.11 | 62 | Display and window selection, invitation prompts and menu bar controls |
 
 ## Automated checks
 
@@ -33,7 +34,7 @@ Record both build numbers, OS versions, route, direction and result for
 each case. The tests below are pending until verified on hardware.
 
 1. Verify that two stable 55 clients still reconnect. Upgrade just one
-   to 61. Confirm there is no automatic v2 connection. On the updated
+   to 62. Confirm there is no automatic v2 connection. On the updated
    client, tap the saved 0.7 peer, cancel once and then allow one session.
    Verify the 0.7 LAN label, ping and a small file. Verify another attempt
    requires approval. Repeat with the other client upgraded first. Reject
@@ -58,6 +59,16 @@ each case. The tests below are pending until verified on hardware.
    recovery under congestion. Compare to a static screen. With a 58–60
    viewer verify JPEG. After a codec failure verify that resuming with
    JPEG requires a fresh offer and local capture approval.
+   On Mac choose a single test window and cover it with a different
+   window. Only the chosen window should appear on the phone. Close the
+   chosen window before accepting a new offer and check that capture
+   does not start. Test each display with a second monitor attached.
+   Confirm the floating controls are absent from the stream. Stop once
+   with the floating button and once from the menu after it collapses.
+   On Android check the invitation from Settings, then from the background.
+   Tapping a notification should prompt before showing frames. Decline,
+   cancel from Mac, and let an offer expire. Check the invitation clears
+   each time. With notifications disabled check the in-app prompt.
 4. Follow the [remote input checks](testing-remote-input.md). Revoke access
    mid-drag and reconnect to the same Mac. Confirm no queued text, pointer
    movement or held buttons survive. Check old peers never offer control.

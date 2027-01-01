@@ -45,21 +45,23 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · 0.11.0-alpha.3 (61) adds adaptive H.265 and a temporary
-upgrade path for saved 0.7 pairs. [Validation checklist](docs/testing-0.11.md).
+**Development snapshot** · 0.11.0-alpha.4 (62) lets you share one Mac
+window or a display. Open the invitation on Android and choose **View
+shared screen**. Stop from the floating controls or the Bridgey menu.
+[Validation checklist](docs/testing-0.11.md).
 
 | Devices | What to expect |
 | --- | --- |
-| 61 + 61 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
-| 61 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
-| 61 + 56–57 | Hybrid connections with the features supported by both devices. |
-| 61 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| 61–62 + 61–62 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61–62 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61–62 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61–62 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
 | 55 + 55 | The public 0.7 apps continue to work together. |
 
-The migration option expires 30 days after first launch of build 61 or sooner
-when that pair connects using the hybrid protocol. New pairings require both
-devices to support the same protocol. The app never retries a failed hybrid
-connection with the old protocol.
+The 30-day migration period starts the first time you open build 61 or
+later. It ends early for each pair when it connects using the hybrid
+protocol. New pairings require both devices to support the same protocol.
+The app never retries a failed hybrid connection with the old protocol.
 
 ### v0.7.0 — more ways to connect
 
