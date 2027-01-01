@@ -17,17 +17,10 @@ final class ScreenShare: ObservableObject {
     private var capture: DisplayStream?
     private var panel: NSPanel?
     private let indicator = ScreenSharingIndicator()
-    private var approved: ShareTarget?
-    @Published private(set) var sources: [ShareSource]?
-    @Published var singleWindow = false
-    @Published var selected: ShareTarget?
+    private(set) var approved: ShareTarget?
+    private var canvas = ShareCanvas()
+    private var chooser: UUID?
     @Published private(set) var missingSource = false
-    var defaultDisplay: ShareTarget? {
-        ShareSource.defaultDisplay(in: sources ?? [], main: CGMainDisplayID())
-    }
-    var canApprove: Bool {
-        ShareSource.permits(selected, window: singleWindow, in: sources ?? [])
-    }
     var peer: String { session?.peerName ?? "" }
 
     @Published var preset: VideoPreset = .speed
@@ -76,9 +69,7 @@ final class ScreenShare: ObservableObject {
         next = 0
         token = ""
         approved = nil
-        sources = nil
-        selected = nil
-        singleWindow = false
+        canvas = ShareCanvas()
         missingSource = false
         indicator.hide()
         closePanel()
@@ -86,6 +77,7 @@ final class ScreenShare: ObservableObject {
     }
 
     private func closePanel() {
+        chooser = nil
         panel?.orderOut(nil)
         panel?.contentView = nil
         panel = nil
@@ -103,24 +95,54 @@ final class ScreenShare: ObservableObject {
     }
 
     func prompt() {
-        if phase == .sending { showControls(); return }
-        guard phase == .ready else { panel?.orderFrontRegardless(); return }
-        let id = UUID().uuidString.lowercased()
-        begin(.confirm, id)
-        Task {
-            do {
-                let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-                guard phase == .confirm, token == id else { return }
-                sources = ShareSource.list(content)
-                selected = singleWindow ? nil : defaultDisplay
-            } catch {
-                if phase == .confirm, token == id { failed() }
-            }
+        if phase == .sending {
+            if let panel { panel.makeKeyAndOrderFront(nil) } else { showControls() }
+            return
         }
+        guard phase == .ready else { panel?.orderFrontRegardless(); return }
+        begin(.confirm, UUID().uuidString.lowercased())
     }
 
     private func showControls() {
-        indicator.show(on: approved?.screen) { [weak self] in self?.stop() }
+        guard let approved else { return }
+        indicator.show(target: approved, change: { [weak self] in self?.changeSource() },
+                       stop: { [weak self] in self?.stop() })
+    }
+
+    func changeSource() {
+        guard phase == .sending, approved != nil else { return }
+        if let panel { panel.makeKeyAndOrderFront(nil); return }
+        // Keep the accepted session and sequence numbers, but freeze the viewer
+        // before any private previews are requested on this Mac.
+        capture?.stop()
+        capture = nil
+        indicator.hide()
+        showPanel()
+    }
+
+    func cancelChooser(_ id: UUID) {
+        guard chooser == id else { return }
+        guard phase == .sending else { stop(); return }
+        closePanel()
+        showControls()
+        startDisplay(token)
+    }
+
+    func choose(_ target: ShareTarget, from id: UUID) {
+        guard chooser == id, phase == .confirm || phase == .sending else { return }
+        approved = target
+        closePanel()
+        if phase == .sending {
+            showControls()
+            startDisplay(token)
+        } else {
+            phase = .offered
+            showPanel()
+            hevc = canSendVideo
+            window = VideoWindow(preset)
+            send(hevc ? "hevc.offer" : "offer")
+            expireOffer(token)
+        }
     }
 
     private func begin(_ mode: Phase, _ id: String) {
@@ -128,8 +150,12 @@ final class ScreenShare: ObservableObject {
         token = id
         codecError = false
         showPanel()
+        if mode == .invited { expireOffer(id) }
+    }
+
+    private func expireOffer(_ id: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
-            guard let self, self.token == id, self.phase != .viewing, self.phase != .sending else { return }
+            guard let self, self.token == id, self.phase == .invited || self.phase == .offered else { return }
             self.stop()
         }
     }
@@ -158,15 +184,6 @@ final class ScreenShare: ObservableObject {
             showPanel()
             if hevc { decoder = HEVCDecoder() }
             send(hevc ? "hevc.accept" : "accept")
-        } else if phase == .confirm {
-            guard canApprove, let selected else { return }
-            approved = selected
-            sources = nil
-            phase = .offered
-            showPanel()
-            hevc = canSendVideo
-            window = VideoWindow(preset)
-            send(hevc ? "hevc.offer" : "offer")
         }
     }
 
@@ -244,9 +261,10 @@ final class ScreenShare: ObservableObject {
     }
 
     private func startDisplay(_ id: String) {
-        let stream = DisplayStream(preset: hevc ? preset : nil, video: { [weak self] unit, key in
+        let generation = UUID()
+        let stream = DisplayStream(generation: generation, preset: hevc ? preset : nil, video: { [weak self] unit, key in
             DispatchQueue.main.async {
-                guard let self, self.phase == .sending, self.token == id, self.hevc else { return }
+                guard let self, self.capture?.generation == generation, self.phase == .sending, self.token == id, self.hevc else { return }
                 guard let unit else { self.videoFailure(); return }
                 let seq = self.next
                 guard self.window.admit(seq, key: key, now: self.now) else {
@@ -263,7 +281,7 @@ final class ScreenShare: ObservableObject {
             }
         }) { [weak self] bytes in
             DispatchQueue.main.async {
-                guard let self, self.phase == .sending, self.token == id else { return }
+                guard let self, self.capture?.generation == generation, self.phase == .sending, self.token == id else { return }
                 guard let bytes else { self.failed(); return }
                 if self.waiting { return }
                 self.waiting = true
@@ -284,7 +302,11 @@ final class ScreenShare: ObservableObject {
                     failed(missing: true)
                     return
                 }
-                try await stream.start(filter: source.filter, size: source.size)
+                guard let size = canvas.size(for: source.size, edge: hevc ? preset.edge : 800) else {
+                    failed(missing: true)
+                    return
+                }
+                try await stream.start(filter: source.filter, size: size)
                 if capture !== stream { stream.stop() }
             } catch {
                 if capture === stream { failed() }
@@ -317,14 +339,19 @@ final class ScreenShare: ObservableObject {
         window.hidesOnDeactivate = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: ScreenPanel(share: self))
-        switch phase {
-        case .viewing: window.setContentSize(NSSize(width: 480, height: 540))
-        case .confirm: window.setContentSize(NSSize(width: 440, height: 320))
-        default: window.setContentSize(NSSize(width: 380, height: 210))
+        if phase == .confirm || phase == .sending {
+            let id = UUID()
+            chooser = id
+            window.contentView = FirstClickHostingView(rootView: ScreenSourcePicker(share: self, id: id))
+            let bounds = NSScreen.main?.visibleFrame.size ?? NSSize(width: 720, height: 640)
+            window.setContentSize(NSSize(width: min(708, bounds.width - 32), height: min(562, bounds.height - 70)))
+        } else {
+            window.contentView = NSHostingView(rootView: ScreenPanel(share: self))
+            window.setContentSize(phase == .viewing ? NSSize(width: 480, height: 540) : NSSize(width: 380, height: 210))
         }
         if panel == nil || phase == .viewing { window.center() }
         panel = window
+        if chooser != nil { window.makeKeyAndOrderFront(nil) }
         window.orderFrontRegardless()
     }
 }
@@ -346,16 +373,6 @@ private struct ScreenPanel: View {
         VStack(spacing: 12) {
             Label(share.peer, systemImage: "display").font(.headline).lineLimit(1)
             switch share.phase {
-            case .confirm:
-                ScreenSourcePicker(share: share)
-                if share.canSendVideo {
-                    Picker("H.265", selection: $share.preset) {
-                        Text(L10n.text("ui.video_speed", fallback: "Speed")).tag(VideoPreset.speed)
-                        Text(L10n.text("ui.video_quality", fallback: "Quality")).tag(VideoPreset.quality)
-                    }.pickerStyle(.segmented)
-                } else { Text("JPEG").font(.caption) }
-                Button(L10n.text("ui.screen_start", fallback: "Start sharing"), action: share.approve)
-                    .buttonStyle(.borderedProminent).disabled(!share.canApprove)
             case .invited:
                 Button(L10n.text("ui.screen_view", fallback: "View shared screen"), action: share.approve)
             case .viewing:
@@ -406,7 +423,10 @@ private final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate, @
     private let video: (VideoUnit?, Bool) -> Void
     private var encoder: HEVCEncoder?
 
-    init(preset: VideoPreset?, video: @escaping (VideoUnit?, Bool) -> Void, deliver: @escaping (Data?) -> Void) {
+    let generation: UUID
+
+    init(generation: UUID, preset: VideoPreset?, video: @escaping (VideoUnit?, Bool) -> Void, deliver: @escaping (Data?) -> Void) {
+        self.generation = generation
         self.preset = preset
         self.video = video
         self.deliver = deliver
@@ -418,11 +438,10 @@ private final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate, @
         }
     }
 
-    @MainActor func start(filter: SCContentFilter, size: CGSize) async throws {
-        guard let scaled = ShareTarget.captureSize(size, edge: preset?.edge ?? 800) else { throw VideoError.invalid }
+    @MainActor func start(filter: SCContentFilter, size: (width: Int, height: Int)) async throws {
         let config = SCStreamConfiguration()
-        config.width = scaled.width
-        config.height = scaled.height
+        config.width = size.width
+        config.height = size.height
         config.scalesToFit = true
         if #available(macOS 14, *) {
             config.preservesAspectRatio = true

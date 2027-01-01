@@ -84,9 +84,11 @@ private struct BridgeyPanel: View {
             if pairing.isSharingScreen {
                 HStack {
                     Button(action: pairing.screen.prompt) {
-                        Label(L10n.text("ui.screen_sending", fallback: "Sharing your screen"), systemImage: "airplayvideo")
-                    }.buttonStyle(.plain)
+                        Image(systemName: "airplayvideo").frame(width: 24, height: 24)
+                            .accessibilityLabel(L10n.text("ui.mac_show_controls", fallback: "Show controls"))
+                    }.help(L10n.text("ui.mac_show_controls", fallback: "Show controls"))
                     Spacer()
+                    ChangeSharingButton(change: pairing.screen.changeSource)
                     StopSharingButton(stop: pairing.screen.stop)
                 }
             }

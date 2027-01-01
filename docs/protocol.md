@@ -193,9 +193,18 @@ The choice stays local. After acceptance Bridgey rechecks the display ID
 or the window ID and owner process before creating a ScreenCaptureKit
 filter. An unavailable source ends the offer. A display can include
 notifications from other apps. The filter excludes Bridgey. A window
-stream cannot switch to display capture. Stop from the temporary control
-bar or the Bridgey menu while sharing. There is no audio track,
+stream never falls back to display capture. There is no audio track,
 screen recording file or implicit remote input grant.
+
+Mac 63 adds a local picker with in-memory thumbnails on macOS 14 and
+later. The floating bar remains until hidden or stopped. The bar and the
+menu both let the Mac user switch sources within the accepted session.
+While choosing, capture pauses and the viewer retains the last frame.
+Cancel resumes the previous source if it is still available. Switching
+requires a new local selection. Both paths revalidate the source and
+discard callbacks from older captures. The stream ID, frame sequence
+and output dimensions stay fixed for Android 61–62 compatibility, with
+a new keyframe for each H.265 source.
 
 Before release, verify OS consent denial, stopping via system controls,
 display changes, connection loss, permission revocation and cleanup on

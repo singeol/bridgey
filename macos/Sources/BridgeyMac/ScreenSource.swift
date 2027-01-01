@@ -54,6 +54,18 @@ enum ShareTarget: Hashable {
     }
 }
 
+// Android 61–62 uses one decoder size per viewing session. Keep it even
+// when the new source is smaller or has a different aspect ratio.
+struct ShareCanvas {
+    private var dimensions: (width: Int, height: Int)?
+
+    mutating func size(for size: CGSize, edge: Int) -> (width: Int, height: Int)? {
+        guard let valid = ShareTarget.captureSize(size, edge: edge) else { return nil }
+        if dimensions == nil { dimensions = valid }
+        return dimensions
+    }
+}
+
 private extension SCWindow {
     var shareTarget: ShareTarget? {
         guard let app = owningApplication, frame.width >= 2, frame.height >= 2 else { return nil }
@@ -65,14 +77,21 @@ struct ShareSource: Identifiable {
     let id: ShareTarget
     let label: String
 
-    static func defaultDisplay(in sources: [ShareSource], main: CGDirectDisplayID) -> ShareTarget? {
-        let displays = sources.compactMap { $0.id.displayID }
-        return (displays.contains(main) ? main : displays.first).map(ShareTarget.display)
+    static func permits(_ id: ShareTarget?, in sources: [ShareSource]) -> Bool {
+        guard let id else { return false }
+        return sources.contains { $0.id == id }
     }
 
-    static func permits(_ id: ShareTarget?, window: Bool, in sources: [ShareSource]) -> Bool {
-        guard let id, (id.displayID == nil) == window else { return false }
-        return sources.contains { $0.id == id }
+    var symbol: String { id.displayID == nil ? "macwindow" : "display" }
+
+    var title: String {
+        if id.displayID != nil { return L10n.text("ui.mac_display", fallback: "Display") }
+        return label.components(separatedBy: " — ").first ?? label
+    }
+
+    var detail: String {
+        guard id.displayID == nil, let split = label.range(of: " — ") else { return label }
+        return String(label[split.upperBound...])
     }
 
     @MainActor static func list(_ content: SCShareableContent) -> [ShareSource] {
@@ -94,42 +113,5 @@ struct ShareSource: Identifiable {
                   let index = matches.firstIndex(where: { $0.id == source.id }) else { return source }
             return ShareSource(id: source.id, label: "\(index + 1). \(source.label)")
         }
-    }
-}
-
-struct ScreenSourcePicker: View {
-    @ObservedObject var share: ScreenShare
-
-    var body: some View {
-        let display = L10n.text("ui.mac_display", fallback: "Display")
-        let window = L10n.text("ui.mac_window", fallback: "Window")
-        let singleWindow = share.singleWindow
-        Picker("", selection: Binding(get: { share.singleWindow }, set: { selected in
-            share.singleWindow = selected
-            share.selected = selected ? nil : share.defaultDisplay
-        })) {
-            Text(display).tag(false)
-            Text(window).tag(true)
-        }
-        .labelsHidden().pickerStyle(.segmented)
-        if let sources = share.sources {
-            let options = sources.filter { ($0.id.displayID == nil) == singleWindow }
-            Picker(singleWindow ? window : display, selection: $share.selected) {
-                if options.isEmpty {
-                    Text(L10n.text("ui.mac_no_source", fallback: "Source unavailable. Choose again.")).tag(ShareTarget?.none)
-                } else if singleWindow {
-                    Text(L10n.text("ui.mac_pick_window", fallback: "Choose a window…")).tag(ShareTarget?.none)
-                }
-                ForEach(options) { source in
-                    Text(verbatim: source.label).lineLimit(1).truncationMode(.middle).tag(Optional(source.id))
-                }
-            }.labelsHidden().pickerStyle(.menu).frame(maxWidth: .infinity).disabled(options.isEmpty)
-        } else {
-            ProgressView().controlSize(.small)
-        }
-        Text(singleWindow
-             ? L10n.text("ui.mac_window_warning", fallback: "Only the selected window will be visible.")
-             : L10n.text("ui.mac_screen_warning", fallback: "The whole display, including notifications, will be visible."))
-            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
 }

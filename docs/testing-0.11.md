@@ -14,6 +14,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 60 | Settings navigation and app languages |
 | release/0.11 | 61 | Adaptive HEVC, JPEG fallback and trusted 0.7 migration |
 | release/0.11 | 62 | Display and window selection, invitation prompts and menu bar controls |
+| release/0.11 | Mac 63 + Android 62 | Local preview gallery, persistent controls and switching during a session |
 
 ## Automated checks
 
@@ -64,7 +65,12 @@ each case. The tests below are pending until verified on hardware.
    chosen window before accepting a new offer and check that capture
    does not start. Test each display with a second monitor attached.
    Confirm the floating controls are absent from the stream. Stop once
-   with the floating button and once from the menu after it collapses.
+   with the floating button and once from the menu after hiding the bar.
+   With Mac 63, wait ten seconds and confirm the bar remains. Switch from
+   a test window to a different window, then to a display. Verify the last
+   frame freezes during selection, thumbnails never reach Android, and
+   the next source plays without a second invitation. Try Cancel and Stop
+   in the picker. Disconnect with the picker open and verify no restart.
    On Android check the invitation from Settings, then from the background.
    Tapping a notification should prompt before showing frames. Decline,
    cancel from Mac, and let an offer expire. Check the invitation clears

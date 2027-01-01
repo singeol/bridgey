@@ -6,19 +6,40 @@ struct StopSharingButton: View {
     var body: some View {
         Button(action: stop) {
             Label(L10n.text("ui.screen_stop", fallback: "Stop"), systemImage: "stop.fill")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Color(red: 0.81, green: 0.12, blue: 0.17), in: Capsule())
+                .contentShape(Capsule())
         }
-        .buttonStyle(.borderedProminent).tint(.red)
+        .buttonStyle(.plain)
+    }
+}
+
+struct ChangeSharingButton: View {
+    let change: () -> Void
+    var body: some View {
+        Button(action: change) {
+            Label(L10n.text("ui.mac_change_source", fallback: "Switch"), systemImage: "arrow.triangle.2.circlepath")
+        }
     }
 }
 
 private struct ScreenSharingPill: View {
+    let window: Bool
+    let change: () -> Void
     let stop: () -> Void
     let hide: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Label(L10n.text("ui.screen_sending", fallback: "Sharing your screen"), systemImage: "airplayvideo")
+        HStack(spacing: 10) {
+            Circle().fill(.green).frame(width: 8, height: 8).accessibilityHidden(true)
+            Label(window ? L10n.text("ui.mac_window", fallback: "Window") : L10n.text("ui.mac_display", fallback: "Display"),
+                  systemImage: window ? "macwindow" : "display")
                 .font(.callout.weight(.medium))
+                .help(L10n.text("ui.screen_sending", fallback: "Sharing your screen"))
+            Divider().frame(height: 18)
+            ChangeSharingButton(change: change)
             StopSharingButton(stop: stop)
             Button(action: hide) {
                 Image(systemName: "chevron.down").frame(width: 22, height: 22).contentShape(Rectangle())
@@ -34,18 +55,19 @@ private struct ScreenSharingPill: View {
     }
 }
 
-// Stop remains in the Bridgey menu for the entire session, even after this hint hides.
+// Only an explicit user action can collapse the bar. Both actions stay in the menu.
 @MainActor
 final class ScreenSharingIndicator {
     private var panel: NSPanel?
 
-    func show(on screen: NSScreen?, stop: @escaping () -> Void) {
+    func show(target: ShareTarget, change: @escaping () -> Void, stop: @escaping () -> Void) {
         hide()
-        guard let visible = (screen ?? NSScreen.main)?.visibleFrame else { return }
-        let host = FirstClickHostingView(rootView: ScreenSharingPill(stop: stop, hide: { [weak self] in self?.hide() }))
+        guard let visible = (target.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let host = FirstClickHostingView(rootView: ScreenSharingPill(
+            window: target.displayID == nil, change: change, stop: stop, hide: { [weak self] in self?.hide() }))
         let size = host.fittingSize
         let popup = RemoteControlIndicator.overlayPanel(size: size)
-        popup.level = .floating
+        popup.level = .statusBar
         popup.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         popup.isMovable = true
         popup.isMovableByWindowBackground = true
@@ -53,15 +75,6 @@ final class ScreenSharingIndicator {
         popup.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2, y: visible.minY + 18))
         popup.orderFrontRegardless()
         panel = popup
-        hideWhenIdle(popup, after: 6)
-    }
-
-    private func hideWhenIdle(_ popup: NSPanel, after delay: Double = 1) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak popup] in
-            guard let self, let popup, self.panel === popup else { return }
-            if popup.frame.contains(NSEvent.mouseLocation) { self.hideWhenIdle(popup) }
-            else { self.hide() }
-        }
     }
 
     func hide() {
