@@ -7,9 +7,14 @@ final class BluetoothListener: NSObject, CBPeripheralManagerDelegate {
     static let servicePrefix = "5a742910-3afe-4831-a8af-9a9dc401"
     static let fileChunkSize = 4 * 1024
     static let fileTimeout: TimeInterval = 20
-    static let features: Set<BridgeyFeature> = [.battery, .clipboard, .ping, .media, .files]
+    static let features: Set<BridgeyFeature> = [
+        .battery, .clipboard, .ping, .media, .files, .findDevice, .links, .notifications, .calls
+    ]
     static let kinds = RelayConfiguration.kinds.union([
         "quick.request", "quick.result", "media.state",
+        "find.start", "find.stop", "find.started", "find.stopped",
+        "notifications.post", "notifications.remove", "notifications.dismiss", "notifications.action",
+        "calls.request", "calls.started", "calls.confirmation_required", "calls.rejected",
         "files.offer", "files.accept", "files.rejected", "files.chunk", "files.chunk.ack",
         "files.complete", "files.complete.ack", "files.cancel", "files.cancel.ack"
     ])

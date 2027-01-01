@@ -61,9 +61,9 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android and Mac 51)**
+**Connectivity preview (Android and Mac 52)**
 
-Use build 51 on both devices for Bluetooth file transfers. Install over the
+Use build 52 on both devices for all nine Bluetooth features. Install over the
 previous preview to keep your pairing. Both apps use the private discovery
 and connection handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
@@ -85,7 +85,13 @@ on Android 12 or later. Keep the phone screen on during discovery.
 Approve access and compare the pairing codes if prompted. When the same
 trusted Mac reappears on the local network, Android checks whether it can
 reach the Mac and tries to reconnect directly.
-Bluetooth supports Ping, battery, clipboard, media controls and file transfers.
+Bluetooth supports Ping, battery status, clipboard, media controls and file
+transfers. Build 52 adds Find Device, web links, Android notifications with
+supported actions and replies, and calls from Mac. Each device can turn off
+features for a pair. With a build 51 peer, only the first five are available.
+Opening a link takes a tap. Calls use the phone's existing confirmation
+setting and stay on the phone for audio.
+
 Choose **File** on either device and keep them close. Leave **File transfer**
 enabled on both devices. A transfer stays on Bluetooth when Wi-Fi comes back.
 After a disconnect, use **Retry** to restart from the beginning. Prefer Wi-Fi

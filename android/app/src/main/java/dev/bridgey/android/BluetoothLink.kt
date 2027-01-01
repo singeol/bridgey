@@ -18,9 +18,16 @@ internal object BluetoothService {
     private const val PREFIX = "5a742910-3afe-4831-a8af-9a9dc401"
     const val FILE_CHUNK_SIZE = 4 * 1024
     const val FILE_TIMEOUT_MS = 20_000L
-    val features = RelayProfile.features + setOf(BridgeyFeature.MEDIA, BridgeyFeature.FILES)
+    val features = setOf(
+        BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING, BridgeyFeature.MEDIA,
+        BridgeyFeature.FILES, BridgeyFeature.FIND_DEVICE, BridgeyFeature.LINKS,
+        BridgeyFeature.NOTIFICATIONS, BridgeyFeature.CALLS,
+    )
     val kinds = RelayProfile.kinds + setOf(
         "quick.request", "quick.result", "media.state",
+        "find.start", "find.stop", "find.started", "find.stopped",
+        "notifications.post", "notifications.remove", "notifications.dismiss", "notifications.action",
+        "calls.request", "calls.started", "calls.confirmation_required", "calls.rejected",
         "files.offer", "files.accept", "files.rejected", "files.chunk", "files.chunk.ack",
         "files.complete", "files.complete.ack", "files.cancel", "files.cancel.ack",
     )

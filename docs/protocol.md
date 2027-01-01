@@ -77,8 +77,15 @@ the discovery and encrypted transport described at the top of this document.
   for this prefix and a PSM in 0x0080–0x00ff before it
   [opens a secure L2CAP socket](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#createL2capChannel%28int%29).
   Treat discovery as an unauthenticated hint. Run the existing native pairing
-  flow over the two streams. Restrict application features to Ping, battery,
-  clipboard, media controls and file transfers.
+  flow over the two streams. Each Bluetooth session starts with every remote
+  feature disabled until the authenticated `features.update` arrives. Build
+  51 advertises Ping, battery, clipboard, media controls and files. Build 52
+  also permits the four Find Device messages, link offers and results through
+  `quick.request` and `quick.result`, notification posts, removals, dismissals
+  and actions, plus call requests and their three possible responses. Both
+  devices must enable each feature. A settings change can refresh an active
+  call card when notification access is restored. Never replay a call request.
+  Relay setup and approval messages remain restricted to LAN.
 - A connected Mac sends `relay.offer` over the authenticated direct link.
   The encrypted payload contains the setup code and an independent 32-byte
   key in base64, separated by a colon. Android confirms the host with the

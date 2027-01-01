@@ -20,6 +20,10 @@ enum class BridgeyFeature(val key: String, @androidx.annotation.StringRes val ti
 internal fun featureEnabledByLegacyPeer(feature: BridgeyFeature): Boolean =
     feature !in setOf(BridgeyFeature.CALLS, BridgeyFeature.PING, BridgeyFeature.LINKS, BridgeyFeature.MEDIA)
 
+// Bluetooth peers always send features.update. Never assume the LAN defaults on that route.
+internal fun defaultFeatureState(bluetooth: Boolean = false): Map<BridgeyFeature, Boolean> =
+    BridgeyFeature.entries.associateWith { !bluetooth && featureEnabledByLegacyPeer(it) }
+
 data class BridgeySettingsState(
     val deviceName: String,
     val globalFeatures: Map<BridgeyFeature, Boolean>,

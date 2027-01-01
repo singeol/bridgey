@@ -41,6 +41,7 @@ class MacInteropTest {
     @Test fun sameQrWorksAfterAnUnrelatedLanReconnect() = scenario("qrRetry")
     @Test fun relayProfileAndFramesWorkInBothDirections() = scenario("relay")
     @Test fun bluetoothFileRoundTripUsesAcknowledgedChunks() = scenario("bluetoothFiles")
+    @Test fun bluetoothExchangesGrantsFindLinksNotificationsAndCallConfirmation() = scenario("bluetoothActions")
     @Test fun bluetoothAdvertisementAndRouteCapabilitiesAgree() = scenario("capabilities")
 
     private fun scenario(mode: String) {
@@ -70,7 +71,7 @@ class MacInteropTest {
                         }
                         dial(port).use { exchange(it, outgoing = true, invitation = invitation) }
                     }
-                    "bluetoothFiles" -> server.accept().use { exchange(it, bluetooth = true) }
+                    "bluetoothFiles", "bluetoothActions" -> server.accept().use { exchange(it, bluetoothMode = mode) }
                     "relay" -> {
                         val profile = requireNotNull(RelayProfile.parse("mac", line()))
                         server.accept().use { exchange(it, relay = profile) }
@@ -123,11 +124,11 @@ class MacInteropTest {
 
     private fun exchange(
         socket: Socket, outgoing: Boolean = false, invitation: LocalInvitation? = null, relay: RelayProfile? = null,
-        backgroundRetry: Boolean = false, bluetooth: Boolean = false,
+        backgroundRetry: Boolean = false, bluetoothMode: String? = null,
     ): String {
         socket.soTimeout = 5_000
         val session = PairingCoordinator.Session(socket, socket.getInputStream(), socket.getOutputStream(),
-            invitation?.id, relay, bluetooth = bluetooth) { System.nanoTime() / 1_000_000 }
+            invitation?.id, relay, bluetooth = bluetoothMode != null) { System.nanoTime() / 1_000_000 }
         fun read(kind: String): Message {
             val message = checkNotNull(session.readMessage()) { "EOF while waiting for $kind" }
             assertEquals(kind, message.kind)
@@ -182,7 +183,9 @@ class MacInteropTest {
         val bytes = requireNotNull(Crypto.decrypt(key, response.nonce!!, response.ciphertext!!))
         assertEquals(rich, RichClipboardContent.decode(bytes))
 
-        if (bluetooth) {
+        if (bluetoothMode == "bluetoothActions") {
+            actionRoundTrip(session, key, ::read) { kind, payload -> send(kind, payload.toString().toByteArray()) }
+        } else if (bluetoothMode == "bluetoothFiles") {
             fileRoundTrip(session, key, ::read)
         } else if (relay == null) {
             val transfer = id()
@@ -195,6 +198,65 @@ class MacInteropTest {
         assertTrue(session.send(Message("heartbeat.ping", session.id, messageId = heartbeat)))
         assertEquals(heartbeat, read("heartbeat.pong").messageId)
         return session.id
+    }
+
+    private fun actionRoundTrip(
+        session: PairingCoordinator.Session, key: ByteArray, read: (String) -> Message, send: (String, JSONObject) -> Unit,
+    ) {
+        fun receive(kind: String): Pair<String, JSONObject> {
+            val message = read(kind)
+            val request = requireNotNull(message.messageId)
+            assertTrue(session.acceptMessageId(request))
+            val data = checkNotNull(Crypto.decrypt(key, message.nonce!!, message.ciphertext!!))
+            return request to JSONObject(data.decodeToString())
+        }
+        fun grants(features: Set<BridgeyFeature>) {
+            val values = JSONObject()
+            BridgeyFeature.entries.forEach { values.put(it.key, it in features) }
+            send("features.update", JSONObject().put("version", 1).put("name", "Phone").put("features", values))
+            val response = receive("features.update").second
+            assertEquals(1, response.getInt("version"))
+            assertEquals(features, peerFeatures(response.getJSONObject("features"))!!.filterValues { it }.keys)
+        }
+        val previous = setOf(BridgeyFeature.BATTERY, BridgeyFeature.CLIPBOARD, BridgeyFeature.PING,
+            BridgeyFeature.FILES, BridgeyFeature.MEDIA)
+        grants(previous)
+        grants(BluetoothService.features)
+        val alert = JSONObject().put("alertId", "active")
+        send("find.start", alert)
+        assertEquals("active", receive("find.started").second.getString("alertId"))
+        assertEquals("active", receive("find.stop").second.getString("alertId"))
+        send("find.stopped", alert)
+
+        val request = id()
+        val url = "https://example.org/bridgey"
+        send("quick.request", JSONObject().put("version", 1).put("feature", "links").put("requestId", request)
+            .put("sequence", 1).put("action", "offer").put("value", url))
+        val result = receive("quick.result").second
+        assertEquals(request, result.getString("requestId"))
+        assertTrue(result.getBoolean("accepted"))
+        val offer = receive("quick.request").second
+        assertTrue(session.quickSequence.accept(offer.getString("feature"), offer.getLong("sequence")))
+        assertEquals(url, validatedWebLink(offer.getString("value")))
+        send("quick.result", JSONObject().put("version", 1).put("feature", "links")
+            .put("requestId", offer.getString("requestId")).put("accepted", true))
+
+        val token = "b".repeat(64)
+        val note = id()
+        val action = JSONObject().put("actionToken", token).put("title", "Reply").put("allowsReply", true)
+        send("notifications.post", JSONObject().put("packageName", "org.example.test").put("applicationName", "Test")
+            .put("notificationId", note).put("title", "Test").put("text", "🌉".repeat(512)).put("timestamp", 123L)
+            .put("actions", org.json.JSONArray().put(action)))
+        val reply = receive("notifications.action").second
+        assertEquals(note, reply.getString("notificationId"))
+        assertEquals(token, reply.getString("actionToken"))
+        assertEquals("Принято", reply.getString("replyText"))
+        assertEquals(note, receive("notifications.dismiss").second.getString("notificationId"))
+        send("notifications.remove", JSONObject().put("notificationId", note))
+        val (callID, call) = receive("calls.request")
+        assertEquals("+12025550142", normalizedPhoneNumber(call.getString("number")))
+        assertTrue(session.send(Message(RemoteCallResult.CONFIRMATION_REQUIRED.wireKind, session.id, messageId = callID)))
+        grants(previous)
     }
 
     private fun fileRoundTrip(session: PairingCoordinator.Session, key: ByteArray, read: (String) -> Message) {

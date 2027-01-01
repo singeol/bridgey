@@ -80,7 +80,7 @@ private struct BatteryPayload: Codable {
     let isCharging: Bool
 }
 
-private struct RemoteNotificationPayload: Codable {
+struct RemoteNotificationPayload: Codable {
     let packageName: String
     let applicationName: String
     let notificationId: String
@@ -92,17 +92,17 @@ private struct RemoteNotificationPayload: Codable {
     let callType: String?
 }
 
-private struct RemoteNotificationActionPayload: Codable {
+struct RemoteNotificationActionPayload: Codable {
     let actionToken: String
     let title: String
     let allowsReply: Bool
 }
 
-private struct NotificationReferencePayload: Codable {
+struct NotificationReferencePayload: Codable {
     let notificationId: String
 }
 
-private struct NotificationActionCommandPayload: Codable {
+struct NotificationActionCommandPayload: Codable {
     let notificationId: String
     let actionToken: String
     let replyText: String?
@@ -121,7 +121,7 @@ struct FileCompletePayload: Codable {
     let sha256: String
 }
 
-private struct FindDevicePayload: Codable {
+struct FindDevicePayload: Codable {
     let alertId: String
 }
 
@@ -129,18 +129,25 @@ struct PingPayload: Codable {
     let version: Int
 }
 
-private struct CallRequestPayload: Codable {
+struct CallRequestPayload: Codable {
     let number: String
 }
 
-private struct FeatureStatePayload: Codable {
+struct FeatureStatePayload: Codable {
     let name: String
     let version: Int
     let features: [String: Bool]
+
+    var peerFeatures: [BridgeyFeature: Bool]? {
+        guard version == 1, BridgeyFeature.allCases.filter(featureEnabledByLegacyPeer)
+            .allSatisfy({ features[$0.rawValue] != nil }) else { return nil }
+        return Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map { ($0, features[$0.rawValue] ?? false) })
+    }
 }
 
-private func defaultRemoteFeatureState() -> [BridgeyFeature: Bool] {
-    Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map { ($0, featureEnabledByLegacyPeer($0)) })
+// Bluetooth peers always send features.update. Never assume the LAN defaults on that route.
+func defaultRemoteFeatureState(bluetooth: Bool = false) -> [BridgeyFeature: Bool] {
+    Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map { ($0, !bluetooth && featureEnabledByLegacyPeer($0)) })
 }
 
 private final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
@@ -486,6 +493,10 @@ final class PairingCoordinator: ObservableObject {
                     guard let self else { return }
                     if !self.featureEnabled(.battery) { self.remoteBattery = nil }
                     if !self.featureEnabled(.ping) { self.clearPingStatus() }
+                    if !self.featureEnabled(.findDevice) {
+                        self.stopMacSound()
+                        self.androidRinging = false
+                    }
                     if !self.isFeatureAvailable(.links) { self.quickActions.reset() }
                     self.mediaController.reset()
                     if !self.featureEnabled(.clipboard) { self.clearClipboardSendStatus() }
@@ -815,7 +826,7 @@ final class PairingCoordinator: ObservableObject {
         callStatusClearWorkItem?.cancel()
         callStatusClearWorkItem = nil
         guard isFeatureAvailable(.calls) else {
-            setTransientCallStatus("Calls are turned off or require Bridgey alpha.5 on both devices")
+            setTransientCallStatus("This feature is turned off on one of your devices.")
             return
         }
         guard let number = normalizedPhoneNumber(value) else {
@@ -1096,6 +1107,8 @@ final class PairingCoordinator: ObservableObject {
 
     private func sendFindCommand(kind: String) -> Bool {
         guard let current = session, case .connected = state,
+              // A final stop may follow a local opt-out, but build 51 cannot parse it on Bluetooth.
+              current.bluetooth == nil || remoteFeatures[.findDevice] == true,
               (kind != "find.start" || isFeatureAvailable(.findDevice)),
               let payload = try? JSONEncoder().encode(FindDevicePayload(alertId: "active")),
               let encrypted = try? encrypt(payload, key: current.pairingKey!) else { return false }
@@ -1110,7 +1123,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func receiveFindCommand(_ message: PairingMessage, in current: Session, start: Bool) throws {
-        if start && !featureEnabled(.findDevice, current: current) { return }
+        if start && !isFeatureAvailable(.findDevice) { return }
         guard case .connected = state,
               message.sessionId == current.id,
               let messageID = message.messageId,
@@ -1145,7 +1158,7 @@ final class PairingCoordinator: ObservableObject {
               let plaintext = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: current.pairingKey!),
               let payload = try? JSONDecoder().decode(FindDevicePayload.self, from: plaintext),
               payload.alertId == "active" else { throw PairingError.invalidMessage }
-        androidRinging = started
+        androidRinging = started && isFeatureAvailable(.findDevice)
     }
 
     private func startMacSound() {
@@ -1416,9 +1429,7 @@ final class PairingCoordinator: ObservableObject {
         quickActions.reset()
         mediaController.reset()
         lastSentBattery = nil
-        remoteFeatures = defaultRemoteFeatureState()
-        // Wait for the peer's authenticated features.update before offering Bluetooth files.
-        if current.bluetooth != nil { remoteFeatures[.files] = false }
+        remoteFeatures = defaultRemoteFeatureState(bluetooth: current.bluetooth != nil)
         remoteFeatureStateReceived = false
         clearRemoteCall()
         configure(current, onReady: {})
@@ -1680,8 +1691,7 @@ final class PairingCoordinator: ObservableObject {
                       let ciphertext = message.ciphertext,
                       let plaintext = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: current.pairingKey!),
                       let payload = try? JSONDecoder().decode(FeatureStatePayload.self, from: plaintext),
-                      payload.version == 1,
-                      BridgeyFeature.allCases.filter(featureEnabledByLegacyPeer).allSatisfy({ payload.features[$0.rawValue] != nil }) else {
+                      let received = payload.peerFeatures else {
                     throw PairingError.invalidMessage
                 }
                 let name = String(payload.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
@@ -1690,9 +1700,7 @@ final class PairingCoordinator: ObservableObject {
                     saveTrust(current)
                     state = .connected(deviceID: current.remoteDeviceID, peerName: name)
                 }
-                remoteFeatures = Dictionary(uniqueKeysWithValues: BridgeyFeature.allCases.map {
-                    ($0, payload.features[$0.rawValue] ?? false)
-                })
+                remoteFeatures = received
                 remoteFeatureStateReceived = true
                 if !isFeatureAvailable(.links) { quickActions.reset() }
                 mediaController.reset()
@@ -1793,7 +1801,7 @@ final class PairingCoordinator: ObservableObject {
                 remoteBattery = RemoteBatteryStatus(level: payload.level, isCharging: payload.isCharging)
                 NSLog("PLUGIN battery received")
             case "notifications.post":
-                guard featureEnabled(.notifications, current: current) else { return }
+                guard isFeatureAvailable(.notifications) else { return }
                 guard case .connected = state,
                       message.sessionId == current.id,
                       let messageID = message.messageId,
@@ -1814,14 +1822,14 @@ final class PairingCoordinator: ObservableObject {
                     postNotification(payload, deviceID: current.remoteDeviceID)
                 }
             case "notifications.remove":
-                guard featureEnabled(.notifications, current: current),
+                guard isFeatureAvailable(.notifications),
                       let reference = try receiveNotificationReference(message, in: current) else { return }
                 removeRemoteNotification(reference.notificationId, deviceID: current.remoteDeviceID)
             case "calls.started", "calls.confirmation_required", "calls.rejected":
-                guard message.messageId == callRequestID else { return }
+                guard isFeatureAvailable(.calls), let callRequestID, message.messageId == callRequestID else { return }
                 callTimeoutWorkItem?.cancel()
                 callTimeoutWorkItem = nil
-                callRequestID = nil
+                self.callRequestID = nil
                 switch message.kind {
                 case "calls.started": setTransientCallStatus("Call started on Android")
                 case "calls.confirmation_required": setTransientCallStatus("Confirm the call from the Android notification")
@@ -2411,7 +2419,7 @@ final class PairingCoordinator: ObservableObject {
               connectedDeviceID == deviceID,
               let current = session,
               current.remoteDeviceID == deviceID,
-              featureEnabled(.notifications, current: current),
+              isFeatureAvailable(.notifications),
               !notificationID.isEmpty,
               notificationID.count <= 512,
               let plaintext = try? JSONEncoder().encode(NotificationReferencePayload(notificationId: notificationID)),
@@ -2436,7 +2444,7 @@ final class PairingCoordinator: ObservableObject {
               connectedDeviceID == deviceID,
               let current = session,
               current.remoteDeviceID == deviceID,
-              featureEnabled(.notifications, current: current),
+              isFeatureAvailable(.notifications),
               !notificationID.isEmpty,
               notificationID.count <= 512,
               actionToken.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil,

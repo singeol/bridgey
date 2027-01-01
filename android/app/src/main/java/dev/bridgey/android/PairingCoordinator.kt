@@ -105,6 +105,12 @@ data class TrustedDevice(val id: String, val name: String)
 
 data class RemoteBatteryStatus(val level: Int, val isCharging: Boolean)
 
+internal fun peerFeatures(values: JSONObject): Map<BridgeyFeature, Boolean>? =
+    BridgeyFeature.entries.associateWith { feature ->
+        if (!values.has(feature.key) && !featureEnabledByLegacyPeer(feature)) return@associateWith false
+        values.opt(feature.key) as? Boolean ?: return null
+    }
+
 class PairingCoordinator(
     context: Context,
     private val localDeviceId: String,
@@ -365,6 +371,10 @@ class PairingCoordinator(
                 if (!featureEnabled(BridgeyFeature.CLIPBOARD)) mutableClipboardStatus.value = null
                 if (!featureEnabled(BridgeyFeature.BATTERY)) mutableRemoteBattery.value = null
                 if (!featureEnabled(BridgeyFeature.PING)) clearPingStatus()
+                if (!featureEnabled(BridgeyFeature.FIND_DEVICE)) {
+                    stopPhoneRinging()
+                    mutableMacRinging.value = false
+                }
                 quickActions.policyChanged()
                 sendFeatureState()
             }
@@ -790,11 +800,13 @@ class PairingCoordinator(
         applicationIcon: String? = null,
         callType: String? = null,
     ) {
-        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) return
         val connectedSession = session ?: return
+        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) return
         if (mutableState.value !is PairingState.Connected) return
         scope.launch {
             if (session !== connectedSession || mutableState.value !is PairingState.Connected) return@launch
+            if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS) ||
+                !settings.isNotificationApplicationEnabled(packageName)) return@launch
             val payload = JSONObject()
                 .put("packageName", packageName.take(256))
                 .put("applicationName", applicationName.take(128))
@@ -841,11 +853,12 @@ class PairingCoordinator(
     }
 
     private fun sendNotificationReference(kind: String, notificationId: String) {
-        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS) || notificationId.isBlank()) return
         val connectedSession = session ?: return
+        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS) || notificationId.isBlank()) return
         if (mutableState.value !is PairingState.Connected) return
         scope.launch {
             if (session !== connectedSession || mutableState.value !is PairingState.Connected) return@launch
+            if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) return@launch
             val payload = JSONObject()
                 .put("notificationId", notificationId.take(512))
                 .toString()
@@ -866,16 +879,20 @@ class PairingCoordinator(
     fun findMac() {
         if (!isFeatureAvailable(BridgeyFeature.FIND_DEVICE)) return
         if (mutableState.value !is PairingState.Connected) return
-        scope.launch { sendFindCommand("find.start") }
+        val current = session ?: return
+        scope.launch { sendFindCommand(current, "find.start") }
     }
 
     fun stopFinding() {
         stopPhoneRinging()
-        scope.launch { sendFindCommand("find.stop") }
+        val current = session ?: return
+        scope.launch { sendFindCommand(current, "find.stop") }
     }
 
-    private fun sendFindCommand(kind: String): Boolean {
-        val current = session ?: return false
+    private fun sendFindCommand(current: Session, kind: String): Boolean {
+        if (session !== current) return false
+        // Disabling Find sends a final stop, but a build 51 Bluetooth peer cannot parse it.
+        if (current.bluetooth && mutableRemoteFeatures.value[BridgeyFeature.FIND_DEVICE] != true) return false
         if (kind == "find.start" && !isFeatureAvailable(BridgeyFeature.FIND_DEVICE)) return false
         if (mutableState.value !is PairingState.Connected) return false
         val payload = JSONObject().put("alertId", "active").toString().toByteArray()
@@ -892,7 +909,7 @@ class PairingCoordinator(
     }
 
     private fun receiveFindCommand(current: Session, message: Message, start: Boolean) {
-        if (start && !settings.isEnabled(BridgeyFeature.FIND_DEVICE, current.remoteDeviceId)) return
+        if (start && !isFeatureAvailable(BridgeyFeature.FIND_DEVICE)) return
         if (mutableState.value !is PairingState.Connected || message.sessionId != current.id) return
         val messageId = message.messageId ?: return
         if (!current.acceptMessageId(messageId)) return
@@ -901,16 +918,16 @@ class PairingCoordinator(
             message.nonce ?: return fail("Invalid encrypted find-device message"),
             message.ciphertext ?: return fail("Invalid encrypted find-device message"),
         ) ?: return fail("Invalid encrypted find-device message")
-        if (runCatching { JSONObject(plaintext.toString(Charsets.UTF_8)).getString("alertId") }.isFailure) {
+        if (runCatching { JSONObject(plaintext.toString(Charsets.UTF_8)).getString("alertId") }.getOrNull() != "active") {
             return fail("Invalid find-device message")
         }
         if (start) {
             startPhoneRinging()
-            sendFindCommand(if (mutablePhoneRinging.value) "find.started" else "find.stopped")
+            sendFindCommand(current, if (mutablePhoneRinging.value) "find.started" else "find.stopped")
         } else {
             stopPhoneRinging()
             mutableMacRinging.value = false
-            sendFindCommand("find.stopped")
+            sendFindCommand(current, "find.stopped")
         }
         android.util.Log.i("Bridgey", "PLUGIN find-device ${if (start) "started" else "stopped"}")
     }
@@ -1243,7 +1260,6 @@ class PairingCoordinator(
         mutableRemoteBattery.value = null
         clearPingStatus()
         quickActions.reset()
-        // Old peers have Files enabled by default on LAN but never offered it over Bluetooth.
         mutableRemoteFeatures.value = defaultFeatureState(bluetooth = current.bluetooth)
         if (relay == null && !current.bluetooth) {
             diagnostics.record("transport", "lan_ready", if (initiatedLocally) "outgoing" else "incoming")
@@ -1336,6 +1352,7 @@ class PairingCoordinator(
     }
 
     private fun receive(current: Session, message: Message) {
+        if (session !== current) return
         if (current.channel == null) {
             require(message.kind == (if (current.initiatedLocally) "pairing.answer" else "pairing.offer"))
             require(UUID.fromString(message.sessionId).toString() == message.sessionId)
@@ -1515,7 +1532,7 @@ class PairingCoordinator(
     }
 
     private fun receiveNotificationDismiss(current: Session, message: Message) {
-        if (!settings.isEnabled(BridgeyFeature.NOTIFICATIONS, current.remoteDeviceId)) {
+        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) {
             sendFeatureState()
             return
         }
@@ -1538,7 +1555,7 @@ class PairingCoordinator(
     private fun receiveCallRequest(current: Session, message: Message) {
         val messageId = message.messageId ?: return
         if (mutableState.value !is PairingState.Connected || message.sessionId != current.id || !current.acceptMessageId(messageId)) return
-        if (!settings.isEnabled(BridgeyFeature.CALLS, current.remoteDeviceId)) {
+        if (!isFeatureAvailable(BridgeyFeature.CALLS)) {
             current.send(Message(kind = "calls.rejected", sessionId = current.id, messageId = messageId))
             sendFeatureState()
             return
@@ -1569,7 +1586,7 @@ class PairingCoordinator(
     }
 
     private fun receiveNotificationAction(current: Session, message: Message) {
-        if (!settings.isEnabled(BridgeyFeature.NOTIFICATIONS, current.remoteDeviceId)) {
+        if (!isFeatureAvailable(BridgeyFeature.NOTIFICATIONS)) {
             sendFeatureState()
             return
         }
@@ -1634,7 +1651,7 @@ class PairingCoordinator(
         if (runCatching { JSONObject(plaintext.toString(Charsets.UTF_8)).getString("alertId") }.getOrNull() != "active") {
             return fail("Invalid find-device acknowledgement")
         }
-        mutableMacRinging.value = started
+        mutableMacRinging.value = started && isFeatureAvailable(BridgeyFeature.FIND_DEVICE)
     }
 
     private fun receiveFileOffer(current: Session, message: Message) {
@@ -1854,8 +1871,14 @@ class PairingCoordinator(
             mutableState.value = PairingState.Connected(current.remoteDeviceId, current.peerName)
             diagnostics.record("pairing", "connected")
             sendFeatureState()
-            BridgeyNotificationListenerService.resendActiveCalls()
             android.util.Log.i("Bridgey", "PAIRING verified")
+        }
+    }
+
+    // Refresh the call card once per grant. A settings update or reconnect must not replay actions.
+    private fun refreshActiveCalls(current: Session) {
+        if (session === current && current.shouldResendActiveCalls(isFeatureAvailable(BridgeyFeature.NOTIFICATIONS))) {
+            BridgeyNotificationListenerService.resendActiveCalls()
         }
     }
 
@@ -1873,7 +1896,7 @@ class PairingCoordinator(
             .toString()
             .toByteArray()
         val encrypted = Crypto.encrypt(current.pairingKey!!, payload)
-        current.send(
+        val sent = current.send(
             Message(
                 kind = "features.update",
                 sessionId = current.id,
@@ -1882,6 +1905,7 @@ class PairingCoordinator(
                 ciphertext = encrypted.ciphertext,
             ),
         )
+        if (sent) refreshActiveCalls(current)
     }
 
     private fun receiveFeatureState(current: Session, message: Message) {
@@ -1897,21 +1921,16 @@ class PairingCoordinator(
             ?: return fail("Invalid feature state")
         val values = payload.optJSONObject("features") ?: return fail("Invalid feature state")
         if (payload.optInt("version") != 1) return
+        val received = peerFeatures(values) ?: return fail("Invalid feature state")
         val name = payload.optString("name").filterNot(Char::isISOControl).trim().take(64)
         if (name.isNotEmpty() && name != current.peerName && session === current) {
             current.peerName = name
             trust.save(current.remoteDeviceId, name, current.remoteIdentityKey!!)
             mutableState.value = PairingState.Connected(current.remoteDeviceId, name)
         }
-        val received = BridgeyFeature.entries.associateWith { feature ->
-            if (!values.has(feature.key)) {
-                if (!featureEnabledByLegacyPeer(feature)) return@associateWith false
-                return fail("Invalid feature state")
-            }
-            if (values.opt(feature.key) !is Boolean) return fail("Invalid feature state")
-            values.getBoolean(feature.key)
-        }
+        if (session !== current) return
         mutableRemoteFeatures.value = received
+        refreshActiveCalls(current)
         quickActions.policyChanged()
         if (received[BridgeyFeature.CLIPBOARD] == false) mutableClipboardStatus.value = null
         if (received[BridgeyFeature.BATTERY] == false) mutableRemoteBattery.value = null
@@ -1973,8 +1992,6 @@ class PairingCoordinator(
     }
 
     private companion object {
-        fun defaultFeatureState(bluetooth: Boolean = false): Map<BridgeyFeature, Boolean> =
-            BridgeyFeature.entries.associateWith { featureEnabledByLegacyPeer(it) && !(bluetooth && it == BridgeyFeature.FILES) }
         const val FILE_CHUNK_SIZE = 24 * 1024
         const val MAX_FILE_SIZE = 10L * 1024 * 1024 * 1024
         const val MAX_NOTIFICATION_ICON_BASE64_LENGTH = 28 * 1024
@@ -1991,6 +2008,10 @@ class PairingCoordinator(
         private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     ) {
         val fileAcks = if (bluetooth) BluetoothFileAcks() else null
+        private val notificationsEnabled = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        fun shouldResendActiveCalls(enabled: Boolean): Boolean =
+            !notificationsEnabled.getAndSet(enabled) && enabled
 
         suspend fun sendFileChunk(message: Message): Boolean =
             fileAcks?.sendChunk(message, ::send) ?: send(message)

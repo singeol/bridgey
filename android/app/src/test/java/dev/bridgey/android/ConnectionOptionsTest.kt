@@ -68,6 +68,51 @@ class ConnectionOptionsTest {
         assertTrue(kinds.intersect(RelayProfile.kinds).isEmpty())
     }
 
+    @Test fun bluetoothRequiresAnExplicitGrantForEveryFeatureAndKeepsRelaySeparate() {
+        assertEquals(BridgeyFeature.entries.toSet(), BluetoothService.features)
+        assertTrue(defaultFeatureState(bluetooth = true).values.none { it })
+        assertTrue(defaultFeatureState().getValue(BridgeyFeature.NOTIFICATIONS))
+        val commands = setOf(
+            "find.start", "find.stop", "find.started", "find.stopped",
+            "notifications.post", "notifications.remove", "notifications.dismiss", "notifications.action",
+            "calls.request", "calls.started", "calls.confirmation_required", "calls.rejected",
+            "quick.request", "quick.result",
+        )
+        assertTrue(BluetoothService.kinds.containsAll(commands))
+        assertTrue(commands.intersect(RelayProfile.kinds).isEmpty())
+        assertFalse(BluetoothService.kinds.any { it.startsWith("relay.") })
+    }
+
+    @Test fun bluetooth51DisablesNewFeaturesAndPermissionChangesTakeEffect() {
+        val old = setOf("battery", "clipboard", "ping", "media", "files")
+        val values = org.json.JSONObject()
+        BridgeyFeature.entries.forEach { values.put(it.key, it.key in old) }
+        assertEquals(old, peerFeatures(values)!!.filterValues { it }.keys.map { it.key }.toSet())
+        for (feature in BridgeyFeature.entries.filterNot { it.key in old }) {
+            values.put(feature.key, true)
+            val granted = peerFeatures(values)!!.getValue(feature)
+            assertTrue(effectiveFeatureAvailable(true, granted))
+            assertFalse(effectiveFeatureAvailable(false, granted))
+            values.put(feature.key, false)
+            assertFalse(effectiveFeatureAvailable(true, peerFeatures(values)!!.getValue(feature)))
+        }
+        assertNull(peerFeatures(values.put("calls", "true")))
+        values.remove("calls")
+        assertFalse(peerFeatures(values)!!.getValue(BridgeyFeature.CALLS))
+        values.remove("notifications")
+        assertNull(peerFeatures(values))
+    }
+
+    @Test fun bluetoothRefreshesActiveCallsOncePerNotificationGrant() {
+        val stream = byteArrayOf().inputStream()
+        val session = PairingCoordinator.Session(stream, stream, java.io.ByteArrayOutputStream(), null, null, true) { 0L }
+        assertFalse(session.shouldResendActiveCalls(false))
+        assertTrue(session.shouldResendActiveCalls(true))
+        assertFalse(session.shouldResendActiveCalls(true))
+        assertFalse(session.shouldResendActiveCalls(false))
+        assertTrue(session.shouldResendActiveCalls(true))
+    }
+
     @Test fun bluetoothChunkOnlyAdvancesOnTheMatchingTransferAndSequence() = runBlocking {
         val acks = BluetoothFileAcks()
         val chunk = Message("files.chunk", "session", transferId = id, sequence = 2L)

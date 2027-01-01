@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **0.7.0-alpha.14 (51)** on Android and Mac.
+Use **0.7.0-alpha.15 (52)** on Android and Mac.
 Keep existing app data to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
@@ -24,6 +24,7 @@ start the installed app, access the system clipboard or read saved pairings.
 | QR during reconnect | The Mac closes a background connection without a QR token, then accepts the original code over a new connection on the same listener. |
 | Relay | Android reads a generated Mac profile. The two session implementations exchange encrypted relay frames over loopback. |
 | Bluetooth files | A fragmented loopback stream carries an encrypted test file to a temporary Mac folder and back. The two sides check acknowledgements, sequence and SHA-256. Android compares every returned byte. |
+| Bluetooth actions | A simulated peer changes from the build 51 feature set to all nine features and back. The clients exchange Find Device commands, links in both directions, a synthetic notification and reply, and a call request with a matching confirmation response. No OS actions run. |
 | Capabilities | Android recognizes the Mac Bluetooth service UUID. Both clients agree on supported features and message kinds for Bluetooth and Relay. |
 
 The socket tests exchange ephemeral keys, Ping and heartbeat acknowledgments,
@@ -52,10 +53,10 @@ behavior, camera links, Bluetooth radio, Android MediaStore and a live TLS relay
 ## Install without losing an existing pairing
 
 1. Use the signed **Verify Android Release** artifact for Android and the
-   **Build** artifact for Mac from the same build 51 commit on `release/0.7`.
+   **Build** artifact for Mac from the same build 52 commit on `release/0.7`.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 51, and signing
+2. Check the APK package `dev.bridgey.android`, build 52, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
@@ -82,7 +83,12 @@ behavior, camera links, Bluetooth radio, Android MediaStore and a live TLS relay
 | Slow but working Wi-Fi | Open the menu during a file transfer. The shorter deadline must stay off. Outside a transfer, a reply during the second check should restore the normal view without dropping the session. |
 | Disable local discovery while leaving direct TCP available, or use a hotspot without multicast | With both apps idle, use **Show QR code** on Mac and **Scan QR code** on Android. No address entry is needed. A new pair must still compare codes. |
 | Close the QR panel, wait 90 seconds or consume the code | Old codes cannot start a second connection. Declining camera access keeps nearby discovery available. |
-| Android 12+ with both devices offline and Bluetooth on | Choose Bluetooth on Mac, then in Bridgey on Android. Keep the phone awake. Both show Bluetooth. Try Ping, clipboard, battery, media and files. Notifications and calls remain unavailable on this route. |
+| Android 12+ with Bluetooth on and phone Wi-Fi off | Choose Bluetooth on Mac, then in Bridgey on Android. Keep the phone awake. Both show Bluetooth. Try Ping, clipboard, battery, media and files. |
+| Bluetooth with a build 51 peer | Only the original five actions are available. Toggle Find Device on the newer client. A subsequent Ping should still work. |
+| Find Device on Bluetooth | Ring each device in turn, stop from either end and try revoking the feature while ringing. Check that the sound stops and Ping still works. |
+| Links on Bluetooth | Offer https://example.org/ from each device. Verify no browser opens until the user chooses Open. Decline an offer and disable links for this pair to check that the pending link disappears. |
+| Notifications on Bluetooth | Use a nonpersonal test notification with a reply action. Check that the Mac gets one copy, the reply arrives once, and dismissal syncs. Block its source app, then disable forwarding for the pair and repeat. Neither case should show a new alert. |
+| Calls from Mac on Bluetooth | With direct calling off, request a call to a test number. Verify the confirmation prompt and dismiss it without dialling. Disable calls for the pair and check that the action disappears. With notifications enabled, check the incoming call card during a consented test call. Restore Wi-Fi and check for duplicate actions. |
 | File transfer on Bluetooth | With Wi-Fi off on the phone, send a nonpersonal file from the Mac, return it from Android and compare the bytes. Check an empty file and a file with a name in another language. |
 | Cancel or interrupt a Bluetooth file | Cancel mid-transfer, then try Ping. Repeat with Bluetooth turned off mid-transfer. Check for partial files. Reconnect and use Retry to start again from byte zero. |
 | Restore Wi-Fi during a Bluetooth transfer | The file finishes on Bluetooth. Both devices then select LAN. Verify a single saved copy and Ping. |

@@ -97,8 +97,20 @@ checks service UUIDs on the phone and discards unrelated advertisements.
 If the Mac is missing, start Bluetooth again on the Mac before retrying on
 the phone. If the Mac was found but the connection failed, check both
 devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
-and the native pairing handshake. The preview permits battery, clipboard,
-Ping, media and files. Both devices must run build 51 or later and allow
+and the native pairing handshake. Both devices exchange their feature settings
+for this pair. With build 51, the available features are battery, clipboard,
+Ping, media and files. Build 52 on both devices also supports the following.
+
+- Use **Ring** to locate the other device. Stop the sound on either device.
+- Send a web link in either direction. The recipient chooses whether to open it.
+- Allow notification access on Android and notifications on Mac to see alerts.
+  Android's app filters apply. Replies and actions depend on the source app.
+- Initiate calls from Mac. Android normally asks for confirmation. Direct
+  calling requires the existing Android opt-in and system permission. To
+  display an active call on Mac, allow notification forwarding for the phone
+  app. Bridgey does not stream voice audio.
+
+For files, both devices must run build 51 or later and allow
 **File transfer**. Use **File** on either device. The recipient saves to the
 same folder as on Wi-Fi. Prefer Wi-Fi for large files. If Wi-Fi returns
 during a transfer, Bridgey waits for it to finish or be cancelled before
