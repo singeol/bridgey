@@ -5,8 +5,14 @@ import Foundation
 // the system-assigned L2CAP PSM, never an identity or a pairing secret.
 final class BluetoothListener: NSObject, CBPeripheralManagerDelegate {
     static let servicePrefix = "5a742910-3afe-4831-a8af-9a9dc401"
-    static let features: Set<BridgeyFeature> = [.battery, .clipboard, .ping, .media]
-    static let kinds = RelayConfiguration.kinds.union(["quick.request", "quick.result", "media.state"])
+    static let fileChunkSize = 4 * 1024
+    static let fileTimeout: TimeInterval = 20
+    static let features: Set<BridgeyFeature> = [.battery, .clipboard, .ping, .media, .files]
+    static let kinds = RelayConfiguration.kinds.union([
+        "quick.request", "quick.result", "media.state",
+        "files.offer", "files.accept", "files.rejected", "files.chunk", "files.chunk.ack",
+        "files.complete", "files.complete.ack", "files.cancel", "files.cancel.ack"
+    ])
     private var manager: CBPeripheralManager?
     private var port: CBL2CAPPSM?
     private var timeout: DispatchWorkItem?
@@ -77,9 +83,17 @@ final class BluetoothListener: NSObject, CBPeripheralManagerDelegate {
     }
 }
 
+protocol BluetoothTransport: AnyObject {
+    var onBytes: ((Data) -> Void)? { get set }
+    var onFailure: (() -> Void)? { get set }
+    func open()
+    func send(_ bytes: Data)
+    func close()
+}
+
 // Both streams run on the main run loop. Respect partial writes and bound the
 // output queue so a slow link cannot accumulate old media states indefinitely.
-final class BluetoothLink: NSObject, StreamDelegate, CBPeripheralManagerDelegate {
+final class BluetoothLink: NSObject, StreamDelegate, CBPeripheralManagerDelegate, BluetoothTransport {
     private let channel: CBL2CAPChannel
     private let manager: CBPeripheralManager
     private var pending = Data()

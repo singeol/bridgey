@@ -54,6 +54,7 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CompletableDeferred
@@ -520,6 +521,7 @@ class PairingCoordinator(
         interruptedLan = null
         val current = session
         session = null
+        if (mutableFileTransferActive.value) cancelIncomingFiles()
         if (current != null) scope.launch {
             current.send(Message(kind = "pairing.cancel", sessionId = current.id))
             current.close()
@@ -537,6 +539,7 @@ class PairingCoordinator(
         interruptedLan = null
         val current = session
         session = null
+        if (mutableFileTransferActive.value) cancelIncomingFiles()
         current?.close()
         stopPhoneRinging()
         mutableMacRinging.value = false
@@ -947,7 +950,7 @@ class PairingCoordinator(
         outgoingFileSources[transferId] = uri
         diagnostics.record("transfer", "send_started")
         updateFileTransfer(transferId, "Selected file", "Preparing…", true)
-        val job = scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             val resolver = appContext.contentResolver
             val metadata = runCatching {
                 var name = "file"
@@ -1000,6 +1003,11 @@ class PairingCoordinator(
                 .put("size", metadata.third)
                 .put("sha256", hash)
                 .toString().toByteArray()
+            coroutineContext.ensureActive()
+            if (session !== connectedSession || !isFeatureAvailable(BridgeyFeature.FILES)) {
+                removeFileTransfer(transferId, "File transfer unavailable")
+                return@launch
+            }
             val offer = Crypto.encrypt(connectedSession.pairingKey!!, offerPayload)
             val accepted = CompletableDeferred<Boolean>()
             pendingFileAccepts[transferId] = accepted
@@ -1017,9 +1025,11 @@ class PairingCoordinator(
                 return@launch
             }
             updateFileTransfer(transferId, metadata.first, "Waiting for Mac…", true)
-            if (withTimeoutOrNull(10_000) { accepted.await() } != true) {
+            val acceptTimeout = if (connectedSession.bluetooth) BluetoothService.FILE_TIMEOUT_MS else 10_000L
+            if (withTimeoutOrNull(acceptTimeout) { accepted.await() } != true) {
                 pendingFileAccepts.remove(transferId)
                 if (transferId in cancelledTransferIds || outgoingFileJobs[transferId] == null) return@launch
+                cancelStalledBluetoothTransfer(connectedSession, transferId)
                 updateFileTransfer(transferId, metadata.first, "Mac did not accept the file", false)
                 return@launch
             }
@@ -1028,7 +1038,7 @@ class PairingCoordinator(
             pendingFileCompletions[transferId] = completed
             val sent = runCatching {
                 resolver.openInputStream(uri)?.use { input ->
-                    val buffer = ByteArray(FILE_CHUNK_SIZE)
+                    val buffer = ByteArray(if (connectedSession.bluetooth) BluetoothService.FILE_CHUNK_SIZE else FILE_CHUNK_SIZE)
                     var total = 0L
                     var sequence = 0L
                     val progress = TransferProgress(metadata.third)
@@ -1037,7 +1047,7 @@ class PairingCoordinator(
                         val count = input.read(buffer)
                         if (count < 0) break
                         val encrypted = Crypto.encrypt(connectedSession.pairingKey!!, buffer.copyOf(count))
-                        check(connectedSession.send(Message(
+                        check(connectedSession.sendFileChunk(Message(
                             kind = "files.chunk",
                             sessionId = connectedSession.id,
                             messageId = UUID.randomUUID().toString(),
@@ -1053,6 +1063,7 @@ class PairingCoordinator(
                     }
                     updateFileTransfer(transferId, metadata.first, "Verifying ${metadata.first} on Mac…", true)
                 } ?: error("File unavailable")
+                coroutineContext.ensureActive()
                 val completionPayload = Crypto.encrypt(
                     connectedSession.pairingKey!!,
                     JSONObject().put("transferId", transferId).put("sha256", hash).toString().toByteArray(),
@@ -1068,21 +1079,32 @@ class PairingCoordinator(
             if (!sent) {
                 pendingFileCompletions.remove(transferId)
                 if (transferId in cancelledTransferIds || outgoingFileJobs[transferId] == null) return@launch
+                cancelStalledBluetoothTransfer(connectedSession, transferId)
                 updateFileTransfer(transferId, metadata.first, "File transfer failed", false)
                 return@launch
             }
-            if (withTimeoutOrNull(15_000) { completed.await() } == true) {
+            val finishTimeout = if (connectedSession.bluetooth) BluetoothService.FILE_TIMEOUT_MS else 15_000L
+            if (withTimeoutOrNull(finishTimeout) { completed.await() } == true) {
                 outgoingFileSources.remove(transferId)
                 updateFileTransfer(transferId, metadata.first, "${metadata.first} saved on Mac", false)
                 diagnostics.record("transfer", "send_completed")
             } else {
                 pendingFileCompletions.remove(transferId)
                 if (transferId in cancelledTransferIds || outgoingFileJobs[transferId] == null) return@launch
+                cancelStalledBluetoothTransfer(connectedSession, transferId)
                 updateFileTransfer(transferId, metadata.first, "Mac did not confirm the saved file", false)
             }
         }
         outgoingFileJobs[transferId] = job
         job.invokeOnCompletion { outgoingFileJobs.remove(transferId, job) }
+        job.start()
+    }
+
+    private fun cancelStalledBluetoothTransfer(current: Session, id: String) {
+        if (current.bluetooth && session === current) {
+            markTransferCancelled(id)
+            current.send(Message("files.cancel", current.id, transferId = id))
+        }
     }
 
     fun cancelFileTransfer(transferId: String) {
@@ -1221,7 +1243,8 @@ class PairingCoordinator(
         mutableRemoteBattery.value = null
         clearPingStatus()
         quickActions.reset()
-        mutableRemoteFeatures.value = defaultFeatureState()
+        // Old peers have Files enabled by default on LAN but never offered it over Bluetooth.
+        mutableRemoteFeatures.value = defaultFeatureState(bluetooth = current.bluetooth)
         if (relay == null && !current.bluetooth) {
             diagnostics.record("transport", "lan_ready", if (initiatedLocally) "outgoing" else "incoming")
         }
@@ -1466,9 +1489,11 @@ class PairingCoordinator(
             }
             "battery.update" -> receiveBattery(current, message)
             "files.accept" -> message.transferId?.let { pendingFileAccepts.remove(it)?.complete(true) }
+            "files.chunk.ack" -> current.fileAcks?.acknowledge(message.transferId, message.sequence)
             "files.complete.ack" -> message.transferId?.let { pendingFileCompletions.remove(it)?.complete(true) }
             "files.offer" -> {
-                if (settings.isEnabled(BridgeyFeature.FILES, current.remoteDeviceId)) {
+                if (featureEnabled(BridgeyFeature.FILES, current) &&
+                    (!current.bluetooth || mutableRemoteFeatures.value[BridgeyFeature.FILES] == true)) {
                     receiveFileOffer(current, message)
                 } else {
                     current.send(Message(kind = "files.rejected", sessionId = current.id, transferId = message.transferId))
@@ -1658,7 +1683,8 @@ class PairingCoordinator(
             message.nonce ?: return fail("Invalid encrypted file chunk"),
             message.ciphertext ?: return fail("Invalid encrypted file chunk"),
         ) ?: return fail("Invalid encrypted file chunk")
-        if (!runCatching { transfer.append(chunk, message.sequence ?: -1) }.isSuccess) {
+        if ((current.bluetooth && chunk.size > BluetoothService.FILE_CHUNK_SIZE) ||
+            !runCatching { transfer.append(chunk, message.sequence ?: -1) }.isSuccess) {
             incomingFiles.remove(transfer.transferId)?.cancel()
             return fail("Invalid file data")
         }
@@ -1697,9 +1723,10 @@ class PairingCoordinator(
             mutableFileTransferStatus.value = "File verification failed"
             return fail("File verification failed")
         }
+        // Release the transfer guard only after the receipt is on the wire.
+        current.send(Message(kind = "files.complete.ack", sessionId = current.id, transferId = transferId))
         updateFileTransfer(transferId, transfer.displayName, "${transfer.displayName} saved to Download/Bridgey", false)
         ReceivedFileNotifier.show(appContext, transfer.displayName, transfer.mimeType, savedUri)
-        current.send(Message(kind = "files.complete.ack", sessionId = current.id, transferId = transferId))
         android.util.Log.i("Bridgey", "PLUGIN file received")
     }
 
@@ -1946,7 +1973,8 @@ class PairingCoordinator(
     }
 
     private companion object {
-        fun defaultFeatureState(): Map<BridgeyFeature, Boolean> = BridgeyFeature.entries.associateWith(::featureEnabledByLegacyPeer)
+        fun defaultFeatureState(bluetooth: Boolean = false): Map<BridgeyFeature, Boolean> =
+            BridgeyFeature.entries.associateWith { featureEnabledByLegacyPeer(it) && !(bluetooth && it == BridgeyFeature.FILES) }
         const val FILE_CHUNK_SIZE = 24 * 1024
         const val MAX_FILE_SIZE = 10L * 1024 * 1024 * 1024
         const val MAX_NOTIFICATION_ICON_BASE64_LENGTH = 28 * 1024
@@ -1959,9 +1987,14 @@ class PairingCoordinator(
         sink: OutputStream,
         val invitationID: String?,
         val relay: RelayProfile?,
+        val bluetooth: Boolean = socket is BluetoothSocket,
         private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     ) {
-        val bluetooth = socket is BluetoothSocket
+        val fileAcks = if (bluetooth) BluetoothFileAcks() else null
+
+        suspend fun sendFileChunk(message: Message): Boolean =
+            fileAcks?.sendChunk(message, ::send) ?: send(message)
+
         private val input = BufferedInputStream(source)
         private val writer = BufferedWriter(OutputStreamWriter(sink, Charsets.UTF_8))
         var id = ""

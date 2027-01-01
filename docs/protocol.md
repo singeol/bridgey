@@ -78,7 +78,7 @@ the discovery and encrypted transport described at the top of this document.
   [opens a secure L2CAP socket](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#createL2capChannel%28int%29).
   Treat discovery as an unauthenticated hint. Run the existing native pairing
   flow over the two streams. Restrict application features to Ping, battery,
-  clipboard and media controls.
+  clipboard, media controls and file transfers.
 - A connected Mac sends `relay.offer` over the authenticated direct link.
   The encrypted payload contains the setup code and an independent 32-byte
   key in base64, separated by a colon. Android confirms the host with the
@@ -332,7 +332,16 @@ file. Cancellation is idempotent and leaves the authenticated session usable.
 For Mac-to-Android transfers, Android sends cumulative `files.chunk.ack`
 messages and macOS keeps at most 64 chunks (1.5 MiB) unacknowledged. This bounds
 memory and cancellation latency without limiting throughput to one network
-round trip per chunk.
+round trip per chunk on LAN.
+
+For Bluetooth, both peers must advertise enabled `files` in the authenticated
+`features.update`. Older Bluetooth peers advertise it as disabled. Each sender
+waits for `files.chunk.ack` for the current transfer and sequence before reading
+the next chunk. The receiver acknowledges after writing up to 4 KiB. A sender
+that times out after 20 seconds waiting for a receipt cancels the transfer.
+The final byte count, SHA-256, cancellation and save rules are the same as
+on LAN. Relay does not carry file messages.
+
 An offer repeats its transfer ID in the outer session message so a receiver
 whose local file policy is disabled can return `files.rejected` without
 decrypting or accepting the offer. It then resends `features.update` to repair

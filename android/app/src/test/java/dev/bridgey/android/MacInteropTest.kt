@@ -6,6 +6,8 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import dev.bridgey.core.discovery.DiscoveredPeer
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -15,6 +17,8 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.math.sqrt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -25,7 +29,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 // Run with ci/test-interop.sh. No Android runtime, personal identity, system
-// clipboard, real file or trust store. Only the transport and codecs run here.
+// clipboard, user files or trust store. Files use generated data in a temporary directory.
 class MacInteropTest {
     private val loopback = InetAddress.getByName("127.0.0.1")
     private val mac = DiscoveredPeer("test", "mac", "Mac", "macos", 2, "mac.local.", 42458)
@@ -36,6 +40,7 @@ class MacInteropTest {
     @Test fun macQrPixelsProduceAnAcceptedExpiringInvitation() = scenario("qr")
     @Test fun sameQrWorksAfterAnUnrelatedLanReconnect() = scenario("qrRetry")
     @Test fun relayProfileAndFramesWorkInBothDirections() = scenario("relay")
+    @Test fun bluetoothFileRoundTripUsesAcknowledgedChunks() = scenario("bluetoothFiles")
     @Test fun bluetoothAdvertisementAndRouteCapabilitiesAgree() = scenario("capabilities")
 
     private fun scenario(mode: String) {
@@ -65,6 +70,7 @@ class MacInteropTest {
                         }
                         dial(port).use { exchange(it, outgoing = true, invitation = invitation) }
                     }
+                    "bluetoothFiles" -> server.accept().use { exchange(it, bluetooth = true) }
                     "relay" -> {
                         val profile = requireNotNull(RelayProfile.parse("mac", line()))
                         server.accept().use { exchange(it, relay = profile) }
@@ -117,11 +123,11 @@ class MacInteropTest {
 
     private fun exchange(
         socket: Socket, outgoing: Boolean = false, invitation: LocalInvitation? = null, relay: RelayProfile? = null,
-        backgroundRetry: Boolean = false,
+        backgroundRetry: Boolean = false, bluetooth: Boolean = false,
     ): String {
         socket.soTimeout = 5_000
         val session = PairingCoordinator.Session(socket, socket.getInputStream(), socket.getOutputStream(),
-            invitation?.id, relay) { System.nanoTime() / 1_000_000 }
+            invitation?.id, relay, bluetooth = bluetooth) { System.nanoTime() / 1_000_000 }
         fun read(kind: String): Message {
             val message = checkNotNull(session.readMessage()) { "EOF while waiting for $kind" }
             assertEquals(kind, message.kind)
@@ -176,7 +182,9 @@ class MacInteropTest {
         val bytes = requireNotNull(Crypto.decrypt(key, response.nonce!!, response.ciphertext!!))
         assertEquals(rich, RichClipboardContent.decode(bytes))
 
-        if (relay == null) {
+        if (bluetooth) {
+            fileRoundTrip(session, key, ::read)
+        } else if (relay == null) {
             val transfer = id()
             send("files.chunk", ByteArray(24 * 1024) { it.toByte() }, transfer)
             val ack = read("files.chunk.ack")
@@ -187,5 +195,65 @@ class MacInteropTest {
         assertTrue(session.send(Message("heartbeat.ping", session.id, messageId = heartbeat)))
         assertEquals(heartbeat, read("heartbeat.pong").messageId)
         return session.id
+    }
+
+    private fun fileRoundTrip(session: PairingCoordinator.Session, key: ByteArray, read: (String) -> Message) {
+        val id = id()
+        val block = BluetoothService.FILE_CHUNK_SIZE
+        val data = ByteArray(9 * block + 157) { (it * 31 + it / block).toByte() }
+        val hash = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(data))
+        fun encrypted(kind: String, payload: ByteArray, sequence: Long? = null): Message {
+            val box = Crypto.encrypt(key, payload)
+            return Message(kind, session.id, messageId = this.id(), nonce = box.nonce, ciphertext = box.ciphertext,
+                transferId = if (kind == "files.complete") null else id, sequence = sequence)
+        }
+        fun decrypt(message: Message) = checkNotNull(Crypto.decrypt(key, message.nonce!!, message.ciphertext!!))
+        val meta = JSONObject().put("transferId", id).put("sha256", hash)
+        val completion = encrypted("files.complete", meta.toString().toByteArray())
+        meta.put("name", "Тест.bin").put("mimeType", "application/octet-stream").put("size", data.size)
+        assertTrue(session.send(encrypted("files.offer", meta.toString().toByteArray())))
+        assertEquals(id, read("files.accept").transferId)
+        runBlocking {
+            for (offset in data.indices step block) {
+                val chunk = data.copyOfRange(offset, minOf(offset + block, data.size))
+                val message = encrypted("files.chunk", chunk, (offset / block).toLong())
+                val sender = async(start = CoroutineStart.UNDISPATCHED) { session.sendFileChunk(message) }
+                assertFalse(sender.isCompleted)
+                val ack = read("files.chunk.ack")
+                assertEquals(id, ack.transferId)
+                assertEquals(message.sequence, ack.sequence)
+                checkNotNull(session.fileAcks).acknowledge(ack.transferId, ack.sequence)
+                assertTrue(sender.await())
+            }
+        }
+        assertTrue(session.send(completion))
+        assertEquals(id, read("files.complete.ack").transferId)
+        val offer = read("files.offer")
+        val returned = JSONObject(decrypt(offer).decodeToString())
+        val replyId = returned.getString("transferId")
+        assertNotEquals(id, replyId)
+        assertEquals(offer.transferId, replyId)
+        assertEquals("Тест.bin", returned.getString("name"))
+        assertEquals(hash, returned.getString("sha256"))
+        assertEquals(data.size, returned.getInt("size"))
+        fun reply(kind: String, sequence: Long? = null) =
+            assertTrue(session.send(Message(kind, session.id, transferId = replyId, sequence = sequence)))
+        reply("files.accept")
+        val received = ByteArrayOutputStream()
+        var sequence = 0L
+        while (received.size() < data.size) {
+            val chunk = read("files.chunk")
+            assertEquals(replyId, chunk.transferId)
+            assertEquals(sequence, chunk.sequence)
+            val bytes = decrypt(chunk)
+            assertTrue(bytes.size in 1..block)
+            received.write(bytes)
+            reply("files.chunk.ack", sequence++)
+        }
+        val done = JSONObject(decrypt(read("files.complete")).decodeToString())
+        assertEquals(replyId, done.getString("transferId"))
+        assertEquals(hash, done.getString("sha256"))
+        assertArrayEquals(data, received.toByteArray())
+        reply("files.complete.ack")
     }
 }

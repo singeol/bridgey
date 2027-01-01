@@ -4,6 +4,10 @@ import dev.bridgey.core.discovery.DiscoveryTxtRecord
 import java.io.File
 import java.util.Base64
 import java.util.Properties
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -54,7 +58,43 @@ class ConnectionOptionsTest {
         assertNull(port("0100"))
         assertNull(BluetoothService.port(java.util.UUID.fromString("5a742910-3afe-4831-a8af-9a9dc4020080")))
         assertTrue(BridgeyFeature.MEDIA in BluetoothService.features)
-        assertFalse("files.offer" in BluetoothService.kinds)
+        assertTrue(BridgeyFeature.FILES in BluetoothService.features)
+        assertFalse(BridgeyFeature.FILES in RelayProfile.features)
+        val kinds = setOf(
+            "files.offer", "files.accept", "files.rejected", "files.chunk", "files.chunk.ack",
+            "files.complete", "files.complete.ack", "files.cancel", "files.cancel.ack",
+        )
+        assertEquals(kinds, BluetoothService.kinds.filter { it.startsWith("files.") }.toSet())
+        assertTrue(kinds.intersect(RelayProfile.kinds).isEmpty())
+    }
+
+    @Test fun bluetoothChunkOnlyAdvancesOnTheMatchingTransferAndSequence() = runBlocking {
+        val acks = BluetoothFileAcks()
+        val chunk = Message("files.chunk", "session", transferId = id, sequence = 2L)
+        val first = async(start = CoroutineStart.UNDISPATCHED) { acks.sendChunk(chunk) { true } }
+        acks.acknowledge("other", 2L)
+        acks.acknowledge(id, 1L)
+        acks.acknowledge(id, 3L)
+        assertFalse(first.isCompleted)
+        acks.acknowledge(id, 2L)
+        assertTrue(first.await())
+        assertTrue(acks.sendChunk(chunk.copy(sequence = 3L)) {
+            acks.acknowledge(it.transferId, it.sequence)
+            true
+        })
+    }
+
+    @Test fun bluetoothChunkTimeoutFailureAndCancellationReleaseTheWaiter() = runBlocking {
+        val acks = BluetoothFileAcks(timeoutMs = 100L)
+        val chunk = Message("files.chunk", "session", transferId = id, sequence = 0L)
+        assertFalse(acks.sendChunk(chunk) { false })
+        assertFalse(acks.sendChunk(chunk) { true })
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { acks.sendChunk(chunk) { true } }
+        pending.cancelAndJoin()
+        assertTrue(acks.sendChunk(chunk) {
+            acks.acknowledge(it.transferId, it.sequence)
+            true
+        })
     }
 
     @Test fun bluetoothDiscoveryRequiresAConnectableBridgeyService() {

@@ -86,8 +86,16 @@ struct LANReturnTracker {
     // endpoint. A relay session is automatic, so consider cached endpoints
     // once when the relay becomes ready as well as on new Bonjour results.
     mutating func update(
-        _ peers: [DiscoveredPeer], fallbackPeer: String?, relayJustConnected: Bool = false
+        _ peers: [DiscoveredPeer], fallbackPeer: String?, relayJustConnected: Bool = false,
+        transferring: Bool = false
     ) -> DiscoveredPeer? {
+        if transferring, fallbackPeer != nil {
+            // Keep new endpoints fresh until the last transfer has ended.
+            previous = previous.filter { old in
+                peers.contains { $0.deviceIDHint == old.deviceIDHint && $0.host == old.host && $0.port == old.port }
+            }
+            return nil
+        }
         defer { previous = peers }
         guard let id = fallbackPeer else { return nil }
         return peers.first { peer in
@@ -96,6 +104,10 @@ struct LANReturnTracker {
             else { return false }
             return relayJustConnected || !previous.contains { $0.deviceIDHint == id && $0.host == host && $0.port == peer.port }
         }
+    }
+
+    mutating func deferReturn(to peer: DiscoveredPeer) {
+        previous.removeAll { $0 == peer }
     }
 
     func contains(_ peer: DiscoveredPeer) -> Bool { previous.contains(peer) }

@@ -13,6 +13,7 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -53,16 +54,26 @@ class BridgeyApplication : Application() {
         discovery = NsdDiscoveryService(this, pairing::discoveryHint)
         applicationScope.launch {
             val lanReturn = LanReturnTracker()
-            combine(discovery.peers, pairing.trustedDeviceIds, pairing.state) { peers, trustedIds, state ->
-                Triple(peers.mapNotNull(pairing::resolveNearby), trustedIds, state)
-            }.collect { (peers, trustedIds, state) ->
-                val fresh = lanReturn.update(
-                    peers, (state as? PairingState.Connected)?.deviceId, trustedIds,
-                    pairing.usingBluetooth,
+            var wasTransferring = false
+            combine(discovery.peers, pairing.trustedDeviceIds, pairing.state, pairing.fileTransferActive) {
+                peers, trustedIds, state, transferring ->
+                val justFinished = wasTransferring && !transferring
+                wasTransferring = transferring
+                val candidate = lanReturn.update(
+                    peers.mapNotNull(pairing::resolveNearby), (state as? PairingState.Connected)?.deviceId,
+                    trustedIds, pairing.usingBluetooth, transferring,
                 )
-                if (isBridgeyEnabled && state is PairingState.Connected) {
+                candidate to justFinished
+            }.collect { (fresh, justFinished) ->
+                if (isBridgeyEnabled && pairing.state.value is PairingState.Connected) {
                     lastBatteryIntent?.let(::publishBattery)
-                    if (fresh != null) pairing.returnToLan(fresh, fromRelay = false)
+                    if (fresh != null) {
+                        // Allow the receipt or cancellation to drain before closing L2CAP.
+                        if (justFinished) delay(1_000)
+                        if (isBridgeyEnabled && discovery.peers.value.any { pairing.resolveNearby(it) == fresh }) {
+                            pairing.returnToLan(fresh, fromRelay = false)
+                        }
+                    }
                 }
             }
         }

@@ -108,7 +108,7 @@ private struct NotificationActionCommandPayload: Codable {
     let replyText: String?
 }
 
-private struct FileOfferPayload: Codable {
+struct FileOfferPayload: Codable {
     let transferId: String
     let name: String
     let mimeType: String
@@ -116,7 +116,7 @@ private struct FileOfferPayload: Codable {
     let sha256: String
 }
 
-private struct FileCompletePayload: Codable {
+struct FileCompletePayload: Codable {
     let transferId: String
     let sha256: String
 }
@@ -182,7 +182,10 @@ final class PairingCoordinator: ObservableObject {
     @Published private(set) var notificationPermissionDetermined = false
     @Published private(set) var fileTransferStatus: String? = nil
     @Published private(set) var fileTransferActive = false {
-        didSet { if fileTransferActive { stopLANProbe() } }
+        didSet {
+            if fileTransferActive { stopLANProbe() }
+            else if oldValue && usingBluetooth { observeLANReturn(discoveredPeers) }
+        }
     }
     @Published private(set) var fileTransfers: [String: FileTransferRow] = [:]
     @Published private(set) var macRinging = false
@@ -579,13 +582,18 @@ final class PairingCoordinator: ObservableObject {
         let current = session
         let fallback = current?.bluetooth != nil || current?.relay != nil
         let id = fallback && current?.remoteConfirmed == true ? current?.remoteDeviceID : nil
-        guard let peer = lanReturn.update(peers, fallbackPeer: id, relayJustConnected: relayJustConnected),
+        guard let peer = lanReturn.update(peers, fallbackPeer: id, relayJustConnected: relayJustConnected,
+                                          transferring: fileTransferActive),
               let id, let host = peer.host, let current, case .connected = state, !fileTransferActive,
               let pinned = trustedIdentityKey(id), pinned == current.remoteIdentityKey,
               let alias = peer.alias, peer.pairingFingerprint == NearbySelection.hint(alias, id, pinned) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak current] in
             guard let self, let current, self.session === current, self.lanReturn.contains(peer),
-                  case .connected = self.state, !self.fileTransferActive, self.trustedIdentityKey(id) == pinned else { return }
+                  case .connected = self.state, self.trustedIdentityKey(id) == pinned else { return }
+            if self.fileTransferActive {
+                self.lanReturn.deferReturn(to: peer)
+                return
+            }
             let check = NWConnection(host: NWEndpoint.Host(host), port: 42_458, using: .tcp)
             self.outgoingLANCheck.start(check) { [weak self, weak current] in
                 guard let current else { return }
@@ -596,8 +604,12 @@ final class PairingCoordinator: ObservableObject {
 
     private func returnToLAN(_ peer: DiscoveredPeer, from current: Session, pinned: String) {
         guard session === current, case let .connected(id, name) = state,
-              id == peer.deviceIDHint, let host = peer.host, !fileTransferActive,
+              id == peer.deviceIDHint, let host = peer.host,
               lanReturn.contains(peer), trustedIdentityKey(id) == pinned else { return }
+        if fileTransferActive {
+            lanReturn.deferReturn(to: peer)
+            return
+        }
         diagnostics.record(category: current.relay == nil ? "bluetooth" : "relay", event: "lan_return", outcome: "reachable")
         cancel()
         reconnectWorkItem?.cancel()
@@ -715,6 +727,7 @@ final class PairingCoordinator: ObservableObject {
         session = nil
         current?.send(PairingMessage(kind: "pairing.cancel", sessionId: current?.id ?? ""))
         current?.close()
+        if fileTransferActive { cancelIncomingFiles() }
         stopMacSound()
         androidRinging = false
         clearRemoteCall()
@@ -737,6 +750,7 @@ final class PairingCoordinator: ObservableObject {
         let current = session
         session = nil
         current?.close()
+        if fileTransferActive { cancelIncomingFiles() }
         stopMacSound()
         androidRinging = false
         remoteBattery = nil
@@ -1224,6 +1238,7 @@ final class PairingCoordinator: ObservableObject {
 
     private func prepareFile(_ url: URL) {
         guard let current = session, case .connected = state else { return }
+        guard isFeatureAvailable(.files) else { return }
         let expectedSessionID = current.id
         let operationID = UUID()
         let preparationCancellation = FileCancellationToken()
@@ -1240,6 +1255,11 @@ final class PairingCoordinator: ObservableObject {
                           let current = self.session, current.id == expectedSessionID,
                           case .connected = self.state else { return }
                     self.filePreparationCancellation = nil
+                    guard self.isFeatureAvailable(.files) else {
+                        self.fileTransferStatus = "File transfer is turned off on one of your devices"
+                        self.fileTransferActive = self.fileTransfers.values.contains(where: { $0.active })
+                        return
+                    }
                     do {
                         let payload = try JSONEncoder().encode(transfer.offer)
                         let encrypted = try encrypt(payload, key: current.pairingKey!)
@@ -1260,8 +1280,10 @@ final class PairingCoordinator: ObservableObject {
                             transferId: transfer.transferID
                         ))
                         self.fileTransferStatus = "Waiting for Android…"
+                        self.awaitBluetoothFileReply(transfer, session: current)
                     } catch {
                         self.fileTransferStatus = "Could not prepare the selected file"
+                        self.fileTransferActive = self.fileTransfers.values.contains(where: { $0.active })
                     }
                 }
             } catch {
@@ -1272,6 +1294,18 @@ final class PairingCoordinator: ObservableObject {
                     self?.filePreparationCancellation = nil
                 }
             }
+        }
+    }
+
+    // Only the offer and the final acknowledgement need a timer here.
+    // The background sender independently bounds each chunk wait.
+    private func awaitBluetoothFileReply(_ transfer: OutgoingFileTransfer, session current: Session) {
+        guard current.bluetooth != nil else { return }
+        let started = transfer.started
+        DispatchQueue.main.asyncAfter(deadline: .now() + BluetoothListener.fileTimeout) { [weak self, weak current, weak transfer] in
+            guard let self, let current, self.session === current, let transfer,
+                  self.outgoingFiles[transfer.transferID] === transfer, transfer.started == started else { return }
+            self.cancelFileTransfer(id: transfer.transferID, status: "File transfer timed out")
         }
     }
 
@@ -1293,13 +1327,13 @@ final class PairingCoordinator: ObservableObject {
         fileTransferStatus = "Transfer cancelled"
     }
 
-    func cancelFileTransfer(id transferID: String) {
+    func cancelFileTransfer(id transferID: String, status: String = "Transfer cancelled") {
         markTransferCancelled(transferID)
         session?.send(PairingMessage(kind: "files.cancel", sessionId: session?.id ?? "", transferId: transferID))
         incomingFiles.removeValue(forKey: transferID)?.cancel()
         outgoingFiles.removeValue(forKey: transferID)?.cancel()
-        markFileTransferFinished(id: transferID, status: "Transfer cancelled")
-        fileTransferStatus = "Transfer cancelled"
+        markFileTransferFinished(id: transferID, status: status)
+        fileTransferStatus = status
     }
 
     func retryFileTransfer(id transferID: String) {
@@ -1383,6 +1417,8 @@ final class PairingCoordinator: ObservableObject {
         mediaController.reset()
         lastSentBattery = nil
         remoteFeatures = defaultRemoteFeatureState()
+        // Wait for the peer's authenticated features.update before offering Bluetooth files.
+        if current.bluetooth != nil { remoteFeatures[.files] = false }
         remoteFeatureStateReceived = false
         clearRemoteCall()
         configure(current, onReady: {})
@@ -1792,7 +1828,8 @@ final class PairingCoordinator: ObservableObject {
                 default: setTransientCallStatus("Android rejected the call request")
                 }
             case "files.offer":
-                guard featureEnabled(.files, current: current) else {
+                guard featureEnabled(.files, current: current),
+                      current.bluetooth == nil || remoteFeatures[.files] == true else {
                     current.send(PairingMessage(
                         kind: "files.rejected",
                         sessionId: current.id,
@@ -1819,7 +1856,6 @@ final class PairingCoordinator: ObservableObject {
                 guard incomingFiles[offer.transferId] == nil else { throw PairingError.invalidMessage }
                 let transfer = try IncomingFileTransfer(offer: offer, directoryAccess: settings.receiveDirectoryAccess())
                 incomingFiles[offer.transferId] = transfer
-                fileOperationID = UUID()
                 beginFileTransferUI()
                 fileTransferStatus = "Receiving \(transfer.displayName): \(transfer.progressStatus(force: true)!)"
                 updateFileTransfer(id: offer.transferId, name: transfer.displayName, status: fileTransferStatus!, active: true)
@@ -1845,7 +1881,14 @@ final class PairingCoordinator: ObservableObject {
                       let chunk = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: current.pairingKey!) else {
                     throw PairingError.invalidMessage
                 }
+                if current.bluetooth != nil && chunk.count > BluetoothListener.fileChunkSize {
+                    throw PairingError.invalidMessage
+                }
                 try transfer.append(chunk, sequence: sequence)
+                if current.bluetooth != nil {
+                    current.send(PairingMessage(kind: "files.chunk.ack", sessionId: current.id,
+                                                transferId: transferID, sequence: sequence))
+                }
                 if let progress = transfer.progressStatus() {
                     fileTransferStatus = "Receiving \(transfer.displayName): \(progress)"
                     updateFileTransfer(id: transferID, name: transfer.displayName, status: fileTransferStatus!, active: true)
@@ -1869,14 +1912,12 @@ final class PairingCoordinator: ObservableObject {
                     let destination = try transfer.finish(expectedHash: completion.sha256)
                     let folder = destination.deletingLastPathComponent().path
                     fileTransferStatus = "Saved \(transfer.displayName) to \(folder)"
-                    updateFileTransfer(id: completion.transferId, name: transfer.displayName, status: fileTransferStatus!, active: false)
-                    fileTransferActive = fileTransfers.values.contains(where: { $0.active })
-                    fileOperationID = nil
                     current.send(PairingMessage(
                         kind: "files.complete.ack",
                         sessionId: current.id,
                         transferId: completion.transferId
                     ))
+                    updateFileTransfer(id: completion.transferId, name: transfer.displayName, status: fileTransferStatus!, active: false)
                     NSWorkspace.shared.activateFileViewerSelecting([destination])
                     NSLog("PLUGIN file received")
                 } catch {
@@ -1892,6 +1933,7 @@ final class PairingCoordinator: ObservableObject {
                       message.sessionId == current.id,
                       let transferID = message.transferId,
                       let transfer = outgoingFiles[transferID] else { throw PairingError.invalidMessage }
+                guard !transfer.started else { return }
                 updateFileTransfer(id: transferID, name: transfer.displayName, status: "Sending \(transfer.displayName)…", active: true)
                 transfer.send(
                     through: current,
@@ -1911,8 +1953,13 @@ final class PairingCoordinator: ObservableObject {
                                   self.outgoingFiles[transferID] === transfer,
                                   !self.cancelledTransferIDs.contains(transferID) else { return }
                             current.send(completion)
+                            self.awaitBluetoothFileReply(transfer, session: current)
                         case .failure:
-                            self.outgoingFiles.removeValue(forKey: transferID)
+                            guard self.outgoingFiles.removeValue(forKey: transferID) === transfer else { return }
+                            if current.bluetooth != nil {
+                                self.markTransferCancelled(transferID)
+                                current.send(PairingMessage(kind: "files.cancel", sessionId: current.id, transferId: transferID))
+                            }
                             if transfer.isCancelled {
                                 self.fileTransferStatus = "Transfer cancelled"
                                 self.markFileTransferFinished(id: transferID, status: "Transfer cancelled")
@@ -1956,7 +2003,7 @@ final class PairingCoordinator: ObservableObject {
                 current.send(PairingMessage(kind: "files.cancel.ack", sessionId: current.id, transferId: transferID))
                 NSLog("PLUGIN file cancellation received")
             case "files.cancel.ack":
-                if let transferID = message.transferId {
+                if let transferID = message.transferId, fileTransfers[transferID]?.active == true {
                     markFileTransferFinished(id: transferID, status: "Transfer cancelled")
                 }
             case "files.chunk.ack":
@@ -2014,6 +2061,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func cancelIncomingFiles() {
+        filePreparationCancellation?.cancel()
         let hadActiveTransfers = fileTransfers.values.contains(where: { $0.active })
         incomingFiles.values.forEach { $0.cancel() }
         incomingFiles.removeAll()
@@ -2476,7 +2524,7 @@ final class PairingCoordinator: ObservableObject {
 
 final class Session {
     let connection: NWConnection?
-    let bluetooth: BluetoothLink?
+    let bluetooth: BluetoothTransport?
     let relay: RelayConfiguration?
     var peerName: String
     var invitationID: String?
@@ -2513,7 +2561,7 @@ final class Session {
         self.peerName = peerName
     }
 
-    init(bluetooth: BluetoothLink) {
+    init(bluetooth: BluetoothTransport) {
         self.bluetooth = bluetooth
         self.connection = nil
         self.relay = nil
@@ -2551,21 +2599,31 @@ final class Session {
         return try channel.seal(data)
     }
 
+    private func enqueueBluetooth(_ message: PairingMessage, on link: BluetoothTransport) -> Bool {
+        guard BluetoothListener.kinds.contains(message.kind), let encoded = try? encode(message),
+              encoded.count <= PrivateChannel.wireLimit else { return false }
+        let bytes = encoded + Data([0x0A])
+        DispatchQueue.main.async { link.send(bytes) }
+        return true
+    }
+
     func send(_ message: PairingMessage) {
-        guard let encoded = try? encode(message) else { return }
         if let bluetooth {
-            guard BluetoothListener.kinds.contains(message.kind), encoded.count <= PrivateChannel.wireLimit else { return }
-            let bytes = encoded + Data([0x0A])
-            DispatchQueue.main.async { bluetooth.send(bytes) }
+            _ = enqueueBluetooth(message, on: bluetooth)
             return
         }
+        guard let encoded = try? encode(message) else { return }
         connection?.send(content: encoded + Data([0x0A]), completion: .contentProcessed { error in
             if error != nil { NSLog("TRANSPORT send failed") }
         })
     }
 
-    func sendAndWait(_ message: PairingMessage) -> Bool {
-        guard relay == nil, let connection, let encoded = try? encode(message) else { return false }
+    func sendFileChunk(_ message: PairingMessage) -> Bool {
+        guard message.kind == "files.chunk", relay == nil else { return false }
+        // L2CAP has no contentProcessed callback. The sender waits for the
+        // receiver's chunk acknowledgement before reading another block.
+        if let bluetooth { return enqueueBluetooth(message, on: bluetooth) }
+        guard let connection, let encoded = try? encode(message) else { return false }
         let semaphore = DispatchSemaphore(value: 0)
         var succeeded = false
         connection.send(content: encoded + Data([0x0A]), completion: .contentProcessed { error in
@@ -2639,14 +2697,14 @@ struct PairingMessage: Codable {
 
 enum PairingError: Error { case invalidMessage, cancelled }
 
-private final class FileCancellationToken: @unchecked Sendable {
+final class FileCancellationToken: @unchecked Sendable {
     private let lock = NSLock()
     private var value = false
     var isCancelled: Bool { lock.withLock { value } }
     func cancel() { lock.withLock { value = true } }
 }
 
-private final class OutgoingFileTransfer {
+final class OutgoingFileTransfer {
     private static let chunkSize = 24 * 1024
     private static let acknowledgementWindow: Int64 = 64
     let transferID = UUID().uuidString.lowercased()
@@ -2656,7 +2714,9 @@ private final class OutgoingFileTransfer {
     private let lock = NSLock()
     private var cancelled = false
     private let acknowledgement = NSCondition()
+    private(set) var started = false
     private var acknowledgedSequence: Int64 = -1
+    private var submittedSequence: Int64 = -1
     var isCancelled: Bool { lock.withLock { cancelled } }
 
     func cancel() {
@@ -2668,15 +2728,15 @@ private final class OutgoingFileTransfer {
 
     func acknowledge(sequence: Int64) {
         acknowledgement.lock()
-        acknowledgedSequence = max(acknowledgedSequence, sequence)
+        if sequence <= submittedSequence { acknowledgedSequence = max(acknowledgedSequence, sequence) }
         acknowledgement.broadcast()
         acknowledgement.unlock()
     }
 
-    private func waitForAcknowledgement(sequence: Int64) throws {
+    private func waitForAcknowledgement(sequence: Int64, timeout: TimeInterval = 10) throws {
         acknowledgement.lock()
         defer { acknowledgement.unlock() }
-        let deadline = Date().addingTimeInterval(10)
+        let deadline = Date().addingTimeInterval(timeout)
         while acknowledgedSequence < sequence && !isCancelled {
             if !acknowledgement.wait(until: deadline) { throw PairingError.invalidMessage }
         }
@@ -2711,6 +2771,9 @@ private final class OutgoingFileTransfer {
         status: @escaping @MainActor (String) -> Void,
         completion: @escaping @MainActor (Result<PairingMessage, Error>) -> Void
     ) {
+        started = true
+        let bluetooth = session.bluetooth != nil
+        let chunkSize = bluetooth ? BluetoothListener.fileChunkSize : Self.chunkSize
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let handle = try FileHandle(forReadingFrom: self.url)
@@ -2718,10 +2781,11 @@ private final class OutgoingFileTransfer {
                 var sent: Int64 = 0
                 var sequence: Int64 = 0
                 let progress = MacTransferProgress(totalBytes: self.offer.size)
-                while let chunk = try handle.read(upToCount: Self.chunkSize), !chunk.isEmpty {
+                while let chunk = try handle.read(upToCount: chunkSize), !chunk.isEmpty {
                     guard !self.isCancelled else { throw PairingError.cancelled }
                     let sealed = try Self.encrypt(chunk, key: key)
-                    guard session.sendAndWait(PairingMessage(
+                    self.acknowledgement.withLock { self.submittedSequence = sequence }
+                    guard session.sendFileChunk(PairingMessage(
                         kind: "files.chunk",
                         sessionId: session.id,
                         messageId: UUID().uuidString.lowercased(),
@@ -2730,7 +2794,9 @@ private final class OutgoingFileTransfer {
                         transferId: self.transferID,
                         sequence: sequence
                     )) else { throw PairingError.invalidMessage }
-                    if sequence >= Self.acknowledgementWindow - 1 {
+                    if bluetooth {
+                        try self.waitForAcknowledgement(sequence: sequence, timeout: BluetoothListener.fileTimeout)
+                    } else if sequence >= Self.acknowledgementWindow - 1 {
                         try self.waitForAcknowledgement(sequence: sequence - (Self.acknowledgementWindow - 1))
                     }
                     sequence += 1
@@ -2739,7 +2805,7 @@ private final class OutgoingFileTransfer {
                         DispatchQueue.main.async { status("Sending \(self.displayName): \(detail)") }
                     }
                 }
-                if sequence > 0 { try self.waitForAcknowledgement(sequence: sequence - 1) }
+                if !bluetooth && sequence > 0 { try self.waitForAcknowledgement(sequence: sequence - 1) }
                 guard !self.isCancelled else { throw PairingError.cancelled }
                 let completionData = try JSONEncoder().encode(FileCompletePayload(
                     transferId: self.transferID,
@@ -2797,7 +2863,7 @@ private final class MacTransferProgress {
     }
 }
 
-private final class IncomingFileTransfer {
+final class IncomingFileTransfer {
     let displayName: String
     let expectedSize: Int64
     private let expectedHash: String

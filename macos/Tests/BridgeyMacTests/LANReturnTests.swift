@@ -65,6 +65,18 @@ final class LANReturnTests: XCTestCase {
         XCTAssertFalse(tracker.contains(phone))
     }
 
+    func testBluetoothTransferDefersNewLANPeerWithoutForcingAnExistingOne() {
+        var tracker = LANReturnTracker()
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone", transferring: true))
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone"), phone)
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone", transferring: true))
+        XCTAssertNil(tracker.update([phone], fallbackPeer: "phone"))
+        tracker.deferReturn(to: phone)
+        XCTAssertEqual(tracker.update([phone], fallbackPeer: "phone"), phone)
+        tracker.deferReturn(to: phone)
+        XCTAssertNil(tracker.update([], fallbackPeer: "phone"))
+    }
+
     func testRelayRechecksExistingPeerOnceAfterTheHandshake() {
         var tracker = LANReturnTracker()
         XCTAssertNil(tracker.update([phone], fallbackPeer: nil))

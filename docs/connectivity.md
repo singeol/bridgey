@@ -1,6 +1,6 @@
 # More ways to connect Android and Mac
 
-**Connectivity preview · Android 49 and Mac 50.** Complete connectivity before work on remote
+**Connectivity preview · Android and Mac 51.** Complete connectivity before work on remote
 input and presentations in 0.8. The [roadmap](../README.md#roadmap) places
 screen sharing and expanded file transfers in 0.9. Keep 0.6 available for fixes.
 QR, Bluetooth and a self-hosted relay are experimental in this branch.
@@ -98,7 +98,12 @@ If the Mac is missing, start Bluetooth again on the Mac before retrying on
 the phone. If the Mac was found but the connection failed, check both
 devices for a pairing prompt. Both sides use a secure BLE L2CAP channel
 and the native pairing handshake. The preview permits battery, clipboard,
-Ping and media. Restart Bluetooth pairing manually after losing range.
+Ping, media and files. Both devices must run build 51 or later and allow
+**File transfer**. Use **File** on either device. The recipient saves to the
+same folder as on Wi-Fi. Prefer Wi-Fi for large files. If Wi-Fi returns
+during a transfer, Bridgey waits for it to finish or be cancelled before
+trying the local network. If Bluetooth disconnects, reconnect and choose
+**Retry** on the sender to start again from the beginning.
 No automatic Bluetooth scan runs in the background.
 
 When the trusted Mac reappears on Wi-Fi, Android checks the local listener

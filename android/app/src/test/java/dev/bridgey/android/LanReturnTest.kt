@@ -81,6 +81,18 @@ class LanReturnTest {
         assertNull(tracker.update(peers, "mac", trusted, true))
     }
 
+    @Test fun wifiDiscoveredMidTransferIsRetriedOnceWhenBluetoothFilesFinish() {
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true, transferring = true))
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true, transferring = true))
+        assertEquals(mac, tracker.update(listOf(mac), "mac", trusted, true))
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true))
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true, transferring = true))
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true))
+        assertNull(tracker.update(emptyList(), "mac", trusted, true, transferring = true))
+        assertNull(tracker.update(listOf(mac), "mac", trusted, true, transferring = true))
+        assertNull(tracker.update(emptyList(), "mac", trusted, true))
+    }
+
     @Test fun existingAddressDoesNotOverrideExplicitBluetoothSelection() {
         assertNull(tracker.update(listOf(mac), null, trusted, false))
         assertNull(tracker.update(listOf(mac), "mac", trusted, true))

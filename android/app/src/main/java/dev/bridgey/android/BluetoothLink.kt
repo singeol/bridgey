@@ -10,13 +10,20 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.RequiresApi
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal object BluetoothService {
     private const val PREFIX = "5a742910-3afe-4831-a8af-9a9dc401"
-    val features = RelayProfile.features + BridgeyFeature.MEDIA
-    val kinds = RelayProfile.kinds + setOf("quick.request", "quick.result", "media.state")
+    const val FILE_CHUNK_SIZE = 4 * 1024
+    const val FILE_TIMEOUT_MS = 20_000L
+    val features = RelayProfile.features + setOf(BridgeyFeature.MEDIA, BridgeyFeature.FILES)
+    val kinds = RelayProfile.kinds + setOf(
+        "quick.request", "quick.result", "media.state",
+        "files.offer", "files.accept", "files.rejected", "files.chunk", "files.chunk.ack",
+        "files.complete", "files.complete.ack", "files.cancel", "files.cancel.ack",
+    )
 
     fun port(uuid: UUID): Int? {
         val value = uuid.toString()
@@ -71,5 +78,29 @@ internal object BluetoothService {
             found.cancel()
             scanner.stopScan(callback)
         }
+    }
+}
+
+// Keep just one chunk per transfer in flight on a slow L2CAP link. Register
+// before writing so that an immediate acknowledgement cannot be lost.
+internal class BluetoothFileAcks(private val timeoutMs: Long = BluetoothService.FILE_TIMEOUT_MS) {
+    private class Pending(val sequence: Long, val received: CompletableDeferred<Unit> = CompletableDeferred())
+    private val pending = ConcurrentHashMap<String, Pending>()
+
+    suspend fun sendChunk(chunk: Message, send: (Message) -> Boolean): Boolean {
+        require(chunk.kind == "files.chunk")
+        val id = requireNotNull(chunk.transferId)
+        val wait = Pending(requireNotNull(chunk.sequence))
+        check(pending.putIfAbsent(id, wait) == null)
+        return try {
+            send(chunk) && withTimeoutOrNull(timeoutMs) { wait.received.await() } != null
+        } finally {
+            pending.remove(id, wait)
+        }
+    }
+
+    fun acknowledge(id: String?, sequence: Long?) {
+        val wait = pending[id ?: return] ?: return
+        if (sequence == wait.sequence) wait.received.complete(Unit)
     }
 }

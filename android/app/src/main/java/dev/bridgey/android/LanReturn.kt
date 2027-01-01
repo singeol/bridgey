@@ -56,9 +56,17 @@ internal class LanReturnTracker {
         connectedId: String?,
         trustedIds: Set<String>,
         usingBluetooth: Boolean,
+        transferring: Boolean = false,
     ): DiscoveredPeer? {
         val previous = previousHosts
-        previousHosts = peers.map { it.deviceIdHint to it.host }.toSet()
+        val visible = peers.map { it.deviceIdHint to it.host }.toSet()
+        // While transferring, remember disappearances but leave new addresses
+        // eligible for the first update after the last file finishes.
+        if (usingBluetooth && transferring && connectedId in trustedIds) {
+            previousHosts = previous.intersect(visible)
+            return null
+        }
+        previousHosts = visible
         if (!usingBluetooth || connectedId == null || connectedId !in trustedIds) return null
         return peers.firstOrNull {
             it.deviceIdHint == connectedId && !it.host.isNullOrBlank() &&

@@ -24,7 +24,7 @@ for file in macos/Sources/BridgeyMac/*.swift; do
 done
 swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
     -sdk "${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}" -warnings-as-errors \
-    -whole-module-optimization -Onone "${sources[@]}" ci/MacInteropPeer.swift -o "$out/mac-peer"
+    -whole-module-optimization -Onone "${sources[@]}" ci/MacInteropPeer.swift ci/BluetoothFilePeer.swift -o "$out/mac-peer"
 
 cd android
 ./gradlew "$@" -Pbridgey.macTestPeer="$out/mac-peer" :app:testDebugUnitTest \

@@ -61,11 +61,11 @@ channels, and increase the build number for each new candidate.
 - [ ] Validate opt-in, self-hosted relaying across networks with a previously paired phone and Mac.
 - [ ] Show the active connection, prefer direct links and recover after sleep or network changes.
 
-**Connectivity preview (Android 49 and Mac 50)**
+**Connectivity preview (Android and Mac 51)**
 
-Mac 50 keeps the QR code usable when a paired phone tries to reconnect
-in the background. Keep Android 49 for this check. Both builds use the private discovery and connection
-handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
+Use build 51 on both devices for Bluetooth file transfers. Install over the
+previous preview to keep your pairing. Both apps use the private discovery
+and connection handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
 after authentication. Saved pairs can reconnect when both sides upgrade.
 Settings has a manual update check. Google Play installs use Play. Direct installs
@@ -85,7 +85,11 @@ on Android 12 or later. Keep the phone screen on during discovery.
 Approve access and compare the pairing codes if prompted. When the same
 trusted Mac reappears on the local network, Android checks whether it can
 reach the Mac and tries to reconnect directly.
-This experimental mode supports Ping, battery, clipboard and media controls.
+Bluetooth supports Ping, battery, clipboard, media controls and file transfers.
+Choose **File** on either device and keep them close. Leave **File transfer**
+enabled on both devices. A transfer stays on Bluetooth when Wi-Fi comes back.
+After a disconnect, use **Retry** to restart from the beginning. Prefer Wi-Fi
+for large files.
 
 For different networks, the preview includes a [self-hosted relay](relay/README.md)
 for one pair. On a Linux host with Docker Compose, a public DNS name pointing

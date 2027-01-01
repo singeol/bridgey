@@ -7,7 +7,7 @@ import Network
 // and network callbacks without starting the app, Keychain or Bonjour.
 @main
 final class MacInteropPeer {
-    enum Scenario: String { case mac, reverse, qr, qrRetry, relay, capabilities }
+    enum Scenario: String { case mac, reverse, qr, qrRetry, relay, capabilities, bluetoothFiles }
     let scenario: Scenario
     let phonePort: NWEndpoint.Port
     var listener: NWListener?
@@ -97,7 +97,7 @@ final class MacInteropPeer {
     }
 
     func disconnected() {
-        if reconnecting || scenario == .qr || scenario == .relay { exit(0) }
+        if reconnecting || scenario == .qr || scenario == .relay || scenario == .bluetoothFiles { exit(0) }
         reconnecting = true
         let phone = DiscoveredPeer(serviceName: "test", deviceIDHint: "phone", deviceNameHint: "Phone",
                                    platformHint: "android", protocolVersionHint: 2, host: "phone.local.", port: 42458)
@@ -112,7 +112,9 @@ final class MacInteropPeer {
     }
 
     func connect(_ connection: NWConnection, outgoing: Bool) {
-        let session = Session(connection: connection, peerName: "Test", relay: relay)
+        let files = scenario == .bluetoothFiles ? BluetoothFilePeer() : nil
+        let session = files != nil ? Session(bluetooth: LoopbackBluetooth(connection))
+                                   : Session(connection: connection, peerName: "Test", relay: relay)
         active = session
         let key = P256.KeyAgreement.PrivateKey()
         let pub = key.publicKey.x963Representation.base64EncodedString()
@@ -163,6 +165,10 @@ final class MacInteropPeer {
                     session.send(PairingMessage(kind: "pairing.intro", sessionId: session.id, deviceId: tag, messageId: id))
                     return
                 }
+                if let files, message.kind.hasPrefix("files.") {
+                    try files.receive(message, in: session)
+                    return
+                }
                 guard let id = message.messageId, session.acceptMessageID(id) else { Self.fail("missing or duplicate ID") }
                 switch message.kind {
                 case "ping.request", "clipboard.rich", "files.chunk":
@@ -189,6 +195,7 @@ final class MacInteropPeer {
                                                     transferId: message.transferId, sequence: message.sequence))
                     }
                 case "heartbeat.ping":
+                    if let files, !files.finished { Self.fail("missing file receipt") }
                     finished = true
                     session.send(PairingMessage(kind: "heartbeat.pong", sessionId: session.id, messageId: id))
                 default: Self.fail("unexpected frame")
@@ -199,7 +206,13 @@ final class MacInteropPeer {
             guard let session, self.active === session else { return }
             if case .failed = state { Self.fail("connect") }
             if case .ready = state {
-                session.receive()
+                if let link = session.bluetooth {
+                    link.onBytes = { [weak session] data in _ = session?.consume(data) }
+                    link.onFailure = { [weak session] in session?.onFailure?() }
+                    link.open()
+                } else {
+                    session.receive()
+                }
                 if outgoing {
                     session.id = UUID().uuidString.lowercased()
                     session.send(PairingMessage(kind: "pairing.offer", sessionId: session.id, publicKey: pub))

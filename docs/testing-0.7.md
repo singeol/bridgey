@@ -1,6 +1,6 @@
 # Bridgey 0.7 device checks
 
-Use **Android 0.7.0-alpha.12 (49)** with **Mac 0.7.0-alpha.13 (50)**.
+Use **0.7.0-alpha.14 (51)** on Android and Mac.
 Keep existing app data to check saved pairings and preferences.
 Record the commit, OS versions, device models, route and outcome. Automated
 checks do not count as physical device checks.
@@ -23,6 +23,7 @@ start the installed app, access the system clipboard or read saved pairings.
 | QR | ZXing decodes the rendered Mac QR pixels. Both Android parsers agree. The Mac accepts the token before expiry and rejects expiry, a changed network and reuse. |
 | QR during reconnect | The Mac closes a background connection without a QR token, then accepts the original code over a new connection on the same listener. |
 | Relay | Android reads a generated Mac profile. The two session implementations exchange encrypted relay frames over loopback. |
+| Bluetooth files | A fragmented loopback stream carries an encrypted test file to a temporary Mac folder and back. The two sides check acknowledgements, sequence and SHA-256. Android compares every returned byte. |
 | Capabilities | Android recognizes the Mac Bluetooth service UUID. Both clients agree on supported features and message kinds for Bluetooth and Relay. |
 
 The socket tests exchange ephemeral keys, Ping and heartbeat acknowledgments,
@@ -30,7 +31,7 @@ and formatted clipboard data with Unicode. Direct connections also check a
 24 KiB binary chunk and its acknowledgment. The harness supplies discovery
 results and drives the protocol below the UI and trust coordinators. Keep
 device checks for permissions, first pairing, real Wi-Fi loss, background
-behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
+behavior, camera links, Bluetooth radio, Android MediaStore and a live TLS relay.
 
 ## Privacy and updates
 
@@ -50,11 +51,11 @@ behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
 
 ## Install without losing an existing pairing
 
-1. Keep Android 49 if installed, or use the signed **Verify Android Release**
-   artifact for build 49. Use the **Build** artifact for Mac 50 on `release/0.7`.
+1. Use the signed **Verify Android Release** artifact for Android and the
+   **Build** artifact for Mac from the same build 51 commit on `release/0.7`.
    Run `shasum -a 256 -c SHA256SUMS-macOS.txt` and
    `shasum -a 256 -c SHA256SUMS-Android.txt` in the matching folders.
-2. Check the APK package `dev.bridgey.android`, build 49, and signing
+2. Check the APK package `dev.bridgey.android`, build 51, and signing
    certificate SHA-256 against the [release verifier](../.github/workflows/verify-android-release.yml).
    Install the signed APK as an update. If Android rejects it, stop and check
    the signature and installed build number. Keep the existing installation
@@ -81,7 +82,11 @@ behavior, camera links, Bluetooth radio, file saving and a live TLS relay.
 | Slow but working Wi-Fi | Open the menu during a file transfer. The shorter deadline must stay off. Outside a transfer, a reply during the second check should restore the normal view without dropping the session. |
 | Disable local discovery while leaving direct TCP available, or use a hotspot without multicast | With both apps idle, use **Show QR code** on Mac and **Scan QR code** on Android. No address entry is needed. A new pair must still compare codes. |
 | Close the QR panel, wait 90 seconds or consume the code | Old codes cannot start a second connection. Declining camera access keeps nearby discovery available. |
-| Android 12+ with both devices offline and Bluetooth on | Choose Bluetooth on Mac, then in Bridgey on Android. Keep the phone awake. Both show Bluetooth. Try Ping, clipboard, battery and media. Files, notifications and calls remain unavailable on this route. |
+| Android 12+ with both devices offline and Bluetooth on | Choose Bluetooth on Mac, then in Bridgey on Android. Keep the phone awake. Both show Bluetooth. Try Ping, clipboard, battery, media and files. Notifications and calls remain unavailable on this route. |
+| File transfer on Bluetooth | With Wi-Fi off on the phone, send a nonpersonal file from the Mac, return it from Android and compare the bytes. Check an empty file and a file with a name in another language. |
+| Cancel or interrupt a Bluetooth file | Cancel mid-transfer, then try Ping. Repeat with Bluetooth turned off mid-transfer. Check for partial files. Reconnect and use Retry to start again from byte zero. |
+| Restore Wi-Fi during a Bluetooth transfer | The file finishes on Bluetooth. Both devices then select LAN. Verify a single saved copy and Ping. |
+| File permissions and older builds | Turn off File transfer on either device or connect with an older Bluetooth build. Neither side offers a file action. Verify that Relay still excludes files. |
 | Bluetooth discovery timeout | Leave the Mac out of Bluetooth mode. After 20 seconds, Android reports no Mac found. Start Bluetooth on the Mac and retry on the phone. A failure after discovery must give a different message. |
 | Return from Bluetooth | During a Bluetooth session, restore the phone’s Wi-Fi. Leave both sessions alone. After discovery both devices should show the direct LAN route. Ping again and check for duplicate actions. |
 | One-way local network | With only Mac-to-phone TCP allowed, check the Mac can reconnect after rediscovering the same phone. |
