@@ -197,12 +197,20 @@
     <string name="update_failed">Suche fehlgeschlagen. Bitte erneut versuchen.</string>
     <string name="update_github_hint">Nur auf Anfrage wird auf GitHub nach stabilen Versionen gesucht. GitHub sieht deine IP-Adresse.</string>
     <string name="update_play_hint">Die Suche bei Google Play erfolgt nur auf Anfrage. Google erhält Gerätemetadaten.</string>
-    <string name="screen_share">Bildschirm teilen</string>
+    <string name="screen_share">Telefonbildschirm auf dem Mac zeigen</string>
     <string name="screen_stop">Beenden</string>
     <string name="screen_sending">Bildschirm wird geteilt</string>
-    <string name="screen_wait">Warten auf das andere Gerät…</string>
+    <string name="screen_wait">Nimm die Einladung auf dem Mac an.</string>
     <string name="screen_view">Bildschirm ansehen</string>
     <string name="screen_start">Freigabe starten</string>
+    <string name="screen_connecting">Mac wird verbunden…</string>
+    <string name="phone_control_name">Steuerung vom Mac</string>
+    <string name="phone_control_active">Der Mac kann tippen und wischen. Beende die Freigabe, um dies zu stoppen.</string>
+    <string name="phone_control_hint">Öffne eine App auf dem Telefon und teile den ganzen Bildschirm. Bridgey und die Systemeinstellungen sperren die Eingabe.</string>
+    <string name="phone_control_description">Führt Tipp- und Wischgesten vom gekoppelten Mac bei genehmigter Bildschirmfreigabe aus.</string>
+    <string name="phone_control_disclosure">Darf %1$s diesmal tippen und wischen? Wer den Mac nutzt, kann Nachrichten senden oder einkaufen.\n\nBridgey nutzt die Android-Bedienungshilfen für Gesten und prüft lokal die aktive App, um sensible Bereiche zu sperren. Der Dienst liest keinen Text und übermittelt keine App-Namen. Der ganze Bildschirm wird separat übertragen.\n\nAktiviere ggf. Bridgey in den Bedienungshilfen und bestätige nach der Rückkehr. Beende die Freigabe, um den Zugriff zu entziehen.</string>
+    <string name="phone_control_allow">Diesmal erlauben</string>
+    <string name="phone_control_settings">Bedienungshilfen öffnen</string>
     <string name="screen_notify">Für die Stopp-Taste Benachrichtigungen erlauben.</string>
     <string name="remote_settings_title">Mac-Fernsteuerung</string>
     <string name="remote_settings_note">Aktiviere die Fernsteuerung auf dem Mac und erlaube dieses Telefon unter Gekoppelte Geräte. Der Mac zeigt die Sitzung an und kann sie beenden.</string>
@@ -290,5 +298,5 @@
     <string name="screen_invite_open">Öffne Bridgey, um den Mac-Bildschirm anzusehen oder abzulehnen.</string>
     <string name="screen_invite_body">%1$s möchte den Bildschirm mit dir teilen. Dein Handybildschirm bleibt privat.</string>
     <string name="screen_decline">Ablehnen</string>
-    <string name="screen_confirm_send">%1$s ist bereit. Wähle im Android-Dialog aus, was du teilen möchtest.</string>
+    <string name="screen_confirm_send">Empfänger ist %1$s. Starte die Freigabe und wähle in Android, was du zeigen möchtest. Auf aktuellen Macs öffnet sich die Ansicht automatisch.</string>
 </resources>

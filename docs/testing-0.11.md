@@ -15,6 +15,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 61 | Adaptive HEVC, JPEG fallback and trusted 0.7 migration |
 | release/0.11 | 62 | Display and window selection, invitation prompts and menu bar controls |
 | release/0.11 | Mac 63 + Android 62 | Local preview gallery, persistent controls and switching during a session |
+| release/0.11 | 64 | Bounded gallery, resizable viewer, phone-initiated viewing and optional gestures |
 
 ## Automated checks
 
@@ -75,6 +76,17 @@ each case. The tests below are pending until verified on hardware.
    Tapping a notification should prompt before showing frames. Decline,
    cancel from Mac, and let an offer expire. Check the invitation clears
    each time. With notifications disabled check the in-app prompt.
+   In build 64, open the gallery with many windows on two monitors.
+   Check the tabs, search and footer after thumbnail loading and resize.
+   On Android start a view-only share and cancel the system prompt. The
+   Mac should stay closed. Approve a fresh share. Verify automatic viewing,
+   resize, and no effect from clicks. End it by closing the viewer.
+   On Android 14+ approve Control from Mac for one full-display session.
+   Open a non-sensitive test app manually. Check tap and swipe positions
+   at multiple window sizes and check that black bars ignore input.
+   Check Stop, phone lock, rotation, loss of LAN and disabling the service.
+   Confirm that the next share defaults to view-only and that older
+   peers, Bluetooth and Relay never offer control.
 4. Follow the [remote input checks](testing-remote-input.md). Revoke access
    mid-drag and reconnect to the same Mac. Confirm no queued text, pointer
    movement or held buttons survive. Check old peers never offer control.
@@ -84,6 +96,9 @@ each case. The tests below are pending until verified on hardware.
 
 ## Before external testing
 
+Before a Play submission, review the accessibility service and disclosure,
+record the consent flow and complete the
+[AccessibilityService declaration](https://support.google.com/googleplay/android-developer/answer/10964491).
 Review the privacy policy, Play data safety answers, MediaProjection
 foreground service declaration and review instructions against the actual
 build. Update the Mac companion download and record known limitations.

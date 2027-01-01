@@ -45,17 +45,23 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · Mac 0.11.0-alpha.5 (63) and Android
-0.11.0-alpha.4 (62). Choose a Mac window or display, then accept the
-invitation on Android. Use **Switch** or **Stop** in the floating bar
-or the Bridgey menu. [Validation checklist](docs/testing-0.11.md).
+**Development snapshot** · 0.11.0-alpha.6 (64). On Mac, use **Windows**
+or **Displays** to choose a source. On Android, select **Show phone
+screen on Mac** and approve the system prompt. The resizable viewer
+opens on the paired Mac when the first frame arrives.
+
+Viewing is the default. For direct taps and swipes, turn on **Control
+from Mac** for this session, review the disclosure and approve full
+display sharing on Android 14 or later. Open a test app on the phone.
+Stop sharing to end access. See the [security notes](SECURITY.md) and
+[validation checklist](docs/testing-0.11.md).
 
 | Devices | What to expect |
 | --- | --- |
-| Mac 61–63 + Android 61–62 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
-| 61–63 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
-| 61–63 + 56–57 | Hybrid connections with the features supported by both devices. |
-| 61–63 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| Mac 61–64 + Android 61–64 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61–64 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61–64 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61–64 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
 | 55 + 55 | The public 0.7 apps continue to work together. |
 
 The 30-day migration period starts the first time you open build 61 or
@@ -260,7 +266,7 @@ Both screen sharing and remote input require a direct LAN connection.
 To use the touchpad, enable remote control on both devices, grant the
 individual phone access on the Mac and allow macOS Accessibility.
 On the Mac, Stop or Control-Option-Escape revokes that phone's grant.
-Screen sharing requires separate consent and never enables remote control.
+Screen sharing alone grants no control in either direction.
 
 ### Settings in build 60
 

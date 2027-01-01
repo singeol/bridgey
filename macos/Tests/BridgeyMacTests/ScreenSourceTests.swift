@@ -3,6 +3,38 @@ import XCTest
 @testable import BridgeyMac
 
 final class ScreenSourceTests: XCTestCase {
+    func testTabsSeparateWindowsFromDisplaysAndIgnoreSearchOnDisplays() {
+        let options = [ShareSource(id: .display(9), label: "Monitor"),
+                       ShareSource(id: .window(2, 1), label: "Editor — Notes"),
+                       ShareSource(id: .window(3, 1), label: "Browser")]
+        XCTAssertEqual(ShareSource.filtered(options, displays: true, query: "editor").map(\.id), [.display(9)])
+        XCTAssertEqual(ShareSource.filtered(options, displays: false, query: " NOTES ").map(\.id), [.window(2, 1)])
+        XCTAssertEqual(ShareSource.filtered(options, displays: false, query: "").count, 2)
+    }
+
+    func testWindowFitsVisibleScreenIncludingSecondaryMonitorAndDock() {
+        for visible in [CGRect(x: -1720, y: 76, width: 1720, height: 607),
+                        CGRect(x: 0, y: 90, width: 1512, height: 855),
+                        CGRect(x: 104, y: -640, width: 704, height: 455)] {
+            let frame = ScreenLayout.frame(CGSize(width: 710, height: 5000), in: visible)
+            XCTAssertTrue(visible.contains(frame))
+            XCTAssertGreaterThanOrEqual(frame.minY, visible.minY + 15)
+            XCTAssertLessThanOrEqual(frame.maxY, visible.maxY - 15)
+        }
+    }
+
+    func testResizeMapsThePhoneImageAndRejectsLetterboxInput() {
+        let rect = ScreenLayout.image(CGSize(width: 450, height: 900), in: CGSize(width: 800, height: 600))
+        XCTAssertEqual(rect, CGRect(x: 250, y: 0, width: 300, height: 600))
+        let center = CGPoint(x: 400, y: 300)
+        XCTAssertEqual(ScreenLayout.gesture(from: center, to: center, in: rect, seconds: 0.1), "5000,5000,5000,5000,50")
+        XCTAssertEqual(ScreenLayout.gesture(from: center, to: CGPoint(x: 325, y: 150), in: rect, seconds: 0.25),
+                       "5000,5000,2500,2500,250")
+        XCTAssertNil(ScreenLayout.gesture(from: .zero, to: center, in: rect, seconds: 0.5))
+        XCTAssertNil(ScreenLayout.gesture(from: center, to: .zero, in: rect, seconds: 0.5))
+        XCTAssertNil(ScreenLayout.gesture(from: center, to: center, in: rect, seconds: 3))
+    }
+
     func testChoosingRequiresAnExplicitVisibleTarget() {
         let a = ShareSource(id: .display(1), label: "Display")
         let b = ShareSource(id: .display(2), label: "Display")

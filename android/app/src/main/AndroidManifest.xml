@@ -100,6 +100,13 @@
             android:taskAffinity="" />
         <activity android:name=".ConfirmCallActivity" android:exported="false"
             android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />
+        <service android:name=".PhoneControlService" android:label="@string/phone_control_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/phone_control" />
+        </service>
         <service android:name=".ScreenProjectionService" android:exported="false"
             android:foregroundServiceType="mediaProjection" />
         <service

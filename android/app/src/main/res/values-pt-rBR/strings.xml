@@ -197,12 +197,20 @@
     <string name="update_failed">Falha na verificação. Tente novamente.</string>
     <string name="update_github_hint">A busca por versões estáveis no GitHub é feita a seu pedido. O GitHub recebe seu endereço IP.</string>
     <string name="update_play_hint">A verificação no Google Play é feita a seu pedido. O Google recebe metadados do dispositivo.</string>
-    <string name="screen_share">Compartilhar tela</string>
+    <string name="screen_share">Mostrar tela do celular no Mac</string>
     <string name="screen_stop">Parar</string>
     <string name="screen_sending">Compartilhando sua tela</string>
-    <string name="screen_wait">Aguardando o outro dispositivo…</string>
+    <string name="screen_wait">Aceite o convite no Mac.</string>
     <string name="screen_view">Ver tela</string>
     <string name="screen_start">Iniciar compartilhamento</string>
+    <string name="screen_connecting">Conectando ao Mac…</string>
+    <string name="phone_control_name">Controle pelo Mac</string>
+    <string name="phone_control_active">O Mac pode tocar e deslizar. Pare o compartilhamento para revogar.</string>
+    <string name="phone_control_hint">Compartilhe a tela inteira e abra um app no celular. O Bridgey e os ajustes do sistema bloqueiam os gestos.</string>
+    <string name="phone_control_description">Aplica toques e gestos do Mac pareado enquanto você autoriza o compartilhamento da tela inteira.</string>
+    <string name="phone_control_disclosure">Permitir que %1$s toque e deslize nesta sessão? Quem usar o Mac poderá enviar mensagens e fazer compras.\n\nO Bridgey usa a Acessibilidade do Android para gestos e verifica o app ativo localmente para bloquear telas sensíveis. O serviço não lê texto nem envia nomes de apps. A tela inteira é compartilhada separadamente.\n\nSe necessário, ative o Bridgey em Acessibilidade, volte e confirme. Pare o compartilhamento para revogar o acesso.</string>
+    <string name="phone_control_allow">Permitir desta vez</string>
+    <string name="phone_control_settings">Abrir Acessibilidade</string>
     <string name="screen_notify">Ative as notificações para poder parar o compartilhamento.</string>
     <string name="remote_settings_title">Controle do Mac</string>
     <string name="remote_settings_note">Ative o controle remoto no Mac e permita este telefone em Dispositivos pareados. O Mac mostra a sessão e pode encerrá-la.</string>
@@ -290,5 +298,5 @@
     <string name="screen_invite_open">Abra o Bridgey para ver a tela do Mac ou recusar.</string>
     <string name="screen_invite_body">%1$s quer compartilhar a tela com você. A tela do seu celular continua privada.</string>
     <string name="screen_decline">Recusar</string>
-    <string name="screen_confirm_send">%1$s está pronto. Escolha o que compartilhar na janela do Android.</string>
+    <string name="screen_confirm_send">Compartilhe com %1$s. Inicie o compartilhamento e escolha o que mostrar no Android. Macs atualizados abrem a janela automaticamente.</string>
 </resources>

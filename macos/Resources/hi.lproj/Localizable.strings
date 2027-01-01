@@ -166,6 +166,10 @@
 "ui.mac_screen_phone_start" = "फ़ोन पर Bridgey में “%@” पर टैप करें और Android के अनुरोध की पुष्टि करें।";
 "ui.mac_screen_warning" = "सूचनाओं समेत पूरी स्क्रीन दिखाई देगी।";
 "ui.mac_display" = "पूरी स्क्रीन";
+"ui.mac_windows" = "विंडो";
+"ui.mac_displays" = "डिस्प्ले";
+"ui.mac_phone_paused" = "फ़ोन पर ऐप खोलें";
+"ui.mac_phone_control" = "क्लिक या ड्रैग करें";
 "ui.mac_window" = "विंडो";
 "ui.mac_pick_window" = "शेयर करने के लिए स्क्रीन या विंडो चुनें।";
 "ui.mac_window_warning" = "सिर्फ़ चुनी हुई विंडो दिखाई देगी।";

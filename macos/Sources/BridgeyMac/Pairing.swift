@@ -1952,7 +1952,7 @@ final class PairingCoordinator: ObservableObject {
             case let kind where kind.hasPrefix("input."):
                 receiveRemoteInput(message, in: current)
             case "screen.offer", "screen.accept", "screen.hevc.offer", "screen.hevc.accept", "screen.hevc.failed",
-                "screen.frame", "screen.ack", "screen.stop":
+                "screen.frame", "screen.ack", "screen.stop", "screen.touch.ready", "screen.touch.paused":
                 guard current.relay == nil, current.bluetooth == nil, case .connected = state,
                       let id = message.messageId, current.acceptMessageID(id) else { return }
                 screen.receive(message, from: current)
@@ -2149,6 +2149,8 @@ final class PairingCoordinator: ObservableObject {
         })
         features["screen_v1"] = !current.legacy07 && current.relay == nil && current.bluetooth == nil
         features[VideoUnit.capability] = features["screen_v1"] == true && HEVC.canDecode
+        features["screen_touch_v1"] = features["screen_v1"] == true
+        features["screen_auto_view_v1"] = features["screen_v1"] == true
         features[BlockFrame.capability] = !current.legacy07
         if current.relay != nil { features[RelayConfiguration.extendedFlag] = current.extendedRelay }
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(name: deviceName, version: 1, features: features)),
@@ -2887,6 +2889,7 @@ struct PairingMessage: Codable {
     var sequence: Int64? = nil
     var manualPairing: Bool? = nil
     var block: Data? = nil
+    var touch: String? = nil
 }
 
 enum PairingError: Error { case invalidMessage, cancelled }

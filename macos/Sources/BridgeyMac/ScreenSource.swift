@@ -77,6 +77,14 @@ struct ShareSource: Identifiable {
     let id: ShareTarget
     let label: String
 
+    static func filtered(_ choices: [Self], displays: Bool, query: String) -> [Self] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return choices.filter {
+            if displays { return $0.id.displayID != nil }
+            return $0.id.displayID == nil && (term.isEmpty || $0.label.localizedCaseInsensitiveContains(term))
+        }
+    }
+
     static func permits(_ id: ShareTarget?, in sources: [ShareSource]) -> Bool {
         guard let id else { return false }
         return sources.contains { $0.id == id }

@@ -32,10 +32,31 @@ Build 58 adds view-only sharing. Every session requires consent and ends
 when the connection closes. When sharing a display, visible notifications
 from other apps can appear in the stream. In build 62, select a single
 Mac window to limit capture. Opening the Android invitation still requires
-an explicit tap to start viewing.
+an explicit tap to start viewing. From build 64, a trusted Mac opens
+a phone share automatically when the first frame arrives. Make sure the
+Mac is in a private place before starting the share.
+
 Build 59 adds a separate, default-off permission for a trusted phone to
 control the Mac over LAN. Both features are unavailable over Bluetooth
-and Relay. A screen-sharing session grants no input privileges.
+and Relay. A screen-sharing session alone grants no input privileges.
+
+### Control from Mac in build 64
+
+On Android 14 or later, the phone user can separately approve direct
+taps and swipes from the paired Mac for one full-screen LAN projection.
+Android Accessibility must be enabled locally. The service uses gesture
+dispatch and the foreground package name during control to suppress
+input in Bridgey and known system surfaces. It cannot retrieve the
+window tree. It does not record or transmit app names through the input
+protocol. Shared pixels can still contain private information.
+
+Treat the Mac operator as able to act in any visible app. The package
+filter cannot identify every sensitive dialog or vendor-specific screen.
+Do not enter passwords, handle payments or open sensitive content while
+control is active. Stop sharing on the phone or lock it to end control.
+The system accessibility switch can remain enabled, but a new session
+requires fresh approval. Revoke the service in Android Accessibility
+settings when no longer needed.
 
 Remote control can affect the focused app and other windows. Grant access
 only to a phone you trust. Stop on the Mac or press Control-Option-Escape

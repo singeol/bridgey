@@ -13,12 +13,11 @@ struct ScreenSourcePicker: View {
     @State private var refresh = UUID()
     @State private var failed = false
     @State private var query = ""
+    @State private var displays = false
 
     private var changing: Bool { share.phase == .sending }
     private var options: [ShareSource] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if term.isEmpty { return choices }
-        return choices.filter { $0.label.localizedCaseInsensitiveContains(term) || $0.title.localizedCaseInsensitiveContains(term) }
+        ShareSource.filtered(choices, displays: displays, query: query)
     }
     private var valid: Bool { ShareSource.permits(selected, in: options) }
 
@@ -26,40 +25,55 @@ struct ScreenSourcePicker: View {
         VStack(spacing: 0) {
             header
             Divider()
-            gallery.frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .controlBackgroundColor))
+            GeometryReader { area in
+                gallery.frame(width: area.size.width, height: area.size.height)
+            }
+            .background(Color(nsColor: .controlBackgroundColor))
+            .clipped()
             Divider()
-            footer
+            footer.fixedSize(horizontal: false, vertical: true)
         }
         .task(id: refresh) { await load() }
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: changing ? "pause.fill" : "rectangle.on.rectangle")
-                .font(.title2).foregroundStyle(Color.accentColor)
-                .frame(width: 38, height: 38).background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(changing ? L10n.text("ui.mac_change_title", fallback: "Change what you share")
-                     : L10n.text("ui.screen_share", fallback: "Share screen")).font(.title3.bold())
-                Label(share.peer, systemImage: "iphone").font(.callout).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(L10n.text("ui.mac_find_window", fallback: "Find a window"), text: $query).textFieldStyle(.plain)
-                if !query.isEmpty {
-                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).help(L10n.text("ui.clearSearch", fallback: "Clear search"))
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: changing ? "pause.fill" : "rectangle.on.rectangle")
+                    .font(.title2).foregroundStyle(Color.accentColor)
+                    .frame(width: 38, height: 38).background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(changing ? L10n.text("ui.mac_change_title", fallback: "Change what you share")
+                         : L10n.text("ui.screen_share", fallback: "Share screen")).font(.title3.bold())
+                    Label(share.peer, systemImage: "iphone").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
+                Spacer()
+                Button { refresh = UUID() } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(.borderless)
+                    .help(L10n.text("ui.mac_sources_refresh", fallback: "Refresh windows"))
+                    .accessibilityLabel(L10n.text("ui.mac_sources_refresh", fallback: "Refresh windows"))
             }
-            .padding(8).frame(width: 190)
-            .background(.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
-            Button { refresh = UUID() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless)
-                .help(L10n.text("ui.mac_sources_refresh", fallback: "Refresh windows"))
-                .accessibilityLabel(L10n.text("ui.mac_sources_refresh", fallback: "Refresh windows"))
-        }.padding(.horizontal, 22).padding(.vertical, 16)
+            HStack(spacing: 12) {
+                Picker("", selection: Binding(get: { displays }, set: { displays = $0; selected = nil })) {
+                    Text(L10n.text("ui.mac_windows", fallback: "Windows")).tag(false)
+                    Text(L10n.text("ui.mac_displays", fallback: "Displays")).tag(true)
+                }
+                .labelsHidden().pickerStyle(.segmented).frame(maxWidth: 270)
+                Spacer(minLength: 0)
+                if !displays {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField(L10n.text("ui.mac_find_window", fallback: "Find a window"), text: $query).textFieldStyle(.plain)
+                        if !query.isEmpty {
+                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                                .buttonStyle(.plain).help(L10n.text("ui.clearSearch", fallback: "Clear search"))
+                        }
+                    }
+                    .padding(7).frame(maxWidth: 210)
+                    .background(.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }.frame(height: 30)
+        }.padding(.horizontal, 20).padding(.vertical, 12)
     }
 
     @ViewBuilder private var gallery: some View {
@@ -68,23 +82,24 @@ struct ScreenSourcePicker: View {
                 .multilineTextAlignment(.center).padding()
         } else if let snapshot {
             if options.isEmpty {
-                Text(L10n.text("ui.mac_empty_windows", fallback: "No matching windows")).foregroundStyle(.secondary)
+                Text(displays ? L10n.text("ui.mac_no_source", fallback: "No display available.")
+                     : L10n.text("ui.mac_empty_windows", fallback: "No matching windows")).foregroundStyle(.secondary)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 193), spacing: 14)], spacing: 15) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: displays ? 250 : 193), spacing: 14)], spacing: 15) {
                         ForEach(options) { source in
                             SourceTile(source: source, snapshot: snapshot, selected: selected == source.id) {
                                 selected = source.id
                             }
                         }
                     }.padding(20)
-                }.id(refresh)
+                }.id(refresh).id(displays)
             }
         } else { ProgressView() }
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 7) {
             if changing {
                 Label(L10n.text("ui.mac_share_paused", fallback: "Paused. Your phone still shows the last frame."),
                       systemImage: "pause.circle.fill").font(.callout).foregroundStyle(.secondary)
@@ -109,8 +124,8 @@ struct ScreenSourcePicker: View {
                 }
                 .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 .disabled(!valid || selected == share.approved)
-            }.controlSize(.large)
-        }.padding(.horizontal, 22).padding(.vertical, 16)
+            }.controlSize(.regular).padding(.top, 4)
+        }.padding(.horizontal, 20).padding(.vertical, 12)
     }
 
     private var hint: String {
@@ -127,7 +142,12 @@ struct ScreenSourcePicker: View {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
             guard !Task.isCancelled else { return }
             choices = ShareSource.list(content)
-            selected = share.approved
+            if let approved = share.approved {
+                displays = approved.displayID != nil
+                selected = approved
+            } else {
+                selected = nil
+            }
             snapshot = content
         } catch {
             if !Task.isCancelled { failed = true }

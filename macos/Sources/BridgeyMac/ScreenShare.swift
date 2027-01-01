@@ -4,10 +4,10 @@ import ImageIO
 import ScreenCaptureKit
 import SwiftUI
 
-// View-only display sharing. A remote offer can open a viewing prompt only.
+// A phone offer can start a viewer only. It never authorizes capture or input on this Mac.
 @MainActor
 final class ScreenShare: ObservableObject {
-    enum Phase { case off, ready, confirm, invited, offered, sending, viewing, failed }
+    enum Phase { case off, ready, confirm, offered, sending, viewing, failed }
     @Published private(set) var phase: Phase = .off
     @Published private(set) var image: NSImage?
     private weak var session: Session?
@@ -15,7 +15,11 @@ final class ScreenShare: ObservableObject {
     private var next: Int64 = 0
     private var waiting = false
     private var capture: DisplayStream?
-    private var panel: NSPanel?
+    private var panel: SharePanel?
+    private var touchTicket: String?
+    private var touchSequence: Int64 = 0
+    @Published private(set) var canTouch = false
+    @Published private(set) var touchPaused = false
     private let indicator = ScreenSharingIndicator()
     private(set) var approved: ShareTarget?
     private var canvas = ShareCanvas()
@@ -69,6 +73,10 @@ final class ScreenShare: ObservableObject {
         next = 0
         token = ""
         approved = nil
+        touchTicket = nil
+        canTouch = false
+        touchPaused = false
+        touchSequence = 0
         canvas = ShareCanvas()
         missingSource = false
         indicator.hide()
@@ -99,6 +107,7 @@ final class ScreenShare: ObservableObject {
             if let panel { panel.makeKeyAndOrderFront(nil) } else { showControls() }
             return
         }
+        if phase == .viewing && panel == nil { showPanel(); return }
         guard phase == .ready else { panel?.orderFrontRegardless(); return }
         begin(.confirm, UUID().uuidString.lowercased())
     }
@@ -150,12 +159,11 @@ final class ScreenShare: ObservableObject {
         token = id
         codecError = false
         showPanel()
-        if mode == .invited { expireOffer(id) }
     }
 
     private func expireOffer(_ id: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
-            guard let self, self.token == id, self.phase == .invited || self.phase == .offered else { return }
+            guard let self, self.token == id, self.phase == .offered || (self.phase == .viewing && self.image == nil) else { return }
             self.stop()
         }
     }
@@ -165,6 +173,7 @@ final class ScreenShare: ObservableObject {
         if image == nil { measure(token, since: now) }
         displayed += 1
         image = frame
+        if panel == nil { showPanel() }
     }
 
     private func measure(_ id: String, since: Int64) {
@@ -178,13 +187,14 @@ final class ScreenShare: ObservableObject {
         }
     }
 
-    func approve() {
-        if phase == .invited {
-            phase = .viewing
-            showPanel()
-            if hevc { decoder = HEVCDecoder() }
-            send(hevc ? "hevc.accept" : "accept")
-        }
+    func sendGesture(_ gesture: String) {
+        guard phase == .viewing, image != nil, canTouch, let touchTicket,
+              let session, session.bluetooth == nil, session.relay == nil,
+              session.localConfirmed, session.remoteConfirmed, !session.legacy07 else { return }
+        touchSequence += 1
+        session.send(PairingMessage(kind: "screen.touch", sessionId: session.id,
+            messageId: UUID().uuidString.lowercased(), transferId: token, sequence: touchSequence,
+            touch: touchTicket + "," + gesture))
     }
 
     func receive(_ m: PairingMessage, from current: Session) {
@@ -194,7 +204,14 @@ final class ScreenShare: ObservableObject {
             if phase == .ready {
                 hevc = m.kind == "screen.hevc.offer"
                 if hevc && !HEVC.canDecode { send("hevc.failed", id: id); reset(); return }
-                begin(.invited, id)
+                // Only an authenticated direct peer can bind. Wait for the first
+                // frame before showing a window, so cancelling on Android stays silent.
+                token = id
+                codecError = false
+                phase = .viewing
+                if hevc { decoder = HEVCDecoder() }
+                send(hevc ? "hevc.accept" : "accept")
+                expireOffer(id)
             }
             else if id != token { send("stop", id: id) }
             return
@@ -205,6 +222,20 @@ final class ScreenShare: ObservableObject {
         }
         guard token == id else { return }
         switch m.kind {
+        case "screen.touch.paused" where phase == .viewing:
+            touchTicket = nil
+            if canTouch { canTouch = false }
+            if !touchPaused { touchPaused = true }
+        case "screen.touch.ready" where phase == .viewing:
+            guard let ticket = m.touch, UUID(uuidString: ticket)?.uuidString.lowercased() == ticket else { return }
+            touchTicket = ticket
+            if touchPaused { touchPaused = false }
+            if !canTouch { canTouch = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                guard let self, self.token == id, self.touchTicket == ticket else { return }
+                self.touchTicket = nil
+                self.canTouch = false
+            }
         case "screen.stop": reset()
         case "screen.hevc.failed" where hevc:
             videoFailure(notifyPeer: false)
@@ -332,24 +363,43 @@ final class ScreenShare: ObservableObject {
     }
 
     private func showPanel() {
-        let window = panel ?? NSPanel(contentRect: .zero, styleMask: [.titled, .nonactivatingPanel],
-                                      backing: .buffered, defer: false)
-        window.title = "Bridgey"
-        window.level = .floating
+        let choosing = phase == .confirm || phase == .sending
+        let viewing = phase == .viewing
+        var style: NSWindow.StyleMask = [.titled, .nonactivatingPanel, .closable]
+        if choosing || viewing { style.insert(.resizable) }
+        let window = SharePanel(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
+        window.title = viewing ? peer : "Bridgey"
+        window.level = viewing ? .normal : .floating
         window.hidesOnDeactivate = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
-        if phase == .confirm || phase == .sending {
+        window.delegate = window
+        let bounds = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) }
+            ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 800, height: 640)
+        let size: CGSize
+        if choosing {
             let id = UUID()
             chooser = id
-            window.contentView = FirstClickHostingView(rootView: ScreenSourcePicker(share: self, id: id))
-            let bounds = NSScreen.main?.visibleFrame.size ?? NSSize(width: 720, height: 640)
-            window.setContentSize(NSSize(width: min(708, bounds.width - 32), height: min(562, bounds.height - 70)))
+            let host = FirstClickHostingView(rootView: ScreenSourcePicker(share: self, id: id))
+            // Do not let an async grid's ideal height resize the NSPanel.
+            host.sizingOptions = []
+            window.contentView = host
+            window.onClose = { [weak self] in self?.cancelChooser(id) }
+            size = CGSize(width: 710, height: 615)
         } else {
-            window.contentView = NSHostingView(rootView: ScreenPanel(share: self))
-            window.setContentSize(phase == .viewing ? NSSize(width: 480, height: 540) : NSSize(width: 380, height: 210))
+            let host = NSHostingView(rootView: ScreenPanel(share: self))
+            host.sizingOptions = []
+            window.contentView = host
+            window.onClose = { [weak self] in self?.stop() }
+            size = viewing ? CGSize(width: 440, height: 740) : CGSize(width: 380, height: 210)
         }
-        if panel == nil || phase == .viewing { window.center() }
+        let outer = window.frameRect(forContentRect: CGRect(origin: .zero, size: size))
+        let frame = ScreenLayout.frame(outer.size, in: bounds)
+        if viewing || choosing {
+            window.minSize = CGSize(width: min(frame.width, choosing ? 584 : 300),
+                                    height: min(frame.height, choosing ? 415 : 250))
+        }
+        window.setFrame(frame, display: false)
         panel = window
         if chooser != nil { window.makeKeyAndOrderFront(nil) }
         window.orderFrontRegardless()
@@ -361,7 +411,8 @@ struct ScreenButton: View {
     var body: some View {
         if share.phase != .off && share.phase != .sending {
             Button(action: share.prompt) {
-                Label(L10n.text("ui.screen_share", fallback: "Share screen"), systemImage: "rectangle.on.rectangle")
+                Label(share.phase == .viewing ? L10n.text("ui.screen_view", fallback: "View shared screen")
+                      : L10n.text("ui.screen_share", fallback: "Share screen"), systemImage: "rectangle.on.rectangle")
             }
         }
     }
@@ -370,17 +421,18 @@ struct ScreenButton: View {
 private struct ScreenPanel: View {
     @ObservedObject var share: ScreenShare
     var body: some View {
+        if share.phase == .viewing, let image = share.image {
+            PhoneViewer(share: share, image: image)
+        } else {
+            statusPanel
+        }
+    }
+
+    private var statusPanel: some View {
         VStack(spacing: 12) {
             Label(share.peer, systemImage: "display").font(.headline).lineLimit(1)
             switch share.phase {
-            case .invited:
-                Button(L10n.text("ui.screen_view", fallback: "View shared screen"), action: share.approve)
             case .viewing:
-                if let image = share.image {
-                    Text((share.hevc ? "H.265" : "JPEG") + (share.fps.map { " · \($0) FPS" } ?? ""))
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    Image(nsImage: image).resizable().scaledToFit()
-                } else {
                     Image(systemName: "hand.tap").font(.largeTitle).foregroundStyle(.secondary)
                         .accessibilityHidden(true).padding(.top, 8)
                     Text(L10n.format("ui.mac_screen_phone_start",
@@ -388,7 +440,6 @@ private struct ScreenPanel: View {
                         L10n.text("ui.screen_start", fallback: "Start sharing")))
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 320).padding(.bottom, 8)
-                }
             case .offered:
                 Text(L10n.format("ui.screen_wait", fallback: "On your phone, open Bridgey and tap “%@”.",
                                  L10n.text("ui.screen_view", fallback: "View shared screen")))

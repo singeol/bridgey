@@ -249,6 +249,14 @@ final class MacInteropPeer {
                     session.send(PairingMessage(kind: starting ? "input.session.started" : "input.session.stop",
                         sessionId: session.id, messageId: UUID().uuidString.lowercased(),
                         nonce: box.nonce, ciphertext: box.ciphertext))
+                case "screen.touch.ready":
+                    guard self.scenario == .lanFiles, let ticket = message.touch, UUID(uuidString: ticket) != nil,
+                          let gesture = ScreenLayout.gesture(from: CGPoint(x: 200, y: 300), to: CGPoint(x: 200, y: 150),
+                              in: CGRect(x: 50, y: 0, width: 300, height: 600), seconds: 0.25)
+                    else { Self.fail("phone gesture") }
+                    session.send(PairingMessage(kind: "screen.touch", sessionId: session.id,
+                        messageId: UUID().uuidString.lowercased(), transferId: message.transferId, sequence: 1,
+                        touch: ticket + "," + gesture))
                 case "screen.frame":
                     if self.scenario == .lanFiles, message.sequence == 1, let bytes = message.block {
                         if let unit = try assembly.append(bytes) {

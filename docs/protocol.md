@@ -164,12 +164,14 @@ by 25% on saturation or an ACK delay of 140 ms or more, at most once per
 ACKs within 85 ms, recover by 10% of the ceiling at most once per second.
 A missing ACK ends sharing after ten seconds.
 
-## View-only LAN sharing from build 58
+## LAN sharing from build 58
 
 An authenticated screen_v1 feature flag enables the Share screen button
 for a trusted LAN peer. No Bluetooth or relay message list includes screen
-commands. The sender chooses to share, the receiver explicitly accepts
-viewing and the sender authorizes local capture. Screen offers cannot
+commands. The sender chooses to share and authorizes local capture.
+Android viewers accept an invitation. From build 64 a trusted Mac
+automatically acknowledges a phone offer and shows the viewer only after
+a decoded frame. Older Mac receivers still ask the user to accept. Screen offers cannot
 request capture of the other endpoint. Match the current connection and
 a fresh stream UUID in transferId. Only one direction may be active.
 
@@ -205,6 +207,27 @@ requires a new local selection. Both paths revalidate the source and
 discard callbacks from older captures. The stream ID, frame sequence
 and output dimensions stay fixed for Android 61–62 compatibility, with
 a new keyframe for each H.265 source.
+
+### Optional phone gestures in build 64
+
+Mac advertises `screen_auto_view_v1` and `screen_touch_v1` over the authenticated
+direct LAN channel. Android requires an affirmative choice on the phone
+for each outgoing full-display session, the system capture prompt and
+a connected accessibility service. Window-only sharing uses the ordinary
+view-only path. No message can turn phone control on.
+
+An eligible Android sender issues a fresh UUID ticket approximately
+once per second in the touch field of screen.touch.ready. On pause,
+screen.touch.paused invalidates outstanding tickets. A Mac click or
+drag produces one screen.touch message for the current transferId, with
+an increasing sequence and six comma-separated fields in touch. They
+are the ticket, start x and y, end x and y (0–10000 relative to the
+image, top left origin) and duration (50–450 ms). Only the most recent
+two tickets under two seconds old are valid. Gestures outside the image,
+out of order or too frequent are discarded. The service rechecks the
+projection, screen lock and current foreground restrictions before
+dispatch. There is no queue for later playback. Ending the stream clears
+all tickets and the grant.
 
 Before release, verify OS consent denial, stopping via system controls,
 display changes, connection loss, permission revocation and cleanup on

@@ -166,6 +166,10 @@
 "ui.mac_screen_phone_start" = "Sur votre téléphone, touchez « %@ » dans Bridgey et acceptez la demande d’Android.";
 "ui.mac_screen_warning" = "Tout l’écran sera visible, y compris les notifications.";
 "ui.mac_display" = "Écran";
+"ui.mac_windows" = "Fenêtres";
+"ui.mac_displays" = "Écrans";
+"ui.mac_phone_paused" = "Ouvrez une app sur le téléphone";
+"ui.mac_phone_control" = "Cliquer ou glisser";
 "ui.mac_window" = "Fenêtre";
 "ui.mac_pick_window" = "Sélectionnez un écran ou une fenêtre à partager.";
 "ui.mac_window_warning" = "Seule la fenêtre sélectionnée sera visible.";

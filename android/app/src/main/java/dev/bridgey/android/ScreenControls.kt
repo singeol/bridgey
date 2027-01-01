@@ -4,6 +4,12 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
+import android.media.projection.MediaProjectionConfig
+import android.os.Build
+import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import android.widget.Toast
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -12,6 +18,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,36 +33,97 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 @Composable
-internal fun ScreenControls(share: ScreenShare) {
+internal fun ScreenControls(share: ScreenShare, peerName: String) {
     val state by share.state.collectAsState()
-    val token = state.token
     when (state.phase) {
         ScreenPhase.READY -> {
             var choose by remember { mutableStateOf(false) }
             Column {
                 if (state.retry) Text(stringResource(R.string.video_retry))
-                OutlinedButton(onClick = { if (state.video) choose = true else share.request() }) {
-                    Text(stringResource(R.string.screen_share) + if (state.video) " · H.265" else " · JPEG")
-                }
-                DropdownMenu(expanded = choose && state.video, onDismissRequest = { choose = false }) {
-                    for (preset in VideoPreset.entries) {
-                        DropdownMenuItem(text = {
-                            Text(stringResource(if (preset == VideoPreset.SPEED) R.string.video_speed else R.string.video_quality))
-                        }, onClick = {
-                            choose = false
-                            share.request(preset)
-                        })
-                    }
+                FilledTonalButton(onClick = { choose = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.screen_share))
                 }
             }
+            if (choose) PhoneSharePicker(share, peerName, state) { choose = false }
         }
-        ScreenPhase.OFFERED, ScreenPhase.SENDING -> Column {
-            if (state.phase == ScreenPhase.OFFERED) Text(stringResource(R.string.screen_wait))
-            else Text(stringResource(R.string.screen_sending), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.screen_stop)) }
+        ScreenPhase.OFFERED, ScreenPhase.SENDING, ScreenPhase.CONSENT -> Column {
+            if (state.phase == ScreenPhase.SENDING) {
+                Text(stringResource(if (state.control) R.string.phone_control_active else R.string.screen_sending),
+                    color = MaterialTheme.colorScheme.error)
+                if (state.control) Text(stringResource(R.string.phone_control_hint))
+            } else {
+                Text(stringResource(if (state.autoView) R.string.screen_connecting else R.string.screen_wait))
+            }
+            OutlinedButton(onClick = { share.stop(state.token) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.screen_stop))
+            }
         }
         else -> Unit
     }
+}
+
+@Composable
+private fun PhoneSharePicker(share: ScreenShare, peer: String, status: ScreenStatus, close: () -> Unit) {
+    val context = LocalContext.current
+    var preset by remember { mutableStateOf(VideoPreset.SPEED) }
+    var consent by remember { mutableStateOf(false) }
+    var control by remember { mutableStateOf(false) }
+    val available by PhoneControlService.available.collectAsState()
+    LaunchedEffect(available) { if (!available) control = false }
+    if (consent) {
+        AlertDialog(
+            onDismissRequest = { consent = false },
+            title = { Text(stringResource(R.string.phone_control_name)) },
+            text = {
+                Text(stringResource(R.string.phone_control_disclosure, peer), Modifier.verticalScroll(rememberScrollState()))
+            },
+            confirmButton = {
+                Button(onClick = {
+                    consent = false
+                    if (available) control = true
+                    else runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        .onFailure { Toast.makeText(context, R.string.phone_control_settings, Toast.LENGTH_LONG).show() }
+                }) { Text(stringResource(if (available) R.string.phone_control_allow else R.string.phone_control_settings)) }
+            },
+            dismissButton = { TextButton(onClick = { consent = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.screen_share)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.screen_confirm_send, peer))
+                if (status.video) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (choice in VideoPreset.entries) {
+                            FilterChip(selected = preset == choice, onClick = { preset = choice },
+                                label = { Text(stringResource(if (choice == VideoPreset.SPEED)
+                                    R.string.video_speed else R.string.video_quality)) })
+                        }
+                    }
+                }
+                if (status.touchAvailable && Build.VERSION.SDK_INT >= 34) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.phone_control_name), Modifier.weight(1f))
+                        Switch(checked = control, onCheckedChange = {
+                            if (it) consent = true else control = false
+                        })
+                    }
+                    if (control) Text(stringResource(R.string.phone_control_hint))
+                }
+                if (!status.autoView) Text(stringResource(R.string.screen_wait))
+            }
+        },
+        confirmButton = {
+            Button(enabled = !control || available, onClick = {
+                close()
+                share.request(preset, control)
+            }) { Text(stringResource(R.string.screen_start)) }
+        },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -62,6 +131,7 @@ internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
     val context = LocalContext.current
     val state by share.state.collectAsState()
     var pending by rememberSaveable { mutableStateOf("") }
+    var launched by rememberSaveable { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val id = pending
         pending = ""
@@ -73,6 +143,32 @@ internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
         } else share.stop(id)
     }
     val token = state.token
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // CONSENT is reachable only from this phone's own Start action. Never
+    // relaunch the system picker on recomposition or from a background offer.
+    LaunchedEffect(token, state.phase, lifecycle) {
+        if (state.phase != ScreenPhase.CONSENT || lifecycle != Lifecycle.State.RESUMED ||
+            launched == token || pending.isNotEmpty() || share.state.value != state) return@LaunchedEffect
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        if (!notifications.areNotificationsEnabled() || notifications.getNotificationChannel("screen")?.importance == 0) {
+            Toast.makeText(context, R.string.screen_notify, Toast.LENGTH_LONG).show()
+            share.stop(token)
+            return@LaunchedEffect
+        }
+        runCatching {
+            val manager = context.getSystemService(MediaProjectionManager::class.java)
+            val intent = if (state.control) {
+                if (Build.VERSION.SDK_INT < 34 || PhoneControlService.current == null) error("Control unavailable")
+                manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            } else manager.createScreenCaptureIntent()
+            pending = token
+            launched = token
+            launcher.launch(intent)
+        }.onFailure {
+            pending = ""
+            share.stop(token)
+        }
+    }
     when (state.phase) {
         ScreenPhase.INVITED -> AlertDialog(
             onDismissRequest = { share.stop(token) },
@@ -83,29 +179,6 @@ internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
             },
             dismissButton = {
                 TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.screen_decline)) }
-            },
-        )
-        ScreenPhase.CONSENT -> AlertDialog(
-            onDismissRequest = { share.stop(token) },
-            title = { Text(stringResource(R.string.screen_start)) },
-            text = { Text(stringResource(R.string.screen_confirm_send, peerName)) },
-            confirmButton = {
-                Button(enabled = pending.isEmpty(), onClick = {
-                    val notifications = context.getSystemService(NotificationManager::class.java)
-                    if (!notifications.areNotificationsEnabled() || notifications.getNotificationChannel("screen")?.importance == 0) {
-                        Toast.makeText(context, R.string.screen_notify, Toast.LENGTH_LONG).show()
-                    } else {
-                        pending = token
-                        val manager = context.getSystemService(MediaProjectionManager::class.java)
-                        runCatching { launcher.launch(manager.createScreenCaptureIntent()) }.onFailure {
-                            pending = ""
-                            share.stop(token)
-                        }
-                    }
-                }) { Text(stringResource(R.string.screen_start)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { share.stop(token) }) { Text(stringResource(R.string.cancel)) }
             },
         )
         ScreenPhase.VIEWING -> Dialog(onDismissRequest = { share.stop(token) },

@@ -933,6 +933,7 @@ private fun DeviceScreen(
                     onPing = pairing::sendPing,
                 )
             }
+            item(key = "phone-screen-" + connected.deviceId) { ScreenControls(pairing.screen, connected.peerName) }
             if (enabledFeatures[BridgeyFeature.LINKS] == true || enabledFeatures[BridgeyFeature.MEDIA] == true) {
                 item {
                     QuickActionsCard(pairing.quickActions, enabledFeatures[BridgeyFeature.LINKS] == true,
@@ -973,7 +974,6 @@ private fun DeviceScreen(
                     }
                 }
             }
-            item { ScreenControls(pairing.screen) }
             item {
                 val host = relay?.host
                 Text(

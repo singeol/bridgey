@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 internal enum class ScreenPhase { OFF, READY, OFFERED, INVITED, CONSENT, SENDING, VIEWING }
 internal data class ScreenStatus(val phase: ScreenPhase, val token: String = "", val image: Bitmap? = null,
     val video: Boolean = false, val preset: VideoPreset = VideoPreset.SPEED,
+    val touchAvailable: Boolean = false, val control: Boolean = false, val autoView: Boolean = false,
     val ratio: Float? = null, val retry: Boolean = false, val fps: Int? = null)
 
 // Session-bound consent. No received command can start local capture.
@@ -26,6 +27,10 @@ internal class ScreenShare(private val scope: CoroutineScope) {
     private val writes = Channel<Message>(48)
     private var sendVideo = false
     private var decodeVideo = false
+    private var touchAvailable = false
+    private var autoView = false
+    private var gate: PhoneGestureGate? = null
+    private var dispatch: ((PhoneGesture) -> Unit)? = null
     private var retry = false
     private var window = VideoWindow(VideoPreset.SPEED)
     private var assembly = VideoUnit.Assembly()
@@ -36,9 +41,12 @@ internal class ScreenShare(private val scope: CoroutineScope) {
 
     private fun ready() {
         receiver = null
+        gate = null
+        dispatch = null
         rendering.clear()
         assembly = VideoUnit.Assembly()
-        current.value = ScreenStatus(ScreenPhase.READY, video = sendVideo && !retry, retry = retry)
+        current.value = ScreenStatus(ScreenPhase.READY, video = sendVideo && !retry, retry = retry,
+            touchAvailable = touchAvailable, autoView = autoView)
     }
 
     init {
@@ -53,14 +61,20 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         }
     }
 
-    fun bind(id: String, sink: (Message) -> Boolean) = bind(id, false, false, sink)
+    fun bind(id: String, sink: (Message) -> Boolean) = bind(id, false, false, sink = sink)
 
-    @Synchronized fun bind(id: String, encode: Boolean, decode: Boolean, sink: (Message) -> Boolean) {
+    fun bind(id: String, encode: Boolean, decode: Boolean, sink: (Message) -> Boolean) =
+        bind(id, encode, decode, touch = false, autoView = false, sink = sink)
+
+    @Synchronized fun bind(id: String, encode: Boolean, decode: Boolean,
+        touch: Boolean, autoView: Boolean, sink: (Message) -> Boolean) {
         if (sid == id) return
         sid = id
         send = sink
         sendVideo = encode
         decodeVideo = decode
+        touchAvailable = touch
+        this.autoView = autoView
         retry = false
         ready()
     }
@@ -69,22 +83,24 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         sid = ""
         send = null
         receiver = null
+        gate = null
+        dispatch = null
         rendering.clear()
         assembly = VideoUnit.Assembly()
         current.value = ScreenStatus(ScreenPhase.OFF)
     }
 
-    private fun emit(kind: String, token: String, seq: Long? = null, block: ByteArray? = null) {
+    private fun emit(kind: String, token: String, seq: Long? = null, block: ByteArray? = null, touch: String? = null) {
         val message = Message("screen.$kind", sid, messageId = UUID.randomUUID().toString(),
-            transferId = token, sequence = seq, block = block)
+            transferId = token, sequence = seq, block = block, touch = touch)
         if (!writes.trySend(message).isSuccess) ready()
     }
 
-    private fun begin(phase: ScreenPhase, token: String, video: Boolean, preset: VideoPreset = VideoPreset.SPEED) {
+    private fun begin(phase: ScreenPhase, token: String, video: Boolean, preset: VideoPreset = VideoPreset.SPEED, control: Boolean = false) {
         waiting = false
         index = 0
         window = VideoWindow(preset)
-        current.value = ScreenStatus(phase, token, video = video, preset = preset)
+        current.value = ScreenStatus(phase, token, video = video, preset = preset, control = control, autoView = autoView)
         scope.launch {
             delay(60_000)
             synchronized(this@ScreenShare) {
@@ -93,11 +109,11 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         }
     }
 
-    @Synchronized fun request(preset: VideoPreset = VideoPreset.SPEED) {
-        if (current.value.phase != ScreenPhase.READY) return
+    @Synchronized fun request(preset: VideoPreset = VideoPreset.SPEED, control: Boolean = false) {
+        if (current.value.phase != ScreenPhase.READY || (control && !touchAvailable)) return
         val id = UUID.randomUUID().toString()
         val video = current.value.video
-        begin(ScreenPhase.OFFERED, id, video, preset)
+        begin(ScreenPhase.OFFERED, id, video, preset, control)
         emit(if (video) "hevc.offer" else "offer", id)
     }
 
@@ -166,6 +182,27 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         return true
     }
 
+    // Called only by the local projection service after a full-display grant.
+    @Synchronized fun enableGestures(token: String, deliver: (PhoneGesture) -> Unit): Boolean {
+        if (!matches(ScreenPhase.SENDING, token) || !current.value.control || !touchAvailable || gate != null) return false
+        gate = PhoneGestureGate()
+        dispatch = deliver
+        return true
+    }
+
+    @Synchronized fun refreshGestures(token: String, allowed: Boolean = true): Boolean {
+        if (!matches(ScreenPhase.SENDING, token)) return false
+        val input = gate ?: return false
+        if (!allowed) {
+            input.pause()
+            emit("touch.paused", token)
+            return true
+        }
+        val ticket = input.issue(now())
+        emit("touch.ready", token, touch = ticket)
+        return true
+    }
+
     @Synchronized fun frame(token: String, data: ByteArray) {
         if (!matches(ScreenPhase.SENDING, token) || current.value.video || waiting ||
             data.size !in 1..BlockFrame.MAX_BYTES) return
@@ -198,6 +235,11 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         }
         if (s.token != token) return
         when (m.kind) {
+            "screen.touch" -> {
+                if (s.phase != ScreenPhase.SENDING || !s.control) return
+                val gesture = gate?.accept(m.sequence ?: return, m.touch ?: return, now()) ?: return
+                dispatch?.invoke(gesture)
+            }
             "screen.stop" -> ready()
             "screen.hevc.failed" -> if (s.video) {
                 retry = true

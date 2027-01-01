@@ -253,6 +253,15 @@ class MacInteropTest {
         }
         if (route == "lanFiles") {
             val stream = id()
+            // Exercise the real LAN message codec without projecting or tapping a device.
+            val gate = PhoneGestureGate()
+            val ticket = gate.issue(1000)
+            assertTrue(session.send(Message("screen.touch.ready", session.id, messageId = id(), transferId = stream,
+                touch = ticket)))
+            val gesture = read("screen.touch")
+            assertEquals(stream, gesture.transferId)
+            assertEquals(PhoneGesture(5000, 5000, 5000, 2500, 250),
+                gate.accept(requireNotNull(gesture.sequence), requireNotNull(gesture.touch), 1010))
             val test = ByteArray(BlockFrame.MAX_BYTES) { (it * 13).toByte() }
             assertTrue(session.send(Message("screen.frame", session.id, messageId = id(), transferId = stream,
                 sequence = 0, block = test)))

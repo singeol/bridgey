@@ -197,12 +197,20 @@
     <string name="update_failed">Could not check for updates. Try again.</string>
     <string name="update_github_hint">Checks GitHub for a stable release only on request. GitHub receives your IP address.</string>
     <string name="update_play_hint">Checks Google Play only on request. Google receives device metadata.</string>
-    <string name="screen_share">Share screen</string>
+    <string name="screen_share">Show phone screen on Mac</string>
     <string name="screen_stop">Stop</string>
     <string name="screen_sending">Sharing your screen</string>
-    <string name="screen_wait">Waiting for the other device…</string>
+    <string name="screen_wait">On the Mac, accept the invitation to view your screen.</string>
     <string name="screen_view">View shared screen</string>
     <string name="screen_start">Start sharing</string>
+    <string name="screen_connecting">Connecting to your Mac…</string>
+    <string name="phone_control_name">Control from Mac</string>
+    <string name="phone_control_active">Mac can tap and swipe • Stop sharing to revoke</string>
+    <string name="phone_control_hint">Control requires the full screen. Open an app on your phone. Bridgey and system settings block input. Stop sharing to end access.</string>
+    <string name="phone_control_description">Apply taps and swipes from your paired Mac during a full-screen share you approve.</string>
+    <string name="phone_control_disclosure">Allow %1$s to tap and swipe across your phone for this session? Anyone using the Mac could send messages or make purchases.\n\nBridgey uses Android Accessibility to apply these gestures and check the foreground app locally to block sensitive screens. This service does not read text or send app names. The full screen is shared separately.\n\nIf needed, enable Bridgey in Accessibility, then return and confirm. Stop sharing to revoke access.</string>
+    <string name="phone_control_allow">Allow this session</string>
+    <string name="phone_control_settings">Open Accessibility</string>
     <string name="screen_notify">Enable Bridgey notifications to keep the Stop button available.</string>
     <string name="remote_settings_title">Mac remote control</string>
     <string name="remote_settings_note">The Mac must also turn on Remote control and allow this phone under Paired devices in Bridgey Settings. While you are in control the Mac shows it and can stop you at any time.</string>
@@ -290,5 +298,5 @@
     <string name="screen_invite_open">Open Bridgey to view the Mac screen or decline.</string>
     <string name="screen_invite_body">%1$s wants to share its screen with you. Your phone screen stays private.</string>
     <string name="screen_decline">Decline</string>
-    <string name="screen_confirm_send">%1$s is ready to watch. Choose what to share in the Android prompt.</string>
+    <string name="screen_confirm_send">Share with %1$s. Tap Start sharing, then choose what to show in Android. The Mac viewer opens automatically on updated Macs.</string>
 </resources>

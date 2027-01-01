@@ -1606,8 +1606,8 @@ class PairingCoordinator(
             // setting changes. Disabling Files blocks the next offer instead.
             "input.session.start", "input.session.started", "input.session.stop" -> receiveRemoteInput(current, message)
             "screen.offer", "screen.accept", "screen.hevc.offer", "screen.hevc.accept", "screen.hevc.failed",
-                "screen.frame", "screen.ack", "screen.stop" -> {
-                require(!current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
+                "screen.frame", "screen.ack", "screen.stop", "screen.touch" -> {
+                require(!current.legacy07 && !current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
                 if (current.acceptMessageId(requireNotNull(message.messageId))) screen.receive(message)
             }
             "files.chunk" -> receiveFileChunk(current, message)
@@ -2022,7 +2022,8 @@ class PairingCoordinator(
         if (session !== current) return
         current.binaryFiles = !current.legacy07 && values.opt(BlockFrame.CAPABILITY) == true
         if (!current.legacy07 && !current.bluetooth && current.relay == null && values.opt("screen_v1") == true) {
-            screen.bind(current.id, values.opt(VideoUnit.CAPABILITY) == true && HevcCodec.canEncode, HevcCodec.canDecode) { frame ->
+            screen.bind(current.id, values.opt(VideoUnit.CAPABILITY) == true && HevcCodec.canEncode, HevcCodec.canDecode,
+                touch = values.opt("screen_touch_v1") == true, autoView = values.opt("screen_auto_view_v1") == true) { frame ->
                 session === current && mutableState.value is PairingState.Connected && current.send(frame)
             }
         } else screen.disconnect()
@@ -2385,6 +2386,7 @@ internal data class Message(
     val sequence: Long? = null,
     val manualPairing: Boolean = false,
     val block: ByteArray? = null,
+    val touch: String? = null,
 ) {
     fun encode(): String = JSONObject().apply {
         put("kind", kind)
@@ -2399,6 +2401,7 @@ internal data class Message(
         nonce?.let { put("nonce", it) }
         ciphertext?.let { put("ciphertext", it) }
         transferId?.let { put("transferId", it) }
+        touch?.let { put("touch", it) }
         sequence?.let { put("sequence", it) }
         if (manualPairing) put("manualPairing", true)
     }.toString()
@@ -2418,6 +2421,7 @@ internal data class Message(
                 nonce = it.optString("nonce").takeIf(String::isNotEmpty),
                 ciphertext = it.optString("ciphertext").takeIf(String::isNotEmpty),
                 transferId = it.optString("transferId").takeIf(String::isNotEmpty),
+                touch = it.opt("touch") as? String,
                 manualPairing = it.optBoolean("manualPairing", false),
                 sequence = if (it.has("sequence")) it.getLong("sequence") else null,
             )

@@ -166,6 +166,10 @@
 "ui.mac_screen_phone_start" = "На телефоне нажмите «%@» в Bridgey и подтвердите запрос Android.";
 "ui.mac_screen_warning" = "Будет виден весь экран, включая уведомления.";
 "ui.mac_display" = "Весь экран";
+"ui.mac_windows" = "Окна";
+"ui.mac_displays" = "Дисплеи";
+"ui.mac_phone_paused" = "Откройте приложение на телефоне";
+"ui.mac_phone_control" = "Клики и свайпы";
 "ui.mac_window" = "Окно";
 "ui.mac_pick_window" = "Выберите экран или окно для показа.";
 "ui.mac_window_warning" = "Будет видно только выбранное окно.";

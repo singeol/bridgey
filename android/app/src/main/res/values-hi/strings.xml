@@ -197,12 +197,20 @@
     <string name="update_failed">जाँच नहीं हो सकी। फिर कोशिश करें।</string>
     <string name="update_github_hint">आपके कहने पर ही GitHub पर स्थिर वर्शन की जाँच होती है। GitHub को आपका आईपी पता मिलता है।</string>
     <string name="update_play_hint">आपके कहने पर ही Google Play पर जाँच होती है। Google को डिवाइस का मेटाडेटा मिलता है।</string>
-    <string name="screen_share">स्क्रीन शेयर करें</string>
+    <string name="screen_share">फ़ोन की स्क्रीन Mac पर दिखाएँ</string>
     <string name="screen_stop">रोकें</string>
     <string name="screen_sending">स्क्रीन शेयर हो रही है</string>
-    <string name="screen_wait">दूसरे डिवाइस का इंतज़ार है…</string>
+    <string name="screen_wait">Mac पर देखने का न्योता स्वीकार करें।</string>
     <string name="screen_view">शेयर की गई स्क्रीन देखें</string>
     <string name="screen_start">शेयर करना शुरू करें</string>
+    <string name="screen_connecting">Mac से कनेक्ट हो रहा है…</string>
+    <string name="phone_control_name">Mac से कंट्रोल</string>
+    <string name="phone_control_active">Mac टैप और स्वाइप कर सकता है। रोकने के लिए शेयरिंग बंद करें।</string>
+    <string name="phone_control_hint">पूरी स्क्रीन शेयर करें और फ़ोन पर ऐप खोलें। Bridgey और सिस्टम सेटिंग में कंट्रोल बंद है।</string>
+    <string name="phone_control_description">पूरी स्क्रीन शेयर करने की अनुमति मिलने पर जुड़े हुए Mac से टैप और स्वाइप करता है।</string>
+    <string name="phone_control_disclosure">इस सत्र के लिए %1$s से टैप और स्वाइप की अनुमति दें? Mac चलाने वाला व्यक्ति मैसेज भेज और खरीदारी कर सकता है।\n\nBridgey जेस्चर के लिए Android की सुलभता सेवा का इस्तेमाल करता है और संवेदनशील स्क्रीन पर इनपुट रोकने के लिए सक्रिय ऐप को स्थानीय रूप से जाँचता है। सेवा टेक्स्ट नहीं पढ़ती और ऐप के नाम नहीं भेजती। पूरी स्क्रीन अलग से शेयर होती है।\n\nज़रूरत हो तो सुलभता में Bridgey चालू करें, वापस आकर पुष्टि करें। ऐक्सेस हटाने के लिए शेयरिंग रोकें।</string>
+    <string name="phone_control_allow">इस बार अनुमति दें</string>
+    <string name="phone_control_settings">सुलभता खोलें</string>
     <string name="screen_notify">रोकने का बटन दिखाने के लिए सूचनाएँ चालू करें।</string>
     <string name="remote_settings_title">Mac का रिमोट कंट्रोल</string>
     <string name="remote_settings_note">Mac पर रिमोट कंट्रोल चालू करें और जुड़े डिवाइस में इस फ़ोन को अनुमति दें। Mac पर सत्र दिखता है और उसे कभी भी रोका जा सकता है।</string>
@@ -290,5 +298,5 @@
     <string name="screen_invite_open">Mac की स्क्रीन देखने या मना करने के लिए Bridgey खोलें।</string>
     <string name="screen_invite_body">%1$s अपनी स्क्रीन आपके साथ शेयर करना चाहता है। आपके फ़ोन की स्क्रीन निजी रहेगी।</string>
     <string name="screen_decline">मना करें</string>
-    <string name="screen_confirm_send">%1$s तैयार है। Android के डायलॉग में चुनें कि क्या शेयर करना है।</string>
+    <string name="screen_confirm_send">%1$s के साथ शेयर करें। शेयरिंग शुरू करें और Android में चुनें कि क्या दिखाना है। अपडेट किए हुए Mac पर विंडो अपने आप खुलेगी।</string>
 </resources>

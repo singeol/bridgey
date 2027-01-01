@@ -197,12 +197,20 @@
     <string name="update_failed">Не удалось проверить обновления. Попробуйте ещё раз.</string>
     <string name="update_github_hint">По запросу проверяем стабильные версии на GitHub. GitHub увидит ваш IP-адрес.</string>
     <string name="update_play_hint">Проверка в Google Play запускается вручную. Google получает метаданные устройства.</string>
-    <string name="screen_share">Поделиться экраном</string>
+    <string name="screen_share">Показать экран телефона на Mac</string>
     <string name="screen_stop">Остановить</string>
     <string name="screen_sending">Идёт показ вашего экрана</string>
-    <string name="screen_wait">Ждём подтверждения на другом устройстве…</string>
+    <string name="screen_wait">На Mac примите приглашение к просмотру.</string>
     <string name="screen_view">Смотреть экран</string>
     <string name="screen_start">Начать показ</string>
+    <string name="screen_connecting">Подключаемся к Mac…</string>
+    <string name="phone_control_name">Управление с Mac</string>
+    <string name="phone_control_active">Mac может нажимать и смахивать. Для отключения остановите показ.</string>
+    <string name="phone_control_hint">Нужен показ всего экрана. Откройте приложение на телефоне. В Bridgey и системных настройках управление заблокировано. Остановка показа отключит управление.</string>
+    <string name="phone_control_description">Передаёт нажатия и свайпы с привязанного Mac во время разрешённого вами показа всего экрана.</string>
+    <string name="phone_control_disclosure">Разрешить нажатия и свайпы с %1$s на время этого показа? Человек за Mac сможет, например, отправлять сообщения и совершать покупки.\n\nЧерез специальные возможности Android Bridgey выполняет эти жесты и локально проверяет название активного приложения, чтобы блокировать ввод в чувствительных окнах. Служба не читает текст и не отправляет названия приложений. Весь экран передаётся отдельно.\n\nПри необходимости включите Bridgey в специальных возможностях, вернитесь и подтвердите. Чтобы отозвать доступ, остановите показ.</string>
+    <string name="phone_control_allow">Разрешить на этот раз</string>
+    <string name="phone_control_settings">Открыть спецвозможности</string>
     <string name="screen_notify">Разреши уведомления Bridgey, чтобы кнопка остановки была доступна.</string>
     <string name="remote_settings_title">Удалённое управление Mac</string>
     <string name="remote_settings_note">На Mac тоже нужно включить удалённое управление и разрешить этот телефон в разделе Paired devices настроек Bridgey. Пока вы управляете, Mac это показывает и может остановить вас в любой момент.</string>
@@ -290,5 +298,5 @@
     <string name="screen_invite_open">Откройте Bridgey, чтобы посмотреть экран Mac или отклонить приглашение.</string>
     <string name="screen_invite_body">Устройство «%1$s» предлагает показать свой экран. Экран телефона останется виден только вам.</string>
     <string name="screen_decline">Отклонить</string>
-    <string name="screen_confirm_send">Устройство «%1$s» готово к просмотру. Выберите, что показывать, в системном окне Android.</string>
+    <string name="screen_confirm_send">Получатель — %1$s. Нажмите «Начать показ» и выберите, что показать, в системном окне Android. На обновлённом Mac просмотр откроется сам.</string>
 </resources>
