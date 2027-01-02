@@ -26,6 +26,7 @@ struct ChangeSharingButton: View {
 }
 
 private struct ScreenSharingPill: View {
+    @ObservedObject var indicator: ScreenSharingIndicator
     let window: Bool
     let change: () -> Void
     let stop: () -> Void
@@ -33,7 +34,13 @@ private struct ScreenSharingPill: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(.green).frame(width: 8, height: 8).accessibilityHidden(true)
+            Group {
+                if indicator.paused {
+                    Image(systemName: "pause.fill").foregroundStyle(.orange)
+                } else {
+                    Circle().fill(.green).frame(width: 8, height: 8).accessibilityHidden(true)
+                }
+            }.frame(width: 14)
             Label(window ? L10n.text("ui.mac_window", fallback: "Window") : L10n.text("ui.mac_display", fallback: "Display"),
                   systemImage: window ? "macwindow" : "display")
                 .font(.callout.weight(.medium))
@@ -57,14 +64,16 @@ private struct ScreenSharingPill: View {
 
 // Only an explicit user action can collapse the bar. Both actions stay in the menu.
 @MainActor
-final class ScreenSharingIndicator {
+final class ScreenSharingIndicator: ObservableObject {
+    @Published var paused = false
     private var panel: NSPanel?
 
     func show(target: ShareTarget, change: @escaping () -> Void, stop: @escaping () -> Void) {
         hide()
         guard let visible = (target.screen ?? NSScreen.main)?.visibleFrame else { return }
         let host = FirstClickHostingView(rootView: ScreenSharingPill(
-            window: target.displayID == nil, change: change, stop: stop, hide: { [weak self] in self?.hide() }))
+            indicator: self, window: target.displayID == nil, change: change, stop: stop,
+            hide: { [weak self] in self?.hide() }))
         let size = host.fittingSize
         let popup = RemoteControlIndicator.overlayPanel(size: size)
         popup.level = .statusBar

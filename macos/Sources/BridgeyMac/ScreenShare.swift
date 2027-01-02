@@ -15,6 +15,7 @@ final class ScreenShare: ObservableObject {
     private var next: Int64 = 0
     private var waiting = false
     private var capture: DisplayStream?
+    private var viewer = ViewerPause()
     private var panel: SharePanel?
     private var touchTicket: String?
     private var touchSequence: Int64 = 0
@@ -70,6 +71,8 @@ final class ScreenShare: ObservableObject {
         assembly = VideoUnit.Assembly()
         window = VideoWindow(preset)
         waiting = false
+        viewer = ViewerPause()
+        indicator.paused = false
         next = 0
         token = ""
         approved = nil
@@ -222,6 +225,22 @@ final class ScreenShare: ObservableObject {
         }
         guard token == id else { return }
         switch m.kind {
+        case "screen.viewer.pause" where phase == .sending:
+            guard approved != nil, let epoch = m.sequence, viewer.pause(epoch) else { return }
+            // Invalidate callbacks and ACK deadlines for pictures the viewer can
+            // no longer display. Keep the approved source and Stop controls.
+            indicator.paused = true
+            capture?.stop()
+            capture = nil
+            window = VideoWindow(preset)
+            if waiting { next += 1; waiting = false }
+        case "screen.viewer.resume" where phase == .sending:
+            guard approved != nil, let epoch = m.sequence, viewer.resume(epoch) else { return }
+            indicator.paused = false
+            // The ordered channel puts this barrier after the old stream's
+            // final block and before the new encoder's first keyframe.
+            send("viewer.resumed", sequence: epoch)
+            startDisplay(id)
         case "screen.touch.paused" where phase == .viewing:
             touchTicket = nil
             if canTouch { canTouch = false }
@@ -292,6 +311,8 @@ final class ScreenShare: ObservableObject {
     }
 
     private func startDisplay(_ id: String) {
+        guard phase == .sending, token == id, approved != nil, chooser == nil,
+              capture == nil, !viewer.paused else { return }
         let generation = UUID()
         let stream = DisplayStream(generation: generation, preset: hevc ? preset : nil, video: { [weak self] unit, key in
             DispatchQueue.main.async {

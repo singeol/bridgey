@@ -8,6 +8,7 @@ import android.media.projection.MediaProjectionConfig
 import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import android.widget.Toast
@@ -193,8 +194,14 @@ internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             VideoSurface(share, token, state.ratio ?: 16f / 9f)
                         }
-                    } else state.image?.let { Image(it.asImageBitmap(), stringResource(R.string.screen_view),
-                        Modifier.fillMaxWidth().weight(1f)) } ?: CircularProgressIndicator()
+                    } else {
+                        LifecycleResumeEffect(share, token) {
+                            share.jpegVisible(token, true)
+                            onPauseOrDispose { share.jpegVisible(token, false) }
+                        }
+                        state.image?.let { Image(it.asImageBitmap(), stringResource(R.string.screen_view),
+                            Modifier.fillMaxWidth().weight(1f)) } ?: CircularProgressIndicator()
+                    }
                 }
             }
         }
@@ -205,25 +212,58 @@ internal fun ScreenDialogs(share: ScreenShare, peerName: String) {
 @Composable
 private fun VideoSurface(share: ScreenShare, token: String, ratio: Float) {
     key(token) {
-        val callback = remember {
+        val callback = remember(share) {
             object : SurfaceHolder.Callback {
                 private var decoder: ScreenDecoder? = null
+                private var holder: SurfaceHolder? = null
+                private var resumed = false
+
+                // Lifecycle and Surface callbacks can arrive in either order. Some
+                // devices keep the surface alive while the phone is locked.
+                fun visible(value: Boolean) {
+                    resumed = value
+                    if (value) attach() else detach()
+                }
+
                 override fun surfaceCreated(holder: SurfaceHolder) {
-                    val live = ScreenDecoder(holder.surface, share, token)
+                    detach()
+                    this.holder = holder
+                    attach()
+                }
+
+                private fun attach() {
+                    val surface = holder?.surface ?: return
+                    if (!resumed || !surface.isValid || decoder != null) return
+                    val live = ScreenDecoder(surface, share, token)
                     decoder = live
-                    share.attach(token, live::accept)
+                    share.attach(token, live)
                 }
 
                 override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
                 override fun surfaceDestroyed(holder: SurfaceHolder) {
-                    decoder?.close()
+                    if (this.holder !== holder) return
+                    this.holder = null
+                    detach()
+                }
+
+                private fun detach() {
+                    val live = decoder ?: return
                     decoder = null
-                    share.stop(token)
+                    share.detach(token, live)
+                    live.close()
                 }
             }
         }
+        LifecycleResumeEffect(callback) {
+            callback.visible(true)
+            onPauseOrDispose { callback.visible(false) }
+        }
         AndroidView(factory = { context -> SurfaceView(context).apply { holder.addCallback(callback) } },
+            onRelease = { view ->
+                view.holder.removeCallback(callback)
+                callback.surfaceDestroyed(view.holder)
+            },
             modifier = Modifier.aspectRatio(ratio))
     }
 }

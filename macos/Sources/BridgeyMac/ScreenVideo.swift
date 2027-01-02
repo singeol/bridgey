@@ -1,5 +1,25 @@
 import Foundation
 
+// Scoped to a single, already accepted outgoing stream. A late resume for
+// a previous Android surface cannot restart a more recently paused stream.
+struct ViewerPause {
+    private(set) var paused = false
+    private var epoch: Int64 = 0
+
+    mutating func pause(_ sequence: Int64) -> Bool {
+        guard !paused, epoch < Int64.max, sequence == epoch + 1 else { return false }
+        epoch = sequence
+        paused = true
+        return true
+    }
+
+    mutating func resume(_ sequence: Int64) -> Bool {
+        guard paused, sequence == epoch else { return false }
+        paused = false
+        return true
+    }
+}
+
 enum VideoPreset {
     case speed, quality
     var edge: Int { self == .speed ? 960 : 1600 }

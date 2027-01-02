@@ -108,7 +108,7 @@ internal class ScreenEncoder(
 // decoded picture to the Surface, never just for receiving a packet.
 internal class ScreenDecoder(
     private val surface: Surface, private val share: ScreenShare, private val token: String,
-) : MediaCodec.Callback() {
+) : MediaCodec.Callback(), VideoReceiver {
     private val worker = HandlerThread("Bridgey HEVC").apply { start() }
     private val handler = Handler(worker.looper)
     private var decoder: MediaCodec? = null
@@ -119,10 +119,10 @@ internal class ScreenDecoder(
     @Volatile private var closed = false
 
     private fun guarded(action: () -> Unit) {
-        if (!closed) runCatching(action).onFailure { share.videoFailed(token) }
+        if (!closed) runCatching(action).onFailure { share.decoderFailed(token, this) }
     }
 
-    fun accept(seq: Long, unit: VideoUnit) {
+    override fun accept(seq: Long, unit: VideoUnit) {
         handler.post {
             guarded {
                 if (decoder == null) {
@@ -171,7 +171,7 @@ internal class ScreenDecoder(
     }
 
     override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
-        if (!closed) share.videoFailed(token)
+        if (!closed) share.decoderFailed(token, this)
     }
 
     fun close() {

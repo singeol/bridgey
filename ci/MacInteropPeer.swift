@@ -128,6 +128,7 @@ final class MacInteropPeer {
             session.legacy07 = true
         }
         var assembly = VideoUnit.Assembly()
+        var viewer = ViewerPause()
         session.binaryFiles = true
         var finished = false
         var controlID: String?
@@ -249,6 +250,14 @@ final class MacInteropPeer {
                     session.send(PairingMessage(kind: starting ? "input.session.started" : "input.session.stop",
                         sessionId: session.id, messageId: UUID().uuidString.lowercased(),
                         nonce: box.nonce, ciphertext: box.ciphertext))
+                case "screen.viewer.pause":
+                    guard self.scenario == .lanFiles, let epoch = message.sequence,
+                          viewer.pause(epoch) else { Self.fail("viewer pause") }
+                case "screen.viewer.resume":
+                    guard self.scenario == .lanFiles, let epoch = message.sequence,
+                          viewer.resume(epoch) else { Self.fail("viewer resume") }
+                    session.send(PairingMessage(kind: "screen.viewer.resumed", sessionId: session.id,
+                        messageId: UUID().uuidString.lowercased(), transferId: message.transferId, sequence: epoch))
                 case "screen.touch.ready":
                     guard self.scenario == .lanFiles, let ticket = message.touch, UUID(uuidString: ticket) != nil,
                           let gesture = ScreenLayout.gesture(from: CGPoint(x: 200, y: 300), to: CGPoint(x: 200, y: 150),

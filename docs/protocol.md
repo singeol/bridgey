@@ -208,6 +208,28 @@ discard callbacks from older captures. The stream ID, frame sequence
 and output dimensions stay fixed for Android 61–62 compatibility, with
 a new keyframe for each H.265 source.
 
+### Android viewer pause in build 65
+
+Mac advertises `screen_viewer_pause_v1` on direct LAN. During an accepted
+Mac-to-Android stream the phone sends `screen.viewer.pause` when its
+viewer loses the surface or leaves the foreground. The Mac stops the
+capture stream, clears pending frame deadlines and keeps the selected source
+and Stop control. The phone sends `screen.viewer.resume` when ready to
+display again. Both messages carry the current transfer ID and the same
+pause number in `sequence`, starting at 1 and increasing for each pause.
+
+Mac replies with `screen.viewer.resumed` and that number before sending
+new frames. Android drains any older pictures ahead of this reply without
+rendering them. Picture numbering continues across pauses. Mac rechecks
+the approved source and starts H.265 with a new keyframe. An open source
+picker defers capture until selection or cancellation. Stop, a missing
+source or disconnection ends the session. No new offer, capture permission
+or phone control grant can be created by these messages.
+
+Older Mac senders can continue transmitting in the background. Android
+65 acknowledges and discards hidden pictures to keep the stream alive,
+then waits for an independent picture before decoding H.265 again.
+
 ### Optional phone gestures in build 64
 
 Mac advertises `screen_auto_view_v1` and `screen_touch_v1` over the authenticated

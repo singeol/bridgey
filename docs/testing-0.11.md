@@ -16,6 +16,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 62 | Display and window selection, invitation prompts and menu bar controls |
 | release/0.11 | Mac 63 + Android 62 | Local preview gallery, persistent controls and switching during a session |
 | release/0.11 | 64 | Bounded gallery, resizable viewer, phone-initiated viewing and optional gestures |
+| release/0.11 | 65 | Mac to Android viewing across rotation, lock and return to the foreground |
 
 ## Automated checks
 
@@ -87,6 +88,13 @@ each case. The tests below are pending until verified on hardware.
    Check Stop, phone lock, rotation, loss of LAN and disabling the service.
    Confirm that the next share defaults to view-only and that older
    peers, Bluetooth and Relay never offer control.
+   With both devices on 65, share a Mac window. On Android rotate twice,
+   lock for longer than the ten-second ACK deadline and unlock. Check the
+   pause symbol on Mac and that the same source returns without an offer.
+   Repeat with a display and with Bridgey in the background. Try switching
+   sources during a pause. Stop on Mac while locked, then unlock and check
+   that nothing restarts. Repeat with LAN loss and with a closed source.
+   Check Android 65 with Mac 64 using motion to trigger a fresh keyframe.
 4. Follow the [remote input checks](testing-remote-input.md). Revoke access
    mid-drag and reconnect to the same Mac. Confirm no queued text, pointer
    movement or held buttons survive. Check old peers never offer control.

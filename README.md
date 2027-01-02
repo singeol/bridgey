@@ -45,8 +45,13 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · 0.11.0-alpha.6 (64). On Mac, use **Windows**
-or **Displays** to choose a source. On Android, select **Show phone
+**Development snapshot** · 0.11.0-alpha.7 (65). On Mac, use **Windows**
+or **Displays** to choose a source. With build 65 on both devices, you
+can rotate the phone while watching your Mac. Locking the phone pauses
+the stream. Return to Bridgey on the same LAN connection to continue.
+**Stop** ends the session on both devices.
+
+To share in the other direction, select **Show phone
 screen on Mac** and approve the system prompt. The resizable viewer
 opens on the paired Mac when the first frame arrives.
 
@@ -58,10 +63,10 @@ Stop sharing to end access. See the [security notes](SECURITY.md) and
 
 | Devices | What to expect |
 | --- | --- |
-| Mac 61–64 + Android 61–64 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
-| 61–64 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
-| 61–64 + 56–57 | Hybrid connections with the features supported by both devices. |
-| 61–64 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| Mac 61–65 + Android 61–65 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61–65 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61–65 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61–65 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
 | 55 + 55 | The public 0.7 apps continue to work together. |
 
 The 30-day migration period starts the first time you open build 61 or

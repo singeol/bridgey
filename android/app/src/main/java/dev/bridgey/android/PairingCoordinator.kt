@@ -1606,7 +1606,7 @@ class PairingCoordinator(
             // setting changes. Disabling Files blocks the next offer instead.
             "input.session.start", "input.session.started", "input.session.stop" -> receiveRemoteInput(current, message)
             "screen.offer", "screen.accept", "screen.hevc.offer", "screen.hevc.accept", "screen.hevc.failed",
-                "screen.frame", "screen.ack", "screen.stop", "screen.touch" -> {
+                "screen.frame", "screen.ack", "screen.stop", "screen.touch", "screen.viewer.resumed" -> {
                 require(!current.legacy07 && !current.bluetooth && current.relay == null && mutableState.value is PairingState.Connected)
                 if (current.acceptMessageId(requireNotNull(message.messageId))) screen.receive(message)
             }
@@ -2023,7 +2023,8 @@ class PairingCoordinator(
         current.binaryFiles = !current.legacy07 && values.opt(BlockFrame.CAPABILITY) == true
         if (!current.legacy07 && !current.bluetooth && current.relay == null && values.opt("screen_v1") == true) {
             screen.bind(current.id, values.opt(VideoUnit.CAPABILITY) == true && HevcCodec.canEncode, HevcCodec.canDecode,
-                touch = values.opt("screen_touch_v1") == true, autoView = values.opt("screen_auto_view_v1") == true) { frame ->
+                touch = values.opt("screen_touch_v1") == true, autoView = values.opt("screen_auto_view_v1") == true,
+                viewerPause = values.opt("screen_viewer_pause_v1") == true) { frame ->
                 session === current && mutableState.value is PairingState.Connected && current.send(frame)
             }
         } else screen.disconnect()

@@ -3,6 +3,25 @@ import XCTest
 @testable import BridgeyMac
 
 final class ScreenVideoTests: XCTestCase {
+    func testViewerPauseRequiresAnOrderedPairForEachSurface() {
+        var viewer = ViewerPause()
+        XCTAssertFalse(viewer.resume(1))
+        XCTAssertFalse(viewer.pause(2))
+        XCTAssertTrue(viewer.pause(1))
+        XCTAssertFalse(viewer.pause(1))
+        XCTAssertFalse(viewer.resume(2))
+        XCTAssertTrue(viewer.paused)
+        XCTAssertTrue(viewer.resume(1))
+        XCTAssertFalse(viewer.paused)
+        XCTAssertFalse(viewer.resume(1))
+        XCTAssertTrue(viewer.pause(2))
+        XCTAssertFalse(viewer.resume(1))
+        XCTAssertTrue(viewer.paused)
+        XCTAssertTrue(viewer.resume(2))
+        viewer = ViewerPause()
+        XCTAssertFalse(viewer.resume(2))
+    }
+
     func testMigrationCanOnlyShrink() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

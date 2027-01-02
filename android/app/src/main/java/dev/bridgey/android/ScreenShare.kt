@@ -16,6 +16,10 @@ internal data class ScreenStatus(val phase: ScreenPhase, val token: String = "",
     val touchAvailable: Boolean = false, val control: Boolean = false, val autoView: Boolean = false,
     val ratio: Float? = null, val retry: Boolean = false, val fps: Int? = null)
 
+internal fun interface VideoReceiver {
+    fun accept(seq: Long, unit: VideoUnit)
+}
+
 // Session-bound consent. No received command can start local capture.
 internal class ScreenShare(private val scope: CoroutineScope) {
     private val current = MutableStateFlow(ScreenStatus(ScreenPhase.OFF))
@@ -34,7 +38,13 @@ internal class ScreenShare(private val scope: CoroutineScope) {
     private var retry = false
     private var window = VideoWindow(VideoPreset.SPEED)
     private var assembly = VideoUnit.Assembly()
-    private var receiver: ((Long, VideoUnit) -> Unit)? = null
+    private var receiver: VideoReceiver? = null
+    private var viewerPause = false
+    private var accepted = false
+    private var paused = false
+    private var epoch = 0L
+    private var awaitingResume = false
+    private var awaitingKey = false
     private var displayed = 0
     private val rendering = mutableSetOf<Long>()
     private fun now() = System.nanoTime() / 1_000_000L
@@ -67,7 +77,7 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         bind(id, encode, decode, touch = false, autoView = false, sink = sink)
 
     @Synchronized fun bind(id: String, encode: Boolean, decode: Boolean,
-        touch: Boolean, autoView: Boolean, sink: (Message) -> Boolean) {
+        touch: Boolean, autoView: Boolean, viewerPause: Boolean = false, sink: (Message) -> Boolean) {
         if (sid == id) return
         sid = id
         send = sink
@@ -75,6 +85,7 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         decodeVideo = decode
         touchAvailable = touch
         this.autoView = autoView
+        this.viewerPause = viewerPause
         retry = false
         ready()
     }
@@ -98,6 +109,11 @@ internal class ScreenShare(private val scope: CoroutineScope) {
 
     private fun begin(phase: ScreenPhase, token: String, video: Boolean, preset: VideoPreset = VideoPreset.SPEED, control: Boolean = false) {
         waiting = false
+        accepted = false
+        paused = false
+        epoch = 0
+        awaitingResume = false
+        awaitingKey = false
         index = 0
         window = VideoWindow(preset)
         current.value = ScreenStatus(phase, token, video = video, preset = preset, control = control, autoView = autoView)
@@ -135,15 +151,69 @@ internal class ScreenShare(private val scope: CoroutineScope) {
                 }
             }
         }
-        if (!current.value.video) emit("accept", token)
+        if (!current.value.video) {
+            accepted = true
+            emit("accept", token)
+        }
     }
 
     private fun matches(phase: ScreenPhase, token: String) = current.value.phase == phase && current.value.token == token
 
-    @Synchronized fun attach(token: String, render: (Long, VideoUnit) -> Unit) {
-        if (!matches(ScreenPhase.VIEWING, token) || !current.value.video || receiver != null) return
+    @Synchronized fun attach(token: String, render: VideoReceiver) {
+        if (!matches(ScreenPhase.VIEWING, token) || !current.value.video || receiver === render) return
+        // A replacement surface may arrive before the previous window is destroyed.
+        if (receiver != null) pauseViewer(token)
         receiver = render
-        emit("hevc.accept", token)
+        if (!accepted) {
+            accepted = true
+            emit("hevc.accept", token)
+        } else resumeViewer(token)
+    }
+
+    @Synchronized fun detach(token: String, render: VideoReceiver) {
+        if (!matches(ScreenPhase.VIEWING, token) || receiver !== render) return
+        receiver = null
+        pauseViewer(token)
+    }
+
+    @Synchronized fun decoderFailed(token: String, render: VideoReceiver) {
+        if (receiver === render) videoFailed(token)
+    }
+
+    @Synchronized fun jpegVisible(token: String, visible: Boolean) {
+        if (!matches(ScreenPhase.VIEWING, token) || current.value.video) return
+        if (visible) resumeViewer(token) else pauseViewer(token)
+    }
+
+    private fun pauseViewer(token: String) {
+        if (paused || !accepted) return
+        paused = true
+        awaitingResume = false
+        current.value = current.value.copy(image = null, fps = null)
+        displayed = 0
+        if (viewerPause) {
+            emit("viewer.pause", token, ++epoch)
+        } else {
+            // Legacy senders still enforce a ten-second ACK deadline.
+            for (seq in rendering) emit("ack", token, seq)
+            awaitingKey = current.value.video
+        }
+        rendering.clear()
+    }
+
+    private fun resumeViewer(token: String) {
+        if (!paused) return
+        paused = false
+        if (!viewerPause) return
+        awaitingResume = true
+        val request = epoch
+        emit("viewer.resume", token, request)
+        scope.launch {
+            delay(10_000)
+            synchronized(this@ScreenShare) {
+                if (matches(ScreenPhase.VIEWING, token) && awaitingResume && request == epoch) stop(token)
+            }
+        }
     }
 
     @Synchronized fun rendered(token: String, seq: Long) {
@@ -235,6 +305,11 @@ internal class ScreenShare(private val scope: CoroutineScope) {
         }
         if (s.token != token) return
         when (m.kind) {
+            "screen.viewer.resumed" -> {
+                if (s.phase == ScreenPhase.VIEWING && awaitingResume && m.sequence == epoch) {
+                    awaitingResume = false
+                }
+            }
             "screen.touch" -> {
                 if (s.phase != ScreenPhase.SENDING || !s.control) return
                 val gesture = gate?.accept(m.sequence ?: return, m.touch ?: return, now()) ?: return
@@ -255,19 +330,32 @@ internal class ScreenShare(private val scope: CoroutineScope) {
             }
             "screen.frame" -> {
                 if (s.video && s.phase == ScreenPhase.VIEWING) {
-                    val render = receiver ?: return videoFailed(token)
+                    if (!accepted) return videoFailed(token)
                     if (m.sequence != index || rendering.size >= 4) return videoFailed(token)
                     val unit = try { assembly.append(requireNotNull(m.block)) }
                         catch (_: IllegalArgumentException) { return videoFailed(token) }
                     if (unit != null) {
                         val seq = index++
+                        // Drain complete pictures already on the wire, including a split
+                        // picture straddling a pause. Never feed them to a new decoder.
+                        if (paused || awaitingResume || (awaitingKey && runCatching { hevcHeaders(unit.bytes) }.isFailure)) {
+                            if (!viewerPause) emit("ack", token, seq)
+                            return
+                        }
+                        awaitingKey = false
+                        val render = receiver ?: return videoFailed(token)
                         rendering.add(seq)
                         if (s.ratio == null) current.value = s.copy(ratio = unit.width.toFloat() / unit.height)
-                        render(seq, unit)
+                        render.accept(seq, unit)
                     }
                     return
                 }
                 if (s.phase != ScreenPhase.VIEWING || m.sequence != index) return
+                if (paused || awaitingResume) {
+                    if (!viewerPause) emit("ack", token, index)
+                    index++
+                    return
+                }
                 val jpeg = m.block ?: return stop(token)
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)
