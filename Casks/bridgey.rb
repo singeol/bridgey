@@ -1,6 +1,6 @@
 cask "bridgey" do
-  version "0.7.0"
-  sha256 "8d2baa6a8c4e349a1acbe195e7e5586578a108d0e81da9bfefa0135ef70178b1"
+  version "0.11.0"
+  sha256 "c60ec6280d4b359c57dd8da419fd2adeebd89f26bbb932bf8c442da2b421e69d"
 
   url "https://github.com/singeol/bridgey/releases/download/v#{version}/Bridgey-macOS.zip"
   name "Bridgey"

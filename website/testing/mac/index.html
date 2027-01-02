@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bridgey for Mac · Android 0.7 testing</title>
-  <meta name="description" content="Download Bridgey for Mac build 48, pair with the Android 0.7 test app and check the connection.">
+  <title>Bridgey for Mac · Android 0.11.0 testing</title>
+  <meta name="description" content="Download Bridgey for Mac build 68, pair with the Android 0.11.0 test app and check the connection.">
   <meta name="robots" content="noindex,nofollow">
   <link rel="canonical" href="https://bridgey.ai/testing/mac/">
   <link rel="icon" href="../../assets/bridgey-icon.png">
   <link rel="stylesheet" href="../../home.css?v=50">
   <link rel="stylesheet" href="../../guide.css?v=50">
   <link rel="stylesheet" href="mac.css">
-  <meta property="og:title" content="Bridgey for Mac · Android 0.7 testing">
+  <meta property="og:title" content="Bridgey for Mac · Android 0.11.0 testing">
   <meta property="og:url" content="https://bridgey.ai/testing/mac/">
   <meta property="og:image" content="https://bridgey.ai/assets/bridgey-preview.png">
 </head>
@@ -23,18 +23,18 @@
   <main class="wrap">
     <section class="mac-intro" aria-labelledby="title">
       <div>
-        <div class="eyebrow"><span></span>Android 0.7 testing</div>
+        <div class="eyebrow"><span></span>Android 0.11.0 testing</div>
         <h1 id="title">Bridgey for Mac</h1>
-        <p>For <b>Android 0.7.0 (build 55)</b>, <a href="https://github.com/singeol/bridgey/releases/tag/v0.7.0">download the stable Mac app and checksums</a>.</p>
-        <p>Testing Android 48? <b>Use build 48 on both devices.</b> Earlier builds can’t connect to 48. Update both apps to keep your saved pairing. No account, password or purchase is required.</p>
-        <a class="cta invitation-link" href="Bridgey-macOS-48.dmg" download>
+        <p>Use <b>Bridgey 0.11.0 (build 68)</b> on both devices. No account, password or purchase is required.</p>
+        <p>Connect an Android 8+ phone and your Mac to the same Wi-Fi network. For permission prompts and checksums, see the steps below.</p>
+        <a class="cta invitation-link" href="https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-macOS.dmg">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
           </svg>
-          Download Mac build 48
+          Download Mac build 68
         </a>
-        <p class="spec">Apple silicon · macOS 13 or later · 4 MB DMG</p>
-        <a class="verify" href="#verify">Test signature and SHA-256</a>
+        <p class="spec">Apple silicon · macOS 13 or later · DMG</p>
+        <a class="verify" href="#verify">Signature and SHA-256</a>
       </div>
       <svg class="devices" viewBox="0 0 480 300" fill="none" aria-hidden="true">
         <defs>
@@ -75,22 +75,30 @@
         <li><h3>Select your Mac</h3>
           <p>Join the same Wi-Fi network on both devices. Allow local network access if asked. On Android, look under <b>Nearby</b>. For a new pairing, tap the entry labeled <b>Mac ·</b> followed by four characters. Known devices can show their saved names. The network must allow devices to connect to each other.</p></li>
         <li><h3>Check the six digits</h3>
-          <p>Compare the codes on both screens. If they match, click <b>Codes match</b> on the Mac. Otherwise, cancel. On Android, tap <b>Ping</b> and look for <b>Ping delivered</b>.</p></li>
+          <p>Compare the codes on both screens. If they match, click <b>Codes match</b> on the Mac. Otherwise, cancel. On Android, tap <b>Ping</b> and check for the alert on the Mac.</p></li>
       </ol>
     </section>
     <section class="more-info" aria-labelledby="testing">
       <h2 id="testing">Testing notes</h2>
       <details id="verify" open>
-        <summary>Installing this test build</summary>
-        <p>Bridgey 0.7.0-alpha.11 (48) uses an ad hoc signature and has no Apple notarization. If your Mac cannot verify the developer, check the download and follow <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> only if you trust the source and your device policy allows it.</p>
+        <summary>Install and verify the Mac app</summary>
+        <p>Bridgey 0.11.0 (68) uses an ad hoc signature and has no Apple notarization. If your Mac cannot verify the developer, check the download and follow <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> only if you trust the source and your device policy allows it.</p>
         <p>In Terminal, run this command from the folder containing the DMG. If the SHA-256 value differs, discard the download.</p>
-        <code>shasum -a 256 Bridgey-macOS-48.dmg</code>
-        <samp>c15aee8feb30f55627b83c655b78e2c1c5922136a428455ac6046888412df590</samp>
+        <code>shasum -a 256 Bridgey-macOS.dmg</code>
+        <samp>8ab281c0ab98adb6f8e134c66478269ce19a30fb86b615be0e8c579e09623d55</samp>
+        <p><a href="https://github.com/singeol/bridgey/releases/tag/v0.11.0">Release notes and all downloads</a></p>
       </details>
       <details>
         <summary>Files, clipboard and optional permissions</summary>
         <p>On Wi-Fi, tap <b>File</b> on Android and choose a small test file. Accept the transfer if prompted. Copy sample text and tap <b>Clipboard</b> to send it. Use test data on both devices.</p>
         <p>In Settings, check which features are enabled on both devices. Notification forwarding needs notification access on Android. Call controls need phone permissions and a phone with cellular service. To test media controls, play a local track in Music on the Mac and allow Automation if prompted.</p>
+      </details>
+      <details>
+        <summary>Share a screen and test optional control</summary>
+        <p>On the same Wi-Fi network, share an empty Mac window and accept the invitation on Android. For the other direction, choose <b>Show phone screen on Mac</b> and approve Android’s capture prompt. Either device can stop the share.</p>
+        <p>On Android 14+, optional <b>Control from Mac</b> needs Accessibility and explicit approval for each full-screen session. Try a tap in a harmless test app. Lock the phone or stop the share to end control.</p>
+        <p>To control the Mac, enable remote control on both sides, allow your phone under <b>Paired devices</b> and verify <b>Pointer and keyboard</b> in Mac settings. If needed, quit and reopen Bridgey after granting access. Use <b>Control-Option-Escape</b> on the Mac to revoke access.</p>
+        <p><a href="../../docs/index.html#sharing">Step-by-step guide and permission details</a></p>
       </details>
       <details>
         <summary>Check for updates</summary>
@@ -107,14 +115,18 @@
       </details>
       <details>
         <summary>Optional self-hosted relay</summary>
-        <p>The relay connects one paired phone and Mac on separate networks. It supports Ping, battery and clipboard text. You can test all three on Wi-Fi without a server.</p>
-        <p>For a relay test, point a public DNS name directly at your Linux server with Docker Compose and TCP port 443 available. Download the <a href="https://github.com/singeol/bridgey/tree/adc93cc40be963ab7e72311e4011324fc9952542/relay">relay source for build 48</a>. From the repository’s <b>relay</b> directory, run the following command with your own hostname. Review the certificate terms before proceeding.</p>
+        <p>The relay connects one paired phone and Mac on separate networks. It starts with Ping, battery and clipboard text. You can approve additional features per Mac and relay on Android. Screen sharing and remote control stay on LAN. You can test all three on Wi-Fi without a server.</p>
+        <p>For a relay test, point a public DNS name directly at your Linux server with Docker Compose and TCP port 443 available. Download the <a href="https://github.com/singeol/bridgey/tree/v0.11.0/relay">relay source for build 68</a>. From the repository’s <b>relay</b> directory, run the following command with your own hostname. Review the certificate terms before proceeding.</p>
         <code>./setup.sh relay.example.org</code>
         <p>While paired over Wi-Fi, open <b>Settings → Paired devices</b> on the Mac. Expand the phone, choose <b>Use my own relay</b>, paste the private setup code and click <b>Send to phone</b>. Clear the clipboard. Verify your hostname on Android before tapping <b>Allow</b>. Switch the phone to mobile data and wait for the relay hostname before testing Ping. Keep your setup code private.</p>
       </details>
       <details>
-        <summary>Still testing Android 46 or 47?</summary>
-        <p>Keep using <a href="Bridgey-macOS-47.dmg" download>Mac build 47</a> until you can update both devices. This older build advertises your device name and a persistent identifier on the local network. It uses an ad hoc signature and has no Apple notarization.</p>
+        <summary>Archived builds 47 and 48</summary>
+        <p>For older test installations only. Update both apps to 68 for current features and security.</p>
+        <p>Android 48 used <a href="Bridgey-macOS-48.dmg" download>Mac build 48</a>.</p>
+        <code>shasum -a 256 Bridgey-macOS-48.dmg</code>
+        <samp>c15aee8feb30f55627b83c655b78e2c1c5922136a428455ac6046888412df590</samp>
+        <p>Android 46 and 47 used <a href="Bridgey-macOS-47.dmg" download>Mac build 47</a>. This older build advertises your device name and a persistent identifier on the local network. It uses an ad hoc signature and has no Apple notarization.</p>
         <code>shasum -a 256 Bridgey-macOS-47.dmg</code>
         <samp>d55cb7f5d05ffde00d05342bfd5d359b1c329f85b51c322a0cbd6db12e1b6024</samp>
       </details>
@@ -122,7 +134,7 @@
   </main>
   <footer class="wrap">
     <a href="../index.html">Android testing</a>
-    <a href="https://github.com/singeol/bridgey/tree/adc93cc40be963ab7e72311e4011324fc9952542">Build 48 source</a>
+    <a href="https://github.com/singeol/bridgey/tree/v0.11.0">Build 68 source</a>
   </footer>
 </body>
 </html>

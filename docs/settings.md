@@ -1,8 +1,8 @@
 # Permissions and settings
 
-[User guide for 0.7.0](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/)
+[User guide for 0.11.0](https://bridgey.ai/docs/) · [Privacy](https://bridgey.ai/privacy/)
 
-Update both devices to 0.7.0. In Settings, choose which features each
+Update both devices to 0.11.0. In Settings, choose which features each
 trusted device can use. See the [connection guide](https://bridgey.ai/docs/#preview).
 
 ## Permissions and privacy
@@ -31,13 +31,35 @@ trusted device can use. See the [connection guide](https://bridgey.ai/docs/#prev
   receive directory (`Downloads/Bridgey`).
 
 Bridgey does not request location, contacts, SMS, call-log, microphone,
-screen recording, Input Monitoring, or Full Disk Access.
+Input Monitoring, or Full Disk Access.
 Permission denial disables only the corresponding optional integration.
+
+## Screen sharing and remote control
+
+Use a direct LAN connection. Screen capture requires approval in Android
+(MediaProjection) or macOS (Screen Recording). A screen may show private
+notifications. The stream is silent. [View the step-by-step guide](https://bridgey.ai/docs/#sharing).
+
+- Viewing grants no input access. To control a Mac, enable remote control
+  on both devices, grant access to this phone under **Paired devices** on
+  the Mac and check **Pointer and keyboard**. Full Mac control can act in
+  other apps. If the status does not refresh, quit Bridgey and reopen it.
+  Stop on Mac or press **Control-Option-Escape** to revoke this phone’s access.
+- The Mac settings let you clear the remote control log. The log records
+  devices, times, reasons and event counts. It excludes text, key names
+  and coordinates. It retains up to 500 records and removes records older
+  than 30 days when loaded or updated.
+- On Android 14+, enable **Control from Mac** for a full-screen share only
+  if you trust the person using the Mac. Android Accessibility applies taps
+  and swipes and checks the foreground app locally. Some system screens
+  block gestures. Stop sharing or lock the phone to end control. A new
+  session requires fresh approval. Revoke the service in Accessibility.
 
 ## Settings
 
 Open **Settings** on Android or the gear menu on macOS.
 
+- Choose an app language. On Android, search notification sources in their own settings screen.
 - Change the name shown to trusted devices.
 - Enable Clipboard, File transfer, Notification forwarding, Battery status,
   Find Device, Web links, Media controls and Calls from Mac globally.

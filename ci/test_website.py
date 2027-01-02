@@ -1,5 +1,6 @@
 """Check the self-contained Pages site before it can ship."""
 
+import csv
 import hashlib
 import json
 from html.parser import HTMLParser
@@ -63,13 +64,35 @@ class WebsiteTest(unittest.TestCase):
     def test_mac_companion_download(self):
         page = Page(ROOT / "testing/mac/index.html")
         downloads = [link for link in page.links if link.endswith(".dmg")]
-        self.assertEqual(downloads, ["Bridgey-macOS-48.dmg", "Bridgey-macOS-47.dmg"])
-        self.assertIn("Use build 48 on both devices", page.source)
-        for link in downloads:
+        home = Page(ROOT / "index.html")
+        self.assertIn(downloads[0], home.links)
+        self.assertEqual(downloads[0], "https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-macOS.dmg")
+        self.assertIn("Bridgey 0.11.0 (build 68)", page.source)
+        self.assertIn("shasum -a 256 Bridgey-macOS.dmg", page.source)
+        self.assertRegex(page.source, r"Bridgey-macOS\.dmg</code>\s*<samp>[a-f0-9]{64}</samp>")
+        self.assertEqual(downloads[1:], ["Bridgey-macOS-48.dmg", "Bridgey-macOS-47.dmg"])
+        for link in downloads[1:]:
             with self.subTest(download=link):
                 dmg = page.path.parent / link
                 self.assertIn(f"shasum -a 256 {dmg.name}", page.source)
                 self.assertIn(f"<samp>{hashlib.sha256(dmg.read_bytes()).hexdigest()}</samp>", page.source)
+
+    def test_benchmark_samples_and_release(self):
+        page = Page(ROOT / "benchmarks/index.html")
+        self.assertIn("loopback.csv", page.links)
+        with (page.path.parent / "loopback.csv").open(newline="") as file:
+            rows = list(csv.DictReader(file))
+        expected = {(build, profile, direction, str(run))
+                    for build in ("56", "57", "68")
+                    for profile in ("lanFiles", "bluetoothFiles", "relayExtended")
+                    for direction in ("android-mac", "mac-android")
+                    for run in range(1, 6)}
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual({(r["build"], r["profile"], r["direction"], r["run"]) for r in rows}, expected)
+        for row in rows:
+            self.assertEqual(int(row["payload_bytes"]), 2097152)
+            self.assertGreater(int(row["elapsed_ns"]), 0)
+            self.assertGreater(int(row["sender_bytes"]), int(row["payload_bytes"]))
 
     def test_repository_and_site_cross_links(self):
         repo = ROOT.parent
@@ -187,7 +210,9 @@ class WebsiteTest(unittest.TestCase):
                     self.assertIn("<h1>", block)
                     self.assertIn("mailto:support@bridgey.ai", block)
                     if section == "privacy":
-                        for text in ("SECURITY.md", "47", "48", "15", "Google Play", "GitHub", "HTTPS"):
+                        for text in ("SECURITY.md", "47", "48", "15", "Google Play", "GitHub", "HTTPS",
+                                     "0.11.0", "Accessibility", "MediaProjection", "ML-KEM-768",
+                                     "Control-Option-Escape", "500", "30"):
                             self.assertIn(text, block)
                         self.assertIn("security/advisories/new", block)
                     else:

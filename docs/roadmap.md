@@ -3,6 +3,18 @@
 [Stable release](https://github.com/singeol/bridgey/releases/latest) ·
 [How to test](https://bridgey.ai/testing/) · [Contributing](../CONTRIBUTING.md)
 
+## 0.11.0 · Share and control devices on LAN
+
+[Build 68](https://github.com/singeol/bridgey/releases/tag/v0.11.0) brings the 0.8–0.11 development stages together in one public release.
+
+- Hybrid P-256 + ML-KEM-768 session keys and a temporary, opt-in LAN upgrade path for saved 0.7 pairs.
+- Binary file transfers with [reproducible measurements](benchmarks.md) and [charts](https://bridgey.ai/benchmarks/).
+- Silent screen sharing in both directions. Choose a window or display, move the controls across monitors and switch sources. Adaptive H.265 targets up to 30 FPS on compatible hardware.
+- Trackpad, keyboard and presentation controls from Android. Optional taps and swipes from the Mac require per-session approval on Android 14+.
+- App languages, paired-device settings and searchable notification sources.
+
+[Setup guide](https://bridgey.ai/docs/#sharing) · [Device checks](https://github.com/singeol/bridgey/blob/v0.11.0/docs/testing-0.11.md) · [Security notes](https://github.com/singeol/bridgey/blob/v0.11.0/SECURITY.md)
+
 ## 0.7 · Connect without typing an IP address
 
 [Bridgey 0.7.0](https://github.com/singeol/bridgey/releases/tag/v0.7.0) is available for Android and Mac.
@@ -32,68 +44,12 @@ switches still apply. Earlier previews may offer fewer features.
 - [ ] Sign and notarize the direct Mac download. Evaluate Mac App Store sandbox requirements separately.
 - [ ] Record short demos with sample data, invite feedback from Android and Mac users and publish release notes with known limitations.
 
-## Planned releases
+## Next checks
 
-The order below reflects our priorities. Version numbers may change as we test.
-
-### v0.8.0 — post-quantum protection for device connections
-
-Bridgey currently uses ephemeral P-256 key agreement and AES-GCM for feature
-data. The first upgrade will protect how the phone and Mac establish a
-session key over LAN, Bluetooth and Relay. This work is planned for both clients.
-
-- [ ] Evaluate a hybrid key exchange using [ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final) and classical key agreement through maintained libraries on Android and macOS.
-- [ ] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
-- [ ] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
-- [ ] Test first pairing on LAN and Bluetooth, then reconnect trusted devices over all three routes. Cover upgrades and mixed versions across Kotlin and Swift. Measure connection time and handshake size.
-- [ ] Document what the negotiated mode protects. Track device signatures separately from session key establishment and review the design before release.
-
-### v0.9.0 — faster file transfers and public benchmarks
-
-- [ ] Measure both directions over local Wi-Fi, Bluetooth and a self-hosted relay before tuning the transfer protocol. Repeat the same tests after each change.
-- [ ] Reduce bytes sent per file and time spent waiting for acknowledgements. Profile encoding, chunk sizes, buffering and memory use with encryption enabled.
-- [ ] Verify each received file against its SHA-256 digest. Test cancellation, partial-file cleanup, reconnects and multi-gigabyte transfers. An interrupted LAN transfer must never resume on mobile data without consent.
-
-Generate the website charts and README comparison from one versioned dataset.
-
-| Where | What readers will get |
-| --- | --- |
-| GitHub repository | A repeatable benchmark command, test procedure, sanitized CSV or JSON results by build, and a comparison table linked from the README. |
-| [bridgey.ai](https://bridgey.ai/) | Charts comparing routes, directions and releases, including time to finish, useful throughput and network traffic. Link each chart to the source measurements and methodology. |
-
-Run repeated transfers of identical synthetic files on the same devices.
-Report file size, app and OS versions, connection type, network conditions,
-run count, median and range. Measure useful throughput from file bytes and
-elapsed time through verified receipt. Report network bytes separately.
-Keep loopback tests separate from physical-device results and flag failed
-runs. QR starts a connection, so count the route that carries the file.
-
-### v0.10.0 — screen sharing
-
-- [ ] Prototype view-only sharing from Android to Mac and from Mac to Android.
-- [ ] Ask for consent each session, show a persistent sharing indicator and provide a local stop button.
-- [ ] Stop sharing on disconnect. Keep permission to view a screen separate from permission to control it.
-
-### v0.11.0 — touchpad, keyboard and presentations
-
-- [ ] Use Android as an opt-in macOS touchpad and keyboard
-- [ ] Support pointer movement, clicks, scrolling, dragging, and bounded text input
-- [x] Start and end a Keynote slideshow and step backward or forward from Android
-- [ ] Add a laser pointer
-- [ ] Request macOS Accessibility access only when remote input is explicitly enabled
-- [ ] Require a visible active-session indicator and an immediate local stop control
-- [ ] Rate-limit remote input and keep a private audit log of remote-control sessions
-- [ ] Grant remote-control capabilities independently for every trusted device
-
-In the earlier 0.7.0-alpha.1 Keynote experiment, open a presentation in Keynote. On
-the Mac, enable **Keynote remote** in Bridgey Settings, open the Bridgey menu
-for the connected phone, then choose **Allow Keynote remote for this connection**.
-Approve macOS Automation access when prompted. The phone shows the slideshow
-controls and the Mac menu bar displays **Keynote** while the remote is active.
-**End slideshow** on Android ends playback. **Stop Keynote remote** on the
-Mac revokes this phone's control. Reconnecting requires a new grant.
-
-The Keynote experiment is separate from the 0.7 connectivity builds.
+- [ ] Arrange independent review of the hybrid protocol and check the migration window.
+- [ ] Measure verified large transfers over physical Wi-Fi, Bluetooth and a separate internet relay. Publish hardware, conditions and failures with the results.
+- [ ] Check slide controls in Keynote, PowerPoint and Google Slides and test more Android models.
+- [ ] Review feedback from the closed Google Play test and repeat the interrupted-transfer cases.
 
 ### Later — file management and multiple devices
 

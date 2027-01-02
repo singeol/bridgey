@@ -68,19 +68,21 @@
       <a href="#calls">Calls</a>
       <a href="#find-device">Battery, Ping &amp; Ring</a>
       <a href="#media">Music</a>
+      <a href="#sharing">Share a screen</a>
+      <a href="#control">Remote control</a>
       <a href="../privacy/index.html">Privacy policy</a>
       <p>Reference</p>
       <a href="#permissions">Permissions</a>
       <a href="#troubleshooting">Troubleshooting</a>
       <a href="#diagnostics">Diagnostics</a>
       <a href="#build">Build from source</a>
-      <a href="#preview">0.7 connections</a>
+      <a href="#preview">Connection options</a>
     </aside>
 
     <main class="docs-content" id="docs-content">
       <p id="no-results" hidden>No matching topics. Try “music”, “files” or “Wi-Fi”, or <a href="mailto:support@bridgey.ai">contact support</a>.</p>
       <section class="docs-hero" id="overview">
-        <p class="eyebrow">Stable release · 0.7.0</p>
+        <p class="eyebrow">Stable release · 0.11.0</p>
         <h1>Connect Android<br>and Mac.</h1>
         <p>Start with both devices on the same Wi-Fi network. Once paired, they can exchange files and messages without internet access.</p>
         <div class="reference-links">
@@ -88,7 +90,7 @@
           <a href="#pair">Pair devices ↓</a>
           <a href="#troubleshooting">Troubleshoot ↓</a>
         </div>
-        <p class="docs-note">Looking for QR pairing, Bluetooth or a self-hosted relay? See the <a href="#preview">0.7 connections</a>.</p>
+        <p class="docs-note">Looking for QR pairing, Bluetooth or a self-hosted relay? See <a href="#preview">connection options</a>.</p>
       </section>
 
       <section class="docs-article" id="install">
@@ -96,13 +98,13 @@
         <h2>Install Bridgey</h2>
         <h3>Android 8 or later</h3>
         <ol>
-          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-Android.apk">signed Android APK</a>. Check its SHA-256 against the <a href="https://github.com/singeol/bridgey/releases/tag/v0.7.0">published checksums</a>.</li>
+          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-Android.apk">signed Android APK</a>. Check its SHA-256 against the <a href="https://github.com/singeol/bridgey/releases/tag/v0.11.0">published checksums</a>.</li>
           <li>Open the APK and allow installation from that source when Android asks.</li>
           <li>Launch Bridgey and allow notifications so its persistent connection and transfer controls remain available.</li>
         </ol>
         <h3>Apple silicon Mac · macOS 13 or later</h3>
         <ol>
-          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-macOS.dmg">macOS DMG</a> and check the SHA-256 on the same release page.</li>
+          <li>Download the <a href="https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-macOS.dmg">macOS DMG</a> and check the SHA-256 on the same release page.</li>
           <li>Open the disk image, drag Bridgey to Applications and launch it.</li>
           <li>Click the Bridgey icon in the menu bar. Allow local network access when prompted.</li>
         </ol>
@@ -136,6 +138,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
       <section class="docs-article" id="files">
         <p class="doc-kicker">Transfer</p>
         <h2>Files</h2>
+        <p>See <a href="../benchmarks/index.html">transfer measurements</a> for the cost of each protocol on one Mac. Your devices, network and file size affect real transfer times.</p>
         <div class="docs-columns">
           <div><h3>Android to Mac</h3><p>Use <b>Send file</b> in Bridgey or Android's system Share sheet. Received files are stored in the folder selected in macOS Settings.</p></div>
           <div><h3>Mac to Android</h3><p>Use <b>File</b> in the menu-bar panel or drop a file into the Bridgey File Drop window. Android stores completed files in <code>Download/Bridgey</code>.</p></div>
@@ -184,9 +187,37 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
         <p>Yandex Music uses macOS Accessibility for previous, play/pause and next. On older macOS versions this permission can grant system-wide access. In this mode Android shows the same three buttons in Bridgey and its notification. The combined play/pause button stays the same. If a button has no effect, bring the Yandex Music window into view and try again.</p>
       </section>
 
+      <section class="docs-article" id="sharing">
+        <p class="doc-kicker">Direct local network</p>
+        <h2>Share a screen</h2>
+        <p>Use the same Wi-Fi network. Check that the route is LAN. Close private windows and silence notifications before sharing a display. Video has no audio. Start with Speed or choose Quality for finer detail. Adaptive H.265 targets up to 30 FPS on compatible devices.</p>
+        <h3>Show a Mac window or display on Android</h3>
+        <ol>
+          <li>In the Mac menu, choose <b>Share screen</b>. Select <b>Windows</b> for one app window or <b>Displays</b> for a whole monitor. Choose a thumbnail and start sharing.</li>
+          <li>On Android, open the invitation in Bridgey or tap the notification. Choose <b>View shared screen</b>. Rotating the phone keeps the session open. Locking it pauses the stream. Return to Bridgey on the same connection to resume.</li>
+          <li>Drag the grip or source name on the Mac panel to move it to either display. Use <b>Change</b> to switch sources. <b>Stop</b> ends the share.</li>
+        </ol>
+        <h3>Show Android on your Mac</h3>
+        <p>On Android, choose <b>Show phone screen on Mac</b>, leave control off for viewing, tap <b>Start sharing</b> and approve Android’s capture prompt. The viewer opens on the Mac when the first frame arrives. Drag an edge to resize it. Stop sharing from either device.</p>
+        <p class="docs-note">Screen sharing and remote control both require a direct local connection. Neither is available on Bluetooth or Relay.</p>
+      </section>
+
+      <section class="docs-article" id="control">
+        <p class="doc-kicker">Optional access</p>
+        <h2>Remote control</h2>
+        <h3>Use your phone as a Mac trackpad or keyboard</h3>
+        <p>Enable <b>Mac remote control</b> on Android and <b>Remote control</b> on the Mac. On the Mac, allow the phone in <b>Paired devices</b> and check <b>Pointer and keyboard</b>. This permission lets the phone act in other apps, even without screen sharing.</p>
+        <p>macOS may require Accessibility or full control under Privacy &amp; Security → System &amp; App Protection Override. Access limited to selected apps can block input. Only grant this to a trusted copy of Bridgey. If the status is stale, choose <b>Quit Bridgey</b> and reopen it from Applications.</p>
+        <p>Start control on the phone. For text, focus an empty TextEdit document first, type a sample on the phone and tap <b>Type</b>. In presentation mode, focus the slides on your Mac. To revoke access for this phone, use <b>Stop</b> on the Mac or press <b>Control-Option-Escape</b>.</p>
+        <h3>Tap or swipe on Android from your Mac</h3>
+        <p>On Android 14+, choose <b>Control from Mac</b> when starting a full-screen share. Read the disclosure and enable the service in Accessibility if you trust this Mac. Return to Bridgey, approve this session and confirm full-screen capture. Without approval you can still share for viewing.</p>
+        <p>Open a non-sensitive test app yourself. Try clicking or dragging on its image on the Mac. Bridgey and known system settings screens block remote gestures. Some sensitive screens may still accept input. Stop sharing or lock the phone to end control. Disable the service in Android Accessibility when you no longer need it.</p>
+      </section>
+
       <section class="docs-article" id="permissions">
         <p class="doc-kicker">Privacy</p>
         <h2>Permissions</h2>
+        <p>Choose your language in Settings. Use Paired devices for individual permissions. On Android, open notification app settings to search for apps to include or exclude.</p>
         <div class="permission-table" role="table" aria-label="Bridgey permissions">
           <div role="row"><b role="cell">Android notifications</b><span role="cell">Persistent connection, transfer actions, received files, and Find Device controls.</span></div>
           <div role="row"><b role="cell">Notification access</b><span role="cell">Optional forwarding of app names, notification titles, text and available actions.</span></div>
@@ -196,9 +227,12 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
           <div role="row"><b role="cell">Local network</b><span role="cell">Discovery and encrypted direct communication between paired devices.</span></div>
           <div role="row"><b role="cell">macOS Automation</b><span role="cell">Optional playback control for Music and Spotify.</span></div>
           <div role="row"><b role="cell">macOS Accessibility</b><span role="cell">Optional three-button control of Yandex Music. The player may ignore a press when its window is covered.</span></div>
+          <div role="row"><b role="cell">Screen capture</b><span role="cell">Android MediaProjection or Mac Screen Recording for a share you start.</span></div>
+          <div role="row"><b role="cell">Android Accessibility</b><span role="cell">Optional taps and swipes for one approved full-screen share. Checks the foreground app locally.</span></div>
+          <div role="row"><b role="cell">Pointer and keyboard</b><span role="cell">Separate macOS permission for clicks, typing and slide controls.</span></div>
           <div role="row"><b role="cell">macOS notifications</b><span role="cell">Optional display of mirrored Android notifications.</span></div>
         </div>
-        <p>Bridgey 0.7.0 does not request location, contacts, SMS history, call log, microphone, Input Monitoring, Screen Recording, Full Disk Access, or unrestricted Android storage.</p>
+        <p>Bridgey 0.11.0 does not request location, contacts, SMS history, call log, microphone, Input Monitoring, Full Disk Access, or unrestricted Android storage.</p>
       </section>
 
       <section class="docs-article" id="troubleshooting">
@@ -226,7 +260,7 @@ brew install --cask singeol/bridgey/bridgey</code></pre>
       <section class="docs-article" id="build">
         <p class="doc-kicker">Contributors</p>
         <h2>Build from source</h2>
-        <p>For stable behavior check out <a href="https://github.com/singeol/bridgey/tree/v0.7.0">v0.7.0</a>. Start each command block at the repository root. See the <a href="https://github.com/singeol/bridgey/blob/main/CONTRIBUTING.md">contributor guide</a> for development branches and tests.</p>
+        <p>For stable behavior check out <a href="https://github.com/singeol/bridgey/tree/v0.11.0">v0.11.0</a>. Start each command block at the repository root. See the <a href="https://github.com/singeol/bridgey/blob/main/CONTRIBUTING.md">contributor guide</a> for development branches and tests.</p>
         <h3>Android</h3>
         <pre><code>cd android
 ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug</code></pre>
@@ -237,26 +271,26 @@ swift test -Xswiftc -warnings-as-errors
 ./build-app.sh</code></pre>
         <p>The native app requires macOS 13 or newer. For deeper implementation details, continue with the project references below.</p>
         <div class="reference-links">
-          <a href="https://github.com/singeol/bridgey/blob/main/docs/architecture.md">Architecture ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/main/docs/protocol.md">Protocol ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/main/SECURITY.md">Security ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/main/docs/security-testing.md">Security testing ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/main/docs/releasing.md">Releasing ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/architecture.md">Architecture ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/protocol.md">Protocol ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/SECURITY.md">Security ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/security-testing.md">Security testing ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/releasing.md">Releasing ↗</a>
         </div>
       </section>
 
       <section class="docs-article" id="preview">
-        <p class="doc-kicker">Bridgey 0.7.0</p>
+        <p class="doc-kicker">Bridgey 0.11.0</p>
         <h2>More ways to connect</h2>
-        <p>Update both devices to 0.7.0. Install over existing copies to keep your saved pairs. Version 0.6 uses an older handshake.</p>
+        <p>Update both devices to 0.11.0. Install over existing copies to keep your saved pairs. For a saved 0.7 pair you may explicitly approve one legacy encrypted LAN session at a time for up to 30 days after opening the updated app. That mode lacks post-quantum protection. The first successful hybrid connection disables it for the pair. For a new pair update both apps first.</p>
         <ul>
           <li><b>QR code</b> helps devices find each other on a local network. Scan the Mac’s code with the Android camera or Bridgey. Check the six digits on both screens and confirm a new pair on both devices. Keep the code private.</li>
           <li><b>Bluetooth</b> connects nearby devices without Wi-Fi on Android 12 or later. Select Bluetooth on Mac first, then on Android.</li>
           <li><b>Relay</b> lets a trusted pair connect across networks using a server you run. Approve the server on Android while paired locally. Ping, battery status and clipboard are available by default. To allow files, notifications, call controls and other features, choose <b>More features over relay</b> for the paired Mac on Android. You can revoke this permission at any time. Mobile data charges may apply.</li>
         </ul>
         <div class="reference-links">
-          <a href="https://github.com/singeol/bridgey/blob/v0.7.0/docs/connectivity.md">Connection guide ↗</a>
-          <a href="https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md">Relay guide (RU) ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/connectivity.md">Connection guide ↗</a>
+          <a href="https://github.com/singeol/bridgey/blob/v0.11.0/relay/README.md">Relay guide (RU) ↗</a>
           <a href="https://github.com/singeol/bridgey/blob/main/docs/roadmap.md">Roadmap ↗</a>
         </div>
       </section>
