@@ -199,6 +199,7 @@
 "remote.accessibility.on" = "O macOS permite que o Bridgey mova o ponteiro e digite. O Bridgey só envia comandos durante uma sessão de controle remoto com indicador visível.";
 "remote.accessibility.off" = "Verifique o Bridgey em Privacidade e Segurança → Acessibilidade. Essa permissão concede controle sobre o Mac. Conceda somente se confiar no Bridgey.";
 "remote.accessibility.override" = "Verifique o Bridgey em Privacidade e Segurança → System & App Protection Override. O controle remoto exige acesso a todo o Mac. O acesso a apps selecionados é insuficiente. Conceda essa permissão somente se confiar no Bridgey.";
+"remote.input.relaunch" = "Se você já concedeu acesso, encerre o Bridgey pela barra de menus e abra o app novamente.";
 "remote.stop.title" = "Parar a qualquer momento";
 "remote.stop.shortcut" = "Control-Option-Esc";
 "remote.stop.detail" = "Parar ou usar o atalho revoga o acesso até você permitir o telefone novamente.";

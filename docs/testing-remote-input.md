@@ -19,8 +19,12 @@ Use a blank test document. Keep the Mac keyboard within reach.
    session without showing the green indicator or prompting for more access.
    Check **Pointer and keyboard** in Bridgey and the refused session in the
    Mac log. If testing with system-wide control on a trusted test Mac,
-   return to Bridgey and check that no commands replay. Start a new session
-   on the phone and test movement and text in an empty TextEdit document.
+   return to Bridgey and check that no commands replay. If **Pointer and
+   keyboard** still reports missing permission after the grant, use
+   **Quit Bridgey** from the Mac menu bar, reopen the installed app and
+   check the status again. Start a new session on the phone. For text input,
+   click in an empty TextEdit document until the insertion point blinks,
+   enter a test string on the phone and press **Type**.
 4. Confirm the Mac indicator names the phone and stays visible over a
    full-screen presentation. Press Stop while dragging. The button releases,
    the indicator disappears and the phone loses its grant. Start again on
@@ -37,6 +41,7 @@ Use a blank test document. Keep the Mac keyboard within reach.
 | --- | --- |
 | Move between displays, single and double tap, two-finger tap, scroll and drag | Pointer stays on a display. Clicks land at the final pointer position. No button remains pressed. |
 | Send a short line with Cyrillic and emoji, then Shift-Tab and Return | The focused test document receives the text once. The keys are separate actions. |
+| Click inside a fresh VS Code terminal prompt. Send `x` and then `abc` using Type. Clear the test letters without pressing Return. | The prompt shows `xabc` once. The terminal runs no command. |
 | Switch to Slides, hold and move the laser, lift, then switch back | Only the dot moves. It disappears on release and on leaving Slides. |
 | Test previous, next, start, black and end in Keynote and PowerPoint, then in Google Slides | Record shortcuts that behave differently by app. With volume keys enabled, they change slides only on the Slides screen. |
 | Leave the phone screen, turn off the display, then return | Control ends. Restart requires a deliberate action on Android. |

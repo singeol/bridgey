@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">Controle encerrado</string>
     <string name="remote_overlay_stopped_on_mac">Encerrado em %1$s</string>
     <string name="remote_overlay_not_allowed">Sem permissão</string>
-    <string name="remote_overlay_accessibility">Acesso à Acessibilidade necessário</string>
+    <string name="remote_overlay_accessibility">Controle do Mac indisponível</string>
     <string name="remote_overlay_busy">Outro aparelho está no controle</string>
     <string name="remote_reason_user">Você parou de controlar %1$s.</string>
     <string name="remote_reason_left">Ao sair desta tela o controle de %1$s foi pausado.</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s ficou 6 segundos sem sinal.</string>
     <string name="remote_reason_no_stop">Verifique a tela e o atalho Control-Option-Esc em %1$s.</string>
     <string name="remote_reason_disabled">Ative o controle nos dois aparelhos e permita o telefone em Dispositivos pareados em %1$s.</string>
-    <string name="remote_reason_permission">Em %1$s, permita o Bridgey em Ajustes do Sistema › Privacidade e Segurança › Acessibilidade.</string>
+    <string name="remote_reason_permission">Em %1$s, verifique o controle remoto nos ajustes do Bridgey. Se já concedeu acesso, encerre e abra o Bridgey novamente no Mac. Depois, inicie uma nova sessão.</string>
     <string name="remote_reason_busy">Outro aparelho controla %1$s.</string>
     <string name="remote_reason_unsupported">Atualize o Bridgey em %1$s e no telefone.</string>
     <string name="remote_reason_disconnected">Conexão com %1$s perdida.</string>

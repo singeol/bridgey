@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">नियंत्रण बंद</string>
     <string name="remote_overlay_stopped_on_mac">%1$s ने रोका</string>
     <string name="remote_overlay_not_allowed">अनुमति नहीं है</string>
-    <string name="remote_overlay_accessibility">सुलभता की अनुमति चाहिए</string>
+    <string name="remote_overlay_accessibility">Mac का नियंत्रण उपलब्ध नहीं है</string>
     <string name="remote_overlay_busy">दूसरे डिवाइस के पास नियंत्रण है</string>
     <string name="remote_reason_user">आपने %1$s का नियंत्रण रोका।</string>
     <string name="remote_reason_left">स्क्रीन छोड़ने पर %1$s का नियंत्रण रुक गया।</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s को 6 सेकंड तक सिग्नल नहीं मिला।</string>
     <string name="remote_reason_no_stop">%1$s पर स्क्रीन और Control-Option-Escape जाँचें।</string>
     <string name="remote_reason_disabled">दोनों डिवाइस पर नियंत्रण चालू करें और %1$s पर जुड़े डिवाइस में फ़ोन को अनुमति दें।</string>
-    <string name="remote_reason_permission">%1$s पर सिस्टम सेटिंग › गोपनीयता और सुरक्षा › सुलभता में Bridgey को अनुमति दें।</string>
+    <string name="remote_reason_permission">%1$s पर Bridgey की सेटिंग में रिमोट कंट्रोल जाँचें। अगर आपने अनुमति दे दी है, तो Mac पर Bridgey बंद करके फिर से खोलें। फिर नया सत्र शुरू करें।</string>
     <string name="remote_reason_busy">दूसरा डिवाइस %1$s को नियंत्रित कर रहा है।</string>
     <string name="remote_reason_unsupported">%1$s और फ़ोन पर Bridgey अपडेट करें।</string>
     <string name="remote_reason_disconnected">%1$s से कनेक्शन टूट गया।</string>

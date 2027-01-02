@@ -36,10 +36,10 @@ class WebsiteTest(unittest.TestCase):
         for metric in ("speed", "time", "traffic"):
             self.assertIn(metric, page.ids)
             self.assertIn(f'for="{metric}"', page.source)
-            self.assertEqual(page.source.count(f'class="metric-{metric}"'), 12)
+            self.assertEqual(page.source.count(f'class="metric-{metric}"'), 18)
         self.assertIn("loopback.csv", page.links)
         self.assertTrue(any(re.fullmatch(
-            r"https://github\.com/singeol/bridgey/blob/[a-f0-9]{40}/docs/benchmarks\.md", link
+            r"https://github\.com/singeol/bridgey/blob/v0\.11\.0/docs/benchmarks\.md", link
         ) for link in page.links))
 
     def test_internal_links_and_metadata(self):

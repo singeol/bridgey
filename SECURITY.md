@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Bridgey is pre-release software. Security fixes are applied to the latest main
-branch only. Do not use it yet for sensitive production workflows.
+Bridgey 0.11.0 is the latest release. Use the matching Android and Mac apps.
+The protocol is still undergoing validation. Avoid sensitive production workflows.
 
 ## Reporting a vulnerability
 
@@ -12,12 +12,12 @@ security advisory feature rather than a public issue. Include affected commit,
 reproduction steps, impact, and any suggested mitigation. Do not include real
 clipboard or notification content.
 
-## Development builds from 56
+## Session establishment in 0.11.0
 
 [Protocol v3](docs/protocol.md) requires ephemeral P-256 and ML-KEM-768
 on every route. Long-term device signatures
 still use P-256. Protect the endpoint and check the first pairing code.
-The hybrid construction needs independent review before a public release.
+The hybrid construction has not received independent review. This remains an open security milestone.
 
 Build 61 offers [one-session LAN compatibility](docs/protocol.md#temporary-07-migration-from-build-61)
 with saved 0.7 peers for up to 30 days after its first launch. This requires
@@ -26,7 +26,7 @@ session without post-quantum protection. For hybrid protection, update both
 devices before reconnecting. The first verified hybrid session retires the
 option for that peer. Failed connections never trigger a protocol change.
 
-## Screen sharing and remote control in development
+## Screen sharing and remote control
 
 Build 58 adds view-only sharing. Every session requires consent and ends
 when the connection closes. When sharing a display, visible notifications
@@ -40,7 +40,7 @@ Build 59 adds a separate, default-off permission for a trusted phone to
 control the Mac over LAN. Both features are unavailable over Bluetooth
 and Relay. A screen-sharing session alone grants no input privileges.
 
-### Control from Mac in build 64
+### Control from Mac since build 64
 
 On Android 14 or later, the phone user can separately approve direct
 taps and swipes from the paired Mac for one full-screen LAN projection.

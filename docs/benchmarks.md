@@ -2,7 +2,7 @@
 
 [Raw samples](../website/benchmarks/loopback.csv) · [Generated chart](../website/benchmarks/index.html)
 
-Development builds 56 and 57 ran on one arm64 Mac with macOS 27.3. The
+Builds 56, 57 and 68 ran on one arm64 Mac with macOS 27.3. The
 Kotlin debug unit-test JVM and a Swift peer compiled with -Onone communicate
 over TCP loopback. The fixture has 2,097,152 synthetic bytes with the same
 pattern in every run. Each profile runs five times, with a new connection
@@ -24,7 +24,8 @@ as if they were identical workloads.
 Run `./ci/benchmark.sh` on macOS with the Android build prerequisites.
 It writes a fresh headerless CSV under `macos/.build/interop/transfer.csv`.
 A timeout, missing sample or digest mismatch fails the run. Keep failed
-runs separate and investigate before reporting. The checked-in dataset
+runs separate and investigate before reporting. On 2027-01-02, the build 68 sources ran the same fixture for 30 more samples.
+The checked-in dataset
 includes a build column and header. The baseline was recorded with this
 harness before the binary format and reader change on top of 484260e.
 Use `python3 ci/benchmarks.py` to rebuild both charts and

@@ -35,18 +35,18 @@ input:focus-visible+label{outline:3px solid #ffbc83;outline-offset:3px}
 </head>
 <body><main>
 <nav><a class="brand" href="../index.html"><img src="../assets/bridgey-icon.png" width="32" height="32" alt="">Bridgey</a><a href="loopback.csv" download>Download CSV ↓</a></nav>
-<div class="cap">Developer builds · Loopback</div>
+<div class="cap">Bridgey 0.11.0 · Loopback</div>
 <h1>Encrypted file transfers</h1>
 <p>We sent a 2 MiB file between the Kotlin and Swift clients on one Mac. Each profile follows the rules for that connection. Real Wi-Fi, Bluetooth and internet speeds will differ.</p>
 <p>Each bar shows the median of five runs per build and direction. All six charts use the same scale.</p>
 <fieldset>
-<legend>Compare builds 56 and 57</legend>
+<legend>Compare builds 56, 57 and 68 (0.11.0)</legend>
 <input type="radio" name="measure" id="speed" checked><label for="speed">Speed · MiB/s</label>
 <input type="radio" name="measure" id="time"><label for="time">Time · ms</label>
 <input type="radio" name="measure" id="traffic"><label for="traffic">Sent · MiB</label>
 <div class="grid"><!-- charts --></div>
 </fieldset>
 <h2>How to read the results</h2>
-<p>Build 56 uses nested JSON and Base64. Build 57 places binary chunks directly in the authenticated session and reads incoming lines in batches. Each run ends with a SHA-256 check. The byte counts cover the sending side of the measured application stream. The two directions have different timing boundaries, so compare builds within each chart.</p>
-<a href="https://github.com/singeol/bridgey/blob/5458522e3565f12faecaed7cf01abc33d427ee62/docs/benchmarks.md">Read the method and reproduce the test ↗</a>
+<p>Build 56 uses nested JSON and Base64. From build 57, Bridgey places binary chunks directly in the authenticated session and reads incoming lines in batches. Each run ends with a SHA-256 check. The byte counts cover the sending side of the measured application stream. The two directions have different timing boundaries, so compare builds within each chart.</p>
+<a href="https://github.com/singeol/bridgey/blob/v0.11.0/docs/benchmarks.md">Read the method and reproduce the test ↗</a>
 </main></body></html>

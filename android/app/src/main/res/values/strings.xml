@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">Remote control stopped</string>
     <string name="remote_overlay_stopped_on_mac">Stopped on %1$s</string>
     <string name="remote_overlay_not_allowed">Not allowed yet</string>
-    <string name="remote_overlay_accessibility">Accessibility access needed</string>
+    <string name="remote_overlay_accessibility">Mac input unavailable</string>
     <string name="remote_overlay_busy">Someone else is in control</string>
     <string name="remote_reason_user">You stopped controlling %1$s.</string>
     <string name="remote_reason_left">Paused when you left this screen. %1$s is no longer controlled.</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s stopped after 6 seconds without hearing from this phone.</string>
     <string name="remote_reason_no_stop">Check the display on %1$s and make sure Control-Option-Escape is available.</string>
     <string name="remote_reason_disabled">On %1$s, open Bridgey Settings, turn on Remote control and allow this phone under Paired devices. Remote control must also be on here.</string>
-    <string name="remote_reason_permission">On %1$s, allow Bridgey in System Settings › Privacy &amp; Security › Accessibility, then start again.</string>
+    <string name="remote_reason_permission">On %1$s, check Remote control in Bridgey settings. If you already granted access, quit and reopen Bridgey on the Mac. Then start a new session.</string>
     <string name="remote_reason_busy">Another device is controlling %1$s right now.</string>
     <string name="remote_reason_unsupported">%1$s cannot be controlled by this version. Update Bridgey on both devices.</string>
     <string name="remote_reason_disconnected">The connection to %1$s was lost.</string>

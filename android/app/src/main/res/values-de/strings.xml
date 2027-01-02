@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">Fernsteuerung beendet</string>
     <string name="remote_overlay_stopped_on_mac">Auf %1$s beendet</string>
     <string name="remote_overlay_not_allowed">Zugriff fehlt</string>
-    <string name="remote_overlay_accessibility">Bedienungshilfen erforderlich</string>
+    <string name="remote_overlay_accessibility">Mac-Steuerung nicht verfügbar</string>
     <string name="remote_overlay_busy">Ein anderes Gerät steuert den Mac</string>
     <string name="remote_reason_user">Du steuerst %1$s nicht mehr.</string>
     <string name="remote_reason_left">Beim Verlassen wurde die Steuerung von %1$s beendet.</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s hat 6 Sekunden kein Signal erhalten.</string>
     <string name="remote_reason_no_stop">Prüfe Bildschirm und Control-Wahl-Escape auf %1$s.</string>
     <string name="remote_reason_disabled">Aktiviere die Steuerung auf beiden Geräten und erlaube das Telefon auf %1$s unter Gekoppelte Geräte.</string>
-    <string name="remote_reason_permission">Erlaube Bridgey auf %1$s in den Systemeinstellungen unter Datenschutz &amp; Sicherheit › Bedienungshilfen.</string>
+    <string name="remote_reason_permission">Prüfe auf %1$s die Fernsteuerung in den Bridgey-Einstellungen. Falls du den Zugriff bereits erlaubt hast, beende Bridgey auf dem Mac und öffne es erneut. Starte dann eine neue Sitzung.</string>
     <string name="remote_reason_busy">Ein anderes Gerät steuert %1$s.</string>
     <string name="remote_reason_unsupported">Aktualisiere Bridgey auf %1$s und dem Telefon.</string>
     <string name="remote_reason_disconnected">Verbindung mit %1$s verloren.</string>

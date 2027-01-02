@@ -199,6 +199,7 @@
 "remote.accessibility.on" = "macOS erlaubt Bridgey, den Zeiger zu bewegen und Text einzugeben. Bridgey sendet Eingaben nur während einer Sitzung mit sichtbarer Anzeige.";
 "remote.accessibility.off" = "Prüfe Bridgey unter Datenschutz & Sicherheit → Bedienungshilfen. Diese Berechtigung gibt Bridgey Kontrolle über deinen Mac. Erteile sie nur, wenn du Bridgey vertraust.";
 "remote.accessibility.override" = "Prüfe Bridgey unter Datenschutz & Sicherheit → System & App Protection Override. Für die Fernsteuerung ist Zugriff auf den gesamten Mac erforderlich. Der Zugriff auf ausgewählte Apps reicht nicht aus. Erteile die Berechtigung nur, wenn du Bridgey vertraust.";
+"remote.input.relaunch" = "Wenn du den Zugriff schon erlaubt hast, beende Bridgey über die Menüleiste und öffne es erneut.";
 "remote.stop.title" = "Jederzeit beenden";
 "remote.stop.shortcut" = "Control-Wahl-Escape";
 "remote.stop.detail" = "Stopp oder der Kurzbefehl entzieht diesem Telefon den Zugriff bis zur erneuten Freigabe.";

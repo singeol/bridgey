@@ -199,6 +199,7 @@
 "remote.accessibility.on" = "macOS ने Bridgey को पॉइंटर चलाने और टाइप करने की अनुमति दी है। Bridgey सिर्फ़ उस रिमोट कंट्रोल सत्र में इनपुट भेजता है जिसका संकेतक दिखाई देता है।";
 "remote.accessibility.off" = "गोपनीयता और सुरक्षा → ऐक्सेसिबिलिटी में Bridgey की अनुमति जाँचें। इससे Bridgey आपके Mac को नियंत्रित कर सकता है। Bridgey पर भरोसा हो तभी अनुमति दें।";
 "remote.accessibility.override" = "गोपनीयता और सुरक्षा → System & App Protection Override में Bridgey की अनुमति जाँचें। रिमोट इनपुट के लिए पूरे Mac का नियंत्रण ज़रूरी है। सिर्फ़ चुने हुए ऐप्स का ऐक्सेस काफ़ी नहीं है। Bridgey पर भरोसा हो तभी अनुमति दें।";
+"remote.input.relaunch" = "अगर आपने पहले ही अनुमति दे दी है, तो मेन्यू बार से Bridgey बंद करें और इसे फिर से खोलें।";
 "remote.stop.title" = "कभी भी रोकें";
 "remote.stop.shortcut" = "Control-Option-Escape";
 "remote.stop.detail" = "रोकें बटन या शॉर्टकट से फ़ोन की अनुमति रद्द हो जाती है। दोबारा अनुमति देनी होगी।";

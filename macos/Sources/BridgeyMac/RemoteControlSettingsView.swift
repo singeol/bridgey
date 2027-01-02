@@ -53,6 +53,10 @@ struct RemoteControlSettingsView: View {
                 }
                 Text(inputPermissionHint)
                     .font(.caption).foregroundStyle(host.postEventAllowed ? Color.secondary : Color.orange)
+                if !host.postEventAllowed {
+                    Text(L10n.text("remote.input.relaunch", fallback: "If you already granted access, quit Bridgey from the menu bar and reopen it."))
+                        .font(.caption)
+                }
                 LabeledContent(L10n.text("remote.stop.title", fallback: "Stop at any time"),
                                value: L10n.text("remote.stop.shortcut", fallback: "Control-Option-Escape"))
                 Text(L10n.text("remote.stop.detail", fallback: "Press Stop at the top of the screen or use the shortcut. This revokes access for this phone until you allow it again under Paired devices."))

@@ -199,6 +199,7 @@
 "remote.accessibility.on" = "macOS allows Bridgey to move the pointer and type. Bridgey sends input only during a visible remote control session.";
 "remote.accessibility.off" = "Check Bridgey in Privacy & Security → Accessibility. This lets Bridgey control your Mac. Grant this only if you trust Bridgey.";
 "remote.accessibility.override" = "Check Bridgey in Privacy & Security → System & App Protection Override. Remote input requires control of the entire Mac. Access to selected apps is insufficient. Grant this only if you trust Bridgey.";
+"remote.input.relaunch" = "If you already granted access, quit Bridgey from the menu bar and reopen it.";
 "remote.stop.title" = "Stop at any time";
 "remote.stop.shortcut" = "Control-Option-Escape";
 "remote.stop.detail" = "Press Stop at the top of the screen or use the shortcut. This revokes access for this phone until you allow it again under Paired devices.";

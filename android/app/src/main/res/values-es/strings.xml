@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">Control remoto detenido</string>
     <string name="remote_overlay_stopped_on_mac">Detenido en %1$s</string>
     <string name="remote_overlay_not_allowed">Sin permiso</string>
-    <string name="remote_overlay_accessibility">Se requiere Accesibilidad</string>
+    <string name="remote_overlay_accessibility">Control del Mac no disponible</string>
     <string name="remote_overlay_busy">Otro dispositivo tiene el control</string>
     <string name="remote_reason_user">Dejaste de controlar %1$s.</string>
     <string name="remote_reason_left">Al salir de esta pantalla se detuvo el control de %1$s.</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s no recibió señal durante 6 segundos.</string>
     <string name="remote_reason_no_stop">Comprueba la pantalla y Control-Opción-Escape en %1$s.</string>
     <string name="remote_reason_disabled">Activa el control en ambos dispositivos y autoriza el teléfono en Bridgey en %1$s.</string>
-    <string name="remote_reason_permission">Permite Bridgey en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad en %1$s.</string>
+    <string name="remote_reason_permission">En %1$s, revisa el control remoto en los ajustes de Bridgey. Si ya concediste acceso, sal de Bridgey en el Mac y vuelve a abrir la app. Luego inicia una nueva sesión.</string>
     <string name="remote_reason_busy">Otro dispositivo controla %1$s.</string>
     <string name="remote_reason_unsupported">Actualiza Bridgey en %1$s y en el teléfono.</string>
     <string name="remote_reason_disconnected">Se perdió la conexión con %1$s.</string>

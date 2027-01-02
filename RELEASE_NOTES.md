@@ -1,56 +1,51 @@
-# Bridgey 0.7.0 — More ways to connect
+# Bridgey 0.11.0 · build 68
 
-**Update both Android and Mac to 0.7.0 (build 55).** The two devices now
-use a new discovery and pairing protocol. Install over your current apps
-to keep saved pairs. An older 0.6 client cannot connect to 0.7.
+Share a single Mac window with your phone, show your phone screen on
+your Mac, or use Android as a trackpad and keyboard. These features work
+on a direct local network. You do not need a Bridgey account.
 
-## Connect without typing an IP address
+## What's new since 0.7.0
 
-- On the same network, pick the nearby device, compare the six digits
-  and confirm on the other device. Nearby devices see a temporary label
-  before authentication.
-- If discovery fails, choose **Show QR code** on Mac. Scan it with
-  Bridgey or a compatible phone camera. A new pair requires confirmation
-  on both screens. QR still needs a working local connection.
-- Without shared Wi-Fi, choose **Bluetooth** on Mac, then on Android 12
-  or later. You can transfer files and use the enabled features of your pair.
-- On different networks, use an optional [self-hosted relay](https://github.com/singeol/bridgey/blob/v0.7.0/relay/README.md)
-  for a previously paired phone and Mac. No Bridgey account is required.
+- Pick a display or window, change the source during a share and drag the
+  controls between monitors. Choose Speed or Quality. Compatible hardware
+  can stream adaptive H.265 at up to 30 FPS. Video is silent.
+- Use Android to click, scroll, drag, type or advance slides. Enable Remote
+  control on both devices, grant it to the paired phone and check Pointer
+  and keyboard on the Mac. If you have already granted access, quit and
+  reopen Bridgey. Stop on Mac or press Control-Option-Escape to revoke it.
+- On Android 14+, optionally allow Mac taps and swipes during one full-screen
+  share. Android Accessibility and separate approval on the phone are required.
+  Stop sharing to end that session. Viewing alone grants no control.
+- Select an app language, search notification sources and manage paired devices.
+- File transfers use authenticated binary blocks. See the [loopback measurements](https://bridgey.ai/benchmarks/)
+  for byte counts and timings on one computer. Actual network speeds vary.
 
-## Choose what crosses the internet
+## Upgrade both devices
 
-Relay starts with Ping, battery status and clipboard. In Android settings,
-open the paired Mac and approve **More features over relay** to allow file
-transfers, links, media controls, Find Device, notifications, replies and
-calls. Both devices must allow each feature. Mobile data charges may apply.
-The relay can see connection metadata and traffic volume.
+Install **Bridgey-Android.apk** on Android 8+. On an Apple silicon Mac
+with macOS 13+, quit Bridgey and replace it using **Bridgey-macOS.dmg**
+or **Bridgey-macOS.zip**. Install over existing copies to retain pairing.
+The Mac package uses an ad hoc signature and is not notarized by Apple.
+Check the published SHA-256 files before installing.
 
-Bridgey prefers a direct connection when Wi-Fi returns. A transfer in
-progress can finish over Relay before switching back. An interrupted
-Wi-Fi transfer requires a manual retry before sending again.
+New sessions use hybrid P-256 and ML-KEM-768 key establishment. Device
+signatures still use P-256. A saved 0.7 pair can approve one legacy LAN
+session at a time for up to 30 days after first launch of the updated
+client. This older mode lacks post-quantum protection. It ends for the
+pair on the first successful hybrid connection. New pairs should update
+both devices first. The server for a [self-hosted relay](https://github.com/singeol/bridgey/blob/v0.11.0/relay/README.md)
+remains optional.
 
-## Other changes
+## Scope of testing
 
-- Check for updates manually in Settings on either device.
-- Share live call status and controls only when enabled on Android.
-  Direct dialing has a separate switch and needs a fresh opt-in.
-  Call audio stays on the phone.
-- The Mac explains how to replace an existing relay profile on the phone.
-  It also checks for a direct connection after a relay transfer finishes
-  or is cancelled.
+On a Galaxy S25+ and Mac, pre-release checks covered screen sharing,
+rotation and pause on lock, window switching, two displays, gesture
+control, typing and disconnects. Presentation app coverage, large-file
+tests and the full physical transport matrix remain incomplete.
+The hybrid protocol has not received an independent security audit.
+Review [permissions and limitations](https://github.com/singeol/bridgey/blob/v0.11.0/SECURITY.md)
+before granting control. Keep sensitive windows and notifications out of shares.
 
-## Installation and testing
-
-Install **Bridgey-Android.apk** on Android 8 or later. Quit Bridgey on
-your Apple silicon Mac running macOS 13 or later and replace the app
-using **Bridgey-macOS.dmg** or **Bridgey-macOS.zip**. The APK uses the
-existing signing certificate. The Mac build is ad hoc signed and has
-not been notarized by Apple.
-
-The two-device checks used a Samsung Galaxy S25+ and a Mac on build 54.
-They included Bluetooth, QR, calls, notifications and file transfers
-across networks. Build 55 adds the two relay fixes above. Revocation
-during an unfinished relay transfer and recovery on networks where only
-the Mac can initiate a direct connection still need device verification.
+[Volunteer for Google Play testing](https://bridgey.ai/testing/) · [Privacy](https://bridgey.ai/privacy/)
 
 Built with the assistance of [OpenAI Codex](https://openai.com/codex/).

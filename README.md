@@ -13,15 +13,19 @@ to provide a small, native and extensible subset of Apple Continuity and KDE
 Connect without accounts, telemetry, or a mandatory cloud service. A Linux
 client can later implement the same public protocol without Android changes.
 
-## [Bridgey 0.7.0](https://github.com/singeol/bridgey/releases/tag/v0.7.0)
+## [Bridgey 0.11.0](https://github.com/singeol/bridgey/releases/tag/v0.11.0)
 
-Update **both** the [Android app](https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-Android.apk)
-and the [Mac app](https://github.com/singeol/bridgey/releases/download/v0.7.0/Bridgey-macOS.dmg).
+Update **both** the [Android app](https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-Android.apk)
+and the [Mac app](https://github.com/singeol/bridgey/releases/download/v0.11.0/Bridgey-macOS.dmg).
 Choose a nearby device, scan the Mac’s QR code or connect over Bluetooth.
 For different networks, you can [host a relay](relay/README.md).
 See the [release notes](RELEASE_NOTES.md) for upgrade instructions and limitations.
 
-## MVP scope
+Share a window or display on LAN and use your phone as a trackpad,
+keyboard or presentation remote. Control is optional. [Join the test list](https://bridgey.ai/testing/)
+or [explore the benchmark charts](https://bridgey.ai/benchmarks/).
+
+## Core features
 
 - Explicit two-device pairing with a shared verification code
 - Persistent TCP connections with application-layer AES-GCM encryption and pinned peer signing identities
@@ -35,7 +39,7 @@ See the [release notes](RELEASE_NOTES.md) for upgrade instructions and limitatio
 ## Roadmap
 
 Our goal for 1.0 is a reliable, secure connection between Android and macOS.
-The [planned releases](#planned-releases) describe priorities. Version numbers may change as we test.
+The [milestones](#milestones) below track development and outstanding validation.
 
 | Version | Priority |
 | --- | --- |
@@ -45,7 +49,7 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · Mac 67 and Android 65. On Mac, use **Windows**
+**0.11.0 · build 68 on both platforms.** On Mac, use **Windows**
 or **Displays** to choose a source. Drag the six dots or the source label
 to move the controls to another monitor. Bridgey keeps that position
 until you stop sharing. With build 65 or later on both devices, you
@@ -65,10 +69,10 @@ Stop sharing to end access. See the [security notes](SECURITY.md) and
 
 | Devices | What to expect |
 | --- | --- |
-| Mac 61–67 + Android 61–65 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
-| 61–67 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
-| 61–67 + 56–57 | Hybrid connections with the features supported by both devices. |
-| 61–67 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| Mac 61–68 + Android 61–68 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61–68 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61–68 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61–68 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
 | 55 + 55 | The public 0.7 apps continue to work together. |
 
 The 30-day migration period starts the first time you open build 61 or
@@ -80,9 +84,8 @@ The app never retries a failed hybrid connection with the old protocol.
 
 See the [connection guide](docs/connectivity.md) and [device checks](docs/testing-0.7.md).
 
-**Upgrade both apps to 0.7.0 (build 55).** Install over the previous version
-to keep your pairing. Both apps use the private discovery
-and connection handshake from build 48. Nearby devices see a temporary label such as Mac · 86be. Check the
+**Upgrading from 0.7.0 (build 55)?** Install 0.11.0 over the previous version
+to keep your pairing. Both apps use private discovery and a hybrid handshake. Nearby devices see a temporary label such as Mac · 86be. Check the
 same six digits before accepting. Your chosen name appears on the paired device
 after authentication. Saved pairs can reconnect when both sides upgrade.
 Settings has a manual update check. Google Play installs use Play. Direct installs
@@ -196,20 +199,20 @@ when media is disabled. Browser tabs are unsupported. Artwork is
 optional, local-only, and currently limited to Music. Additional Android
 devices still need physical testing.
 
-## Planned releases
+## Milestones
 
 ### v0.8.0 — post-quantum protection for device connections
 
 Development build 56 requires both clients to use [protocol v3](docs/protocol.md).
 It combines ephemeral P-256 and ML-KEM-768 for each session. Existing pairs
-retain their signing identities. The public 0.7 release still uses v2.
+retain their signing identities. The previous 0.7 release used v2.
 
 - [x] Evaluate a hybrid key exchange using [ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final) and classical key agreement through maintained libraries on Android and macOS.
 - [x] Keep first-pairing confirmation and verify saved peer identities on reconnect. Document upgrades from older clients and prevent silent fallback to a weaker mode.
 - [x] Integrate the selected handshake into first pairing and subsequent sessions. Keep authenticated encryption for file chunks and other feature data.
 - [ ] Test first pairing on LAN and Bluetooth, then reconnect trusted devices over all three routes. Cover upgrades and mixed versions across Kotlin and Swift. Measure connection time and handshake size.
 - [x] Document the hybrid session keys and the separate P-256 device signatures.
-- [ ] Obtain independent review of the handshake and implementation before release.
+- [ ] Obtain independent review of the handshake and implementation before relying on the protocol for sensitive workflows.
 
 ### v0.9.0 — faster file transfers and public benchmarks
 
@@ -224,14 +227,14 @@ retain their signing identities. The public 0.7 release still uses v2.
 Median useful MiB/s over five runs. These are localhost protocol profiles.
 The measurements exclude physical Wi-Fi, Bluetooth radio and internet latency.
 
-| Profile | Direction | Build 56 | Build 57 | Sender bytes saved |
-| --- | --- | ---: | ---: | ---: |
-| LAN | Android → Mac | 37.8 | 44.1 | 25.4% |
-| LAN | Mac → Android | 40.1 | 149.7 | 26.5% |
-| Bluetooth | Android → Mac | 4.1 | 6.5 | 24.9% |
-| Bluetooth | Mac → Android | 17.5 | 30.3 | 26.0% |
-| Relay | Android → Mac | 30.1 | 41.4 | 25.4% |
-| Relay | Mac → Android | 21.9 | 63.8 | 26.5% |
+| Profile | Direction | Build 56 | Build 57 | 0.11.0 (68) | Sender bytes saved vs 56 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| LAN | Android → Mac | 37.8 | 44.1 | 43.4 | 25.4% |
+| LAN | Mac → Android | 40.1 | 149.7 | 146.4 | 26.5% |
+| Bluetooth | Android → Mac | 4.1 | 6.5 | 6.1 | 24.9% |
+| Bluetooth | Mac → Android | 17.5 | 30.3 | 27.7 | 26.0% |
+| Relay | Android → Mac | 30.1 | 41.4 | 43.3 | 25.4% |
+| Relay | Mac → Android | 21.9 | 63.8 | 64.4 | 26.5% |
 
 [Measurements](website/benchmarks/loopback.csv) · [Method and reproduction](docs/benchmarks.md)
 <!-- loopback:end -->
@@ -283,6 +286,7 @@ Only allow control of the entire Mac if you trust Bridgey and need this
 feature. [Review the scope of this permission](https://support.apple.com/en-us/149699).
 You can keep selected-app access and use screen sharing independently.
 
+If input still appears unavailable after a grant, quit and reopen Bridgey on the Mac.
 On the Mac, Stop or Control-Option-Escape revokes that phone's grant.
 Screen sharing alone grants no control in either direction.
 
@@ -437,7 +441,7 @@ The macOS executable may require local-network permission when prompted.
 
 Bridgey asks for access only when the related feature needs it:
 
-- In the connectivity preview, camera access is optional and used only when
+- Camera access is optional and used only when
   you choose to scan a pairing QR code. The scanner runs on the phone.
 - Bluetooth access is optional. Only choosing Bluetooth starts advertising
   on Mac or requests Nearby devices access on Android 12 and newer.

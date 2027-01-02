@@ -260,7 +260,7 @@
     <string name="remote_overlay_stopped">Удалённое управление остановлено</string>
     <string name="remote_overlay_stopped_on_mac">Остановлено на %1$s</string>
     <string name="remote_overlay_not_allowed">Пока не разрешено</string>
-    <string name="remote_overlay_accessibility">Нужен универсальный доступ</string>
+    <string name="remote_overlay_accessibility">Управление Mac недоступно</string>
     <string name="remote_overlay_busy">Управляет кто-то другой</string>
     <string name="remote_reason_user">Вы перестали управлять %1$s.</string>
     <string name="remote_reason_left">Пауза: вы ушли с этого экрана. %1$s больше не управляется.</string>
@@ -268,7 +268,7 @@
     <string name="remote_reason_timeout">%1$s остановил управление: 6 секунд без связи с телефоном.</string>
     <string name="remote_reason_no_stop">Проверьте экран на %1$s и убедитесь, что сочетание Control-Option-Escape свободно.</string>
     <string name="remote_reason_disabled">На %1$s откройте настройки Bridgey, включите удалённое управление и разрешите этот телефон в разделе Paired devices. Здесь удалённое управление тоже должно быть включено.</string>
-    <string name="remote_reason_permission">На %1$s разрешите Bridgey в Системных настройках › Конфиденциальность и безопасность › Универсальный доступ, затем начните снова.</string>
+    <string name="remote_reason_permission">На %1$s проверьте раздел «Удалённое управление» в настройках Bridgey. Если доступ уже выдан, завершите Bridgey на Mac и снова откройте приложение. Затем начните новый сеанс.</string>
     <string name="remote_reason_busy">Сейчас %1$s управляет другое устройство.</string>
     <string name="remote_reason_unsupported">Эта версия не может управлять %1$s. Обновите Bridgey на обоих устройствах.</string>
     <string name="remote_reason_disconnected">Соединение с %1$s потеряно.</string>

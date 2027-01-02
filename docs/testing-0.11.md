@@ -19,6 +19,18 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 65 | Mac to Android viewing across rotation, lock and return to the foreground |
 | release/0.11 | Mac 66 + Android 65 | Move sharing controls between monitors and switch sources |
 | release/0.11 | Mac 67 + Android 65 | Check permission to send pointer and keyboard events before accepting control |
+| release/0.11 | 68 | Matched 0.11.0 builds for both platforms |
+
+## Device results recorded on 2027-01-02
+
+Pre-release testing on a Samsung Galaxy S25+ and an Apple silicon Mac confirmed
+LAN reconnection, H.265 viewing, pausing while the phone was locked, rotation,
+window switching and moving the sharing controls between monitors. With Mac 67
+and Android 65, the user confirmed pointer movement between displays, drag,
+double-click, secondary click, TextEdit and VS Code terminal text entry and
+stopping control on loss of connection. A full quit and relaunch on macOS 27.3
+was needed after granting input permission. These observations refer to
+development builds. They do not certify every case below on build 68.
 
 ## Automated checks
 
@@ -36,7 +48,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 ## Physical devices
 
 Record both build numbers, OS versions, route, direction and result for
-each case. The tests below are pending until verified on hardware.
+each case. Use the list below to track outstanding coverage and repeat regressions.
 
 1. Verify that two stable 55 clients still reconnect. Upgrade just one
    to 62. Confirm there is no automatic v2 connection. On the updated

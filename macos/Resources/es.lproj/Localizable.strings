@@ -199,6 +199,7 @@
 "remote.accessibility.on" = "macOS permite a Bridgey mover el puntero y escribir. Bridgey solo envía comandos durante una sesión de control remoto con el indicador visible.";
 "remote.accessibility.off" = "Revisa Bridgey en Privacidad y seguridad → Accesibilidad. Este permiso permite a Bridgey controlar tu Mac. Concédelo solo si confías en Bridgey.";
 "remote.accessibility.override" = "Revisa Bridgey en Privacidad y seguridad → System & App Protection Override. Para el control remoto se necesita acceso a todo el Mac. El acceso a las apps seleccionadas es insuficiente. Concede este permiso solo si confías en Bridgey.";
+"remote.input.relaunch" = "Si ya concediste acceso, sal de Bridgey desde la barra de menús y vuelve a abrir la app.";
 "remote.stop.title" = "Detener en cualquier momento";
 "remote.stop.shortcut" = "Control-Opción-Escape";
 "remote.stop.detail" = "Pulsa Detener o usa el atajo para revocar el permiso hasta que vuelvas a concederlo.";
