@@ -25,9 +25,35 @@ enum ShareTarget: Hashable {
     }
 
     @MainActor var screen: NSScreen? {
+        guard let displayID else { return nil }
+        return Self.screen(displayID)
+    }
+
+    @MainActor static func screen(_ id: CGDirectDisplayID) -> NSScreen? {
         NSScreen.screens.first {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == displayID
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id
         }
+    }
+
+    // Both frames are in ScreenCaptureKit coordinates. Do not mix them with
+    // AppKit's bottom-left screen coordinates on stacked displays.
+    static func largestOverlap(_ window: CGRect, displays: [(CGDirectDisplayID, CGRect)]) -> CGDirectDisplayID? {
+        var best: CGDirectDisplayID?
+        var area: CGFloat = 0
+        for (id, frame) in displays {
+            let overlap = frame.intersection(window)
+            if !overlap.isEmpty, overlap.width * overlap.height > area {
+                area = overlap.width * overlap.height
+                best = id
+            }
+        }
+        return best
+    }
+
+    @MainActor func controlsDisplay(in snapshot: SCShareableContent?) -> CGDirectDisplayID? {
+        if let displayID { return displayID }
+        guard let snapshot, let window = snapshot.windows.first(where: { $0.shareTarget == self }) else { return nil }
+        return Self.largestOverlap(window.frame, displays: snapshot.displays.map { ($0.displayID, $0.frame) })
     }
 
     // Revalidate after the peer accepts. A disappearing window can never widen a grant.

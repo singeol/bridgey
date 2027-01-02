@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "Apenas a janela selecionada ficará visível.";
 "ui.mac_no_source" = "Fonte indisponível. Escolha uma tela ou janela novamente.";
 "ui.mac_hide_controls" = "Ocultar na barra de menus";
+"ui.mac_move_controls" = "Arraste para mover os controles de compartilhamento";
 "ui.mac_change_source" = "Trocar";
 "ui.mac_change_title" = "Trocar o que compartilhar";
 "ui.mac_find_window" = "Buscar janela";

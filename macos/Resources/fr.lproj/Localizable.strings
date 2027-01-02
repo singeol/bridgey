@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "Seule la fenêtre sélectionnée sera visible.";
 "ui.mac_no_source" = "Source indisponible. Sélectionnez à nouveau un écran ou une fenêtre.";
 "ui.mac_hide_controls" = "Masquer dans la barre des menus";
+"ui.mac_move_controls" = "Faites glisser la barre de partage pour la déplacer";
 "ui.mac_change_source" = "Changer";
 "ui.mac_change_title" = "Changer le partage";
 "ui.mac_find_window" = "Rechercher une fenêtre";

@@ -3,6 +3,31 @@ import XCTest
 @testable import BridgeyMac
 
 final class ScreenSourceTests: XCTestCase {
+    func testControlBarFollowsTheLargestPartOfTheCapturedWindow() {
+        let screens: [(UInt32, CGRect)] = [
+            (1, CGRect(x: 0, y: 0, width: 1440, height: 900)),
+            (2, CGRect(x: -1720, y: 0, width: 1720, height: 720)),
+            (3, CGRect(x: 0, y: -1080, width: 1920, height: 1080))
+        ]
+        XCTAssertEqual(ShareTarget.largestOverlap(CGRect(x: -440, y: 0, width: 500, height: 400), displays: screens), 2)
+        XCTAssertEqual(ShareTarget.largestOverlap(CGRect(x: 350, y: -310, width: 420, height: 400), displays: screens), 3)
+        XCTAssertEqual(ShareTarget.largestOverlap(CGRect(x: -40, y: 50, width: 700, height: 550), displays: screens), 1)
+        XCTAssertNil(ShareTarget.largestOverlap(CGRect(x: 3000, y: 100, width: 20, height: 20), displays: screens))
+    }
+
+    func testSharingBarRespectsDockAndScreenEdgesAfterMoving() {
+        let visible = CGRect(x: -1720, y: 70, width: 1720, height: 630)
+        let size = CGSize(width: 420, height: 50)
+        XCTAssertEqual(SharingPosition.origin(size: size, in: visible), CGPoint(x: -1070, y: 88))
+        let offset = CGPoint(x: 55, y: 360)
+        XCTAssertEqual(SharingPosition.origin(size: size, in: visible, offset: offset), CGPoint(x: -1665, y: 430))
+        let next = CGRect(x: 210, y: -900, width: 750, height: 400)
+        for offset in [offset, CGPoint(x: -100, y: -150), CGPoint(x: 2000, y: 800)] {
+            let origin = SharingPosition.origin(size: size, in: next, offset: offset)
+            XCTAssertTrue(next.contains(CGRect(origin: origin, size: size)))
+        }
+    }
+
     func testTabsSeparateWindowsFromDisplaysAndIgnoreSearchOnDisplays() {
         let options = [ShareSource(id: .display(9), label: "Monitor"),
                        ShareSource(id: .window(2, 1), label: "Editor — Notes"),

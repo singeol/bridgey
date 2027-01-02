@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "Nur das ausgewählte Fenster ist sichtbar.";
 "ui.mac_no_source" = "Quelle nicht verfügbar. Wähle den Bildschirm oder das Fenster erneut aus.";
 "ui.mac_hide_controls" = "In die Menüleiste ausblenden";
+"ui.mac_move_controls" = "Zum Verschieben der Freigabeleiste ziehen";
 "ui.mac_change_source" = "Wechseln";
 "ui.mac_change_title" = "Freigabe wechseln";
 "ui.mac_find_window" = "Fenster suchen";

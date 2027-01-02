@@ -82,7 +82,7 @@ final class ScreenShare: ObservableObject {
         touchSequence = 0
         canvas = ShareCanvas()
         missingSource = false
-        indicator.hide()
+        indicator.endSession()
         closePanel()
         phase = session == nil ? .off : .ready
     }
@@ -140,9 +140,10 @@ final class ScreenShare: ObservableObject {
         startDisplay(token)
     }
 
-    func choose(_ target: ShareTarget, from id: UUID) {
+    func choose(_ target: ShareTarget, from id: UUID, controlsDisplay: CGDirectDisplayID?) {
         guard chooser == id, phase == .confirm || phase == .sending else { return }
         approved = target
+        indicator.sourceDisplay = controlsDisplay
         closePanel()
         if phase == .sending {
             showControls()

@@ -17,6 +17,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | Mac 63 + Android 62 | Local preview gallery, persistent controls and switching during a session |
 | release/0.11 | 64 | Bounded gallery, resizable viewer, phone-initiated viewing and optional gestures |
 | release/0.11 | 65 | Mac to Android viewing across rotation, lock and return to the foreground |
+| release/0.11 | Mac 66 + Android 65 | Move sharing controls between monitors and switch sources |
 
 ## Automated checks
 
@@ -95,6 +96,11 @@ each case. The tests below are pending until verified on hardware.
    sources during a pause. Stop on Mac while locked, then unlock and check
    that nothing restarts. Repeat with LAN loss and with a closed source.
    Check Android 65 with Mac 64 using motion to trigger a fresh keyframe.
+   On Mac 66 share a window on a secondary display. Check the controls
+   appear on the display containing most of the window. Drag the grip
+   to the other display and release near its Dock. Hide and reopen the bar,
+   switch sources and check that Stop remains visible at the chosen position.
+   End the session and share again to check that the position resets.
 4. Follow the [remote input checks](testing-remote-input.md). Revoke access
    mid-drag and reconnect to the same Mac. Confirm no queued text, pointer
    movement or held buttons survive. Check old peers never offer control.

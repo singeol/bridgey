@@ -3,7 +3,7 @@ import ScreenCaptureKit
 import SwiftUI
 
 // The snapshot and all thumbnails belong only to the local picker. Dismissing
-// it releases them. Only the chosen ID is handed to the capture session.
+// it releases them. Only the source and local display IDs leave the picker.
 struct ScreenSourcePicker: View {
     @ObservedObject var share: ScreenShare
     let id: UUID
@@ -120,7 +120,9 @@ struct ScreenSourcePicker: View {
                     .keyboardShortcut(.cancelAction)
                 Button(changing ? L10n.text("ui.mac_change_source", fallback: "Switch")
                        : L10n.text("ui.screen_start", fallback: "Start sharing")) {
-                    if valid, let selected { share.choose(selected, from: id) }
+                    if valid, let selected {
+                        share.choose(selected, from: id, controlsDisplay: selected.controlsDisplay(in: snapshot))
+                    }
                 }
                 .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 .disabled(!valid || selected == share.approved)

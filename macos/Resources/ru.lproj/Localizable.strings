@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "Будет видно только выбранное окно.";
 "ui.mac_no_source" = "Источник недоступен. Выберите экран или окно заново.";
 "ui.mac_hide_controls" = "Свернуть в строку меню";
+"ui.mac_move_controls" = "Перетащите панель управления показом";
 "ui.mac_change_source" = "Сменить";
 "ui.mac_change_title" = "Сменить экран или окно";
 "ui.mac_find_window" = "Найти окно";

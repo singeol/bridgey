@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "Only the selected window will be visible.";
 "ui.mac_no_source" = "Source unavailable. Choose a display or window again.";
 "ui.mac_hide_controls" = "Hide in the menu bar";
+"ui.mac_move_controls" = "Drag to move the sharing controls";
 "ui.mac_change_source" = "Switch";
 "ui.mac_change_title" = "Change what you share";
 "ui.mac_find_window" = "Find a window";

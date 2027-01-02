@@ -175,6 +175,7 @@
 "ui.mac_window_warning" = "सिर्फ़ चुनी हुई विंडो दिखाई देगी।";
 "ui.mac_no_source" = "स्रोत उपलब्ध नहीं है। स्क्रीन या विंडो दोबारा चुनें।";
 "ui.mac_hide_controls" = "मेन्यू बार में छिपाएँ";
+"ui.mac_move_controls" = "स्क्रीन शेयरिंग के कंट्रोल खिसकाने के लिए खींचें";
 "ui.mac_change_source" = "बदलें";
 "ui.mac_change_title" = "अब क्या शेयर करें?";
 "ui.mac_find_window" = "विंडो खोजें";
