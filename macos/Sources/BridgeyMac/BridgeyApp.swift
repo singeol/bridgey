@@ -595,7 +595,7 @@ private struct SettingsView: View {
                             get: { settings.isEnabled(feature, for: device.id) },
                             set: {
                                 settings.setForDevice(device.id, feature: feature, enabled: $0)
-                                if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
+                                if feature == .remoteInput && $0 { requestInputAccessIfUsable() }
                                 if feature == .findDevice && !$0,
                                    case let .connected(connectedID, _) = pairing.state,
                                    connectedID == device.id { pairing.stopFinding() }
@@ -700,7 +700,7 @@ private struct SettingsView: View {
                     get: { settings.globalFeatures[feature] != false },
                     set: {
                         settings.setGlobal(feature, enabled: $0)
-                        if feature == .remoteInput && $0 { requestAccessibilityIfUsable() }
+                        if feature == .remoteInput && $0 { requestInputAccessIfUsable() }
                         if feature == .findDevice && !$0 { pairing.stopFinding() }
                     }
                 ))
@@ -739,7 +739,7 @@ private struct SettingsView: View {
         return nil
     }
 
-    private func requestAccessibilityIfUsable() {
+    private func requestInputAccessIfUsable() {
         let grants = settings.deviceFeatures.compactMapValues { $0[.remoteInput] }
         guard remoteControlEffectivelyEnabled(globalEnabled: settings.globalFeatures[.remoteInput] == true, deviceGrants: grants) else { return }
         pairing.remoteInput.remoteControlEnabled()

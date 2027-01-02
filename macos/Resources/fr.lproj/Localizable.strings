@@ -193,11 +193,12 @@
 "remote.active.detail" = "%@ depuis %@";
 "remote.mode.touchpad" = "Pavé tactile";
 "remote.mode.presentation" = "Présentation";
-"remote.accessibility" = "Accès à Accessibilité";
+"remote.accessibility" = "Pointeur et clavier";
 "remote.accessibility.allowed" = "Autorisé";
 "remote.accessibility.open" = "Ouvrir Réglages Système";
-"remote.accessibility.on" = "Bridgey utilise Accessibilité pour le pointeur et la saisie lors des sessions visibles.";
-"remote.accessibility.off" = "Autorisez Bridgey dans Confidentialité et sécurité › Accessibilité pour le pointeur et la saisie.";
+"remote.accessibility.on" = "macOS autorise Bridgey à déplacer le pointeur et à saisir du texte. Bridgey envoie des commandes uniquement pendant une session de contrôle à distance avec un indicateur visible.";
+"remote.accessibility.off" = "Vérifiez Bridgey dans Confidentialité et sécurité → Accessibilité. Cette autorisation permet à Bridgey de contrôler votre Mac. Accordez-la uniquement si vous faites confiance à Bridgey.";
+"remote.accessibility.override" = "Vérifiez Bridgey dans Confidentialité et sécurité → System & App Protection Override. Le contrôle à distance nécessite un accès à tout le Mac. L’accès aux apps sélectionnées est insuffisant. Accordez cette autorisation uniquement si vous faites confiance à Bridgey.";
 "remote.stop.title" = "Arrêter à tout moment";
 "remote.stop.shortcut" = "Contrôle-Option-Échap";
 "remote.stop.detail" = "Le bouton Arrêter et le raccourci révoquent l’accès du téléphone jusqu’à une nouvelle autorisation.";
@@ -215,8 +216,8 @@
 "remote.reason.timeout" = "6 secondes sans saisie";
 "remote.reason.disabled" = "Autorisation désactivée";
 "remote.reason.refusedDisabled" = "Téléphone non autorisé";
-"remote.reason.permissionLost" = "Accès retiré";
-"remote.reason.refusedPermission" = "Accessibilité requise";
+"remote.reason.permissionLost" = "macOS a retiré l’autorisation de contrôler le pointeur et le clavier";
+"remote.reason.refusedPermission" = "macOS a bloqué le contrôle du pointeur et du clavier";
 "remote.reason.noStop" = "Arrêt ou raccourci indisponible.";
 "remote.reason.busy" = "Un autre téléphone a le contrôle";
 "remote.reason.invalid" = "Requête invalide";

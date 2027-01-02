@@ -1,6 +1,6 @@
 # Remote input device checks
 
-Use Android and macOS development builds from the same commit. Record the
+Use Mac 67 with Android 65 or later compatible builds. Record the
 commit, device models, OS versions, foreground app and result for each check.
 Use a blank test document. Keep the Mac keyboard within reach.
 
@@ -12,8 +12,15 @@ Use a blank test document. Keep the Mac keyboard within reach.
    keyboard access. Stop sharing. Repeat with the other device as sender.
 3. Enable Mac remote control on Android and Remote control on the Mac.
    Confirm that the global Mac switch alone grants no access. Under Paired
-   devices, allow only this phone. Deny Accessibility once and check the
-   explanation on Android. Grant access and open Remote control again.
+   devices, allow only this phone. Decline the macOS input permission and
+   check the explanation on Android. On macOS 27.3, repeat with only one
+   selected app allowed under **Privacy & Security → System & App Protection
+   Override**. When macOS denies event posting, the Mac should refuse the
+   session without showing the green indicator or prompting for more access.
+   Check **Pointer and keyboard** in Bridgey and the refused session in the
+   Mac log. If testing with system-wide control on a trusted test Mac,
+   return to Bridgey and check that no commands replay. Start a new session
+   on the phone and test movement and text in an empty TextEdit document.
 4. Confirm the Mac indicator names the phone and stays visible over a
    full-screen presentation. Press Stop while dragging. The button releases,
    the indicator disappears and the phone loses its grant. Start again on

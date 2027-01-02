@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /*
- * Settings: remote control status, Accessibility (why and where), how to stop, and the private
+ * Settings: remote control status, input permission, how to stop, and the private
  * session log. The switch is in Features and the per-phone grants are under Paired devices.
  */
 
@@ -11,6 +11,16 @@ struct RemoteControlSettingsView: View {
     @ObservedObject var audit: RemoteControlAuditLog
     @ObservedObject var settings: BridgeySettings
     @State private var confirmClear = false
+
+    private var inputPermissionHint: String {
+        if host.postEventAllowed {
+            return L10n.text("remote.accessibility.on", fallback: "macOS allows Bridgey to move the pointer and type. Bridgey sends input only during a visible remote control session.")
+        }
+        if #available(macOS 27, *) {
+            return L10n.text("remote.accessibility.override", fallback: "Check Bridgey in Privacy & Security → System & App Protection Override. Remote input requires control of the entire Mac. Access to selected apps is insufficient. Grant this only if you trust Bridgey.")
+        }
+        return L10n.text("remote.accessibility.off", fallback: "Check Bridgey in Privacy & Security → Accessibility. This lets Bridgey control your Mac. Grant this only if you trust Bridgey.")
+    }
 
     var body: some View {
         Section(L10n.text("remote.section", fallback: "Remote control")) {
@@ -30,19 +40,19 @@ struct RemoteControlSettingsView: View {
                 }
             }
             if settings.globalFeatures[.remoteInput] == true {
-                LabeledContent(L10n.text("remote.accessibility", fallback: "Accessibility access")) {
-                    if host.accessibilityTrusted {
+                LabeledContent(L10n.text("remote.accessibility", fallback: "Pointer and keyboard")) {
+                    if host.postEventAllowed {
                         Text(L10n.text("remote.accessibility.allowed", fallback: "Allowed")).foregroundStyle(.secondary)
                     } else {
                         Button(L10n.text("remote.accessibility.open", fallback: "Open System Settings")) {
-                            NSWorkspace.shared.open(AccessibilityAccess.settingsURL)
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                                NSWorkspace.shared.open(url)
+                            }
                         }
                     }
                 }
-                Text(host.accessibilityTrusted
-                     ? L10n.text("remote.accessibility.on", fallback: "macOS requires Accessibility for any app that moves the pointer or types. Bridgey uses it only during a session you can see.")
-                     : L10n.text("remote.accessibility.off", fallback: "Needed to move the pointer and type. macOS asks when you first allow a phone. If you declined, turn on Bridgey in Privacy & Security, Accessibility."))
-                    .font(.caption).foregroundStyle(host.accessibilityTrusted ? Color.secondary : Color.orange)
+                Text(inputPermissionHint)
+                    .font(.caption).foregroundStyle(host.postEventAllowed ? Color.secondary : Color.orange)
                 LabeledContent(L10n.text("remote.stop.title", fallback: "Stop at any time"),
                                value: L10n.text("remote.stop.shortcut", fallback: "Control-Option-Escape"))
                 Text(L10n.text("remote.stop.detail", fallback: "Press Stop at the top of the screen or use the shortcut. This revokes access for this phone until you allow it again under Paired devices."))
@@ -81,11 +91,11 @@ struct RemoteControlSettingsView: View {
             Text(L10n.text("remote.log.clear.body", fallback: "This removes the record of past remote control sessions from this Mac."))
         }
         .onAppear {
-            host.refreshAccessibility()
+            host.refreshInputAccess()
             audit.prune()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            host.refreshAccessibility()
+            host.refreshInputAccess()
         }
     }
 }
@@ -120,8 +130,8 @@ func remoteAuditReasonText(_ entry: RemoteControlAuditEntry) -> String {
         ? L10n.text("remote.reason.disabled", fallback: "Ended: permission turned off")
         : L10n.text("remote.reason.refusedDisabled", fallback: "Refused: not allowed for this phone")
     case .permissionRequired: entry.accepted
-        ? L10n.text("remote.reason.permissionLost", fallback: "Ended: Accessibility access was removed")
-        : L10n.text("remote.reason.refusedPermission", fallback: "Refused: Accessibility access needed")
+        ? L10n.text("remote.reason.permissionLost", fallback: "macOS stopped allowing pointer and keyboard input")
+        : L10n.text("remote.reason.refusedPermission", fallback: "macOS blocked pointer and keyboard input")
     case .stopUnavailable: L10n.text("remote.reason.noStop", fallback: "Could not show Stop or register Control-Option-Escape.")
     case .busy: L10n.text("remote.reason.busy", fallback: "Refused: another phone was in control")
     case .invalid: L10n.text("remote.reason.invalid", fallback: "Refused: the request was not valid")

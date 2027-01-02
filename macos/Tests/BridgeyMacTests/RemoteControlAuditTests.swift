@@ -74,7 +74,7 @@ final class RemoteControlAuditTests: XCTestCase {
         }
         let clock = now
         let audit = RemoteControlAuditLog(store: RemoteControlAuditStore(fileURL: fileURL), clock: { clock })
-        let host = RemoteInputHost(injector: NoInjection(), indicator: NoIndicator(), audit: audit, accessibility: { true },
+        let host = RemoteInputHost(injector: NoInjection(), indicator: NoIndicator(), audit: audit, canPostEvents: { true },
                                    clock: { clock }, schedulesTimer: false)
         host.isAllowed = { _ in true }
         host.send = { _, _, _ in true }

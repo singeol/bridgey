@@ -193,11 +193,12 @@
 "remote.active.detail" = "%@, %@ से";
 "remote.mode.touchpad" = "टचपैड";
 "remote.mode.presentation" = "प्रस्तुति";
-"remote.accessibility" = "सुलभता की अनुमति";
+"remote.accessibility" = "पॉइंटर और कीबोर्ड";
 "remote.accessibility.allowed" = "अनुमति है";
 "remote.accessibility.open" = "सिस्टम सेटिंग खोलें";
-"remote.accessibility.on" = "Bridgey दिख रहे सत्र के दौरान पॉइंटर और टाइपिंग के लिए सुलभता का उपयोग करता है।";
-"remote.accessibility.off" = "पॉइंटर और टाइपिंग के लिए गोपनीयता और सुरक्षा › सुलभता में Bridgey को अनुमति दें।";
+"remote.accessibility.on" = "macOS ने Bridgey को पॉइंटर चलाने और टाइप करने की अनुमति दी है। Bridgey सिर्फ़ उस रिमोट कंट्रोल सत्र में इनपुट भेजता है जिसका संकेतक दिखाई देता है।";
+"remote.accessibility.off" = "गोपनीयता और सुरक्षा → ऐक्सेसिबिलिटी में Bridgey की अनुमति जाँचें। इससे Bridgey आपके Mac को नियंत्रित कर सकता है। Bridgey पर भरोसा हो तभी अनुमति दें।";
+"remote.accessibility.override" = "गोपनीयता और सुरक्षा → System & App Protection Override में Bridgey की अनुमति जाँचें। रिमोट इनपुट के लिए पूरे Mac का नियंत्रण ज़रूरी है। सिर्फ़ चुने हुए ऐप्स का ऐक्सेस काफ़ी नहीं है। Bridgey पर भरोसा हो तभी अनुमति दें।";
 "remote.stop.title" = "कभी भी रोकें";
 "remote.stop.shortcut" = "Control-Option-Escape";
 "remote.stop.detail" = "रोकें बटन या शॉर्टकट से फ़ोन की अनुमति रद्द हो जाती है। दोबारा अनुमति देनी होगी।";
@@ -215,8 +216,8 @@
 "remote.reason.timeout" = "6 सेकंड तक कोई इनपुट नहीं";
 "remote.reason.disabled" = "अनुमति बंद";
 "remote.reason.refusedDisabled" = "फ़ोन को अनुमति नहीं";
-"remote.reason.permissionLost" = "अनुमति हटाई गई";
-"remote.reason.refusedPermission" = "सुलभता की अनुमति चाहिए";
+"remote.reason.permissionLost" = "macOS ने पॉइंटर और कीबोर्ड नियंत्रित करने की अनुमति वापस ले ली";
+"remote.reason.refusedPermission" = "macOS ने पॉइंटर और कीबोर्ड का नियंत्रण रोक दिया";
 "remote.reason.noStop" = "रोकें बटन या शॉर्टकट उपलब्ध नहीं है।";
 "remote.reason.busy" = "दूसरा फ़ोन नियंत्रण में है";
 "remote.reason.invalid" = "अमान्य अनुरोध";

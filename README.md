@@ -45,7 +45,7 @@ The [planned releases](#planned-releases) describe priorities. Version numbers m
 | 0.10 | View-only screen sharing in both directions |
 | 0.11 | Use the phone as a Mac touchpad and keyboard, then add presentation controls |
 
-**Development snapshot** · Mac 66 and Android 65. On Mac, use **Windows**
+**Development snapshot** · Mac 67 and Android 65. On Mac, use **Windows**
 or **Displays** to choose a source. Drag the six dots or the source label
 to move the controls to another monitor. Bridgey keeps that position
 until you stop sharing. With build 65 or later on both devices, you
@@ -65,10 +65,10 @@ Stop sharing to end access. See the [security notes](SECURITY.md) and
 
 | Devices | What to expect |
 | --- | --- |
-| Mac 61–66 + Android 61–65 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
-| 61–66 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
-| 61–66 + 56–57 | Hybrid connections with the features supported by both devices. |
-| 61–66 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
+| Mac 61–67 + Android 61–65 | Hybrid connections. LAN sharing targets 30 FPS with compatible H.265 hardware. |
+| 61–67 + 58–60 | Hybrid connections. LAN sharing uses JPEG. |
+| 61–67 + 56–57 | Hybrid connections with the features supported by both devices. |
+| 61–67 + 55 | For an existing pair, select the old device on the updated one and confirm a single encrypted LAN session without post-quantum protection. |
 | 55 + 55 | The public 0.7 apps continue to work together. |
 
 The 30-day migration period starts the first time you open build 61 or
@@ -270,8 +270,19 @@ runs. QR starts a connection, so count the route that carries the file.
 - [ ] Run the [remote input checks](docs/testing-remote-input.md) on physical devices.
 
 Both screen sharing and remote input require a direct LAN connection.
-To use the touchpad, enable remote control on both devices, grant the
-individual phone access on the Mac and allow macOS Accessibility.
+To use the touchpad, enable remote control on both devices and allow
+the individual phone on the Mac. In Bridgey on Mac, check **Remote
+control → Pointer and keyboard**. Build 67 checks whether macOS allows
+Bridgey to send input before accepting a session.
+
+Review Bridgey under **Privacy & Security → System & App Protection
+Override** on macOS 27 or **Accessibility** on earlier versions.
+On macOS 27.3, a grant limited to selected apps can work for a media
+player while macOS still blocks system-wide pointer and keyboard events.
+Only allow control of the entire Mac if you trust Bridgey and need this
+feature. [Review the scope of this permission](https://support.apple.com/en-us/149699).
+You can keep selected-app access and use screen sharing independently.
+
 On the Mac, Stop or Control-Option-Escape revokes that phone's grant.
 Screen sharing alone grants no control in either direction.
 

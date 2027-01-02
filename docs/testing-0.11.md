@@ -18,6 +18,7 @@ Do not post identifiers, raw screenshots, credentials or private content.
 | release/0.11 | 64 | Bounded gallery, resizable viewer, phone-initiated viewing and optional gestures |
 | release/0.11 | 65 | Mac to Android viewing across rotation, lock and return to the foreground |
 | release/0.11 | Mac 66 + Android 65 | Move sharing controls between monitors and switch sources |
+| release/0.11 | Mac 67 + Android 65 | Check permission to send pointer and keyboard events before accepting control |
 
 ## Automated checks
 

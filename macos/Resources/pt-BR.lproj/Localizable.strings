@@ -193,11 +193,12 @@
 "remote.active.detail" = "%@ desde %@";
 "remote.mode.touchpad" = "Touchpad";
 "remote.mode.presentation" = "Apresentação";
-"remote.accessibility" = "Acesso à Acessibilidade";
+"remote.accessibility" = "Ponteiro e teclado";
 "remote.accessibility.allowed" = "Permitido";
 "remote.accessibility.open" = "Abrir Ajustes do Sistema";
-"remote.accessibility.on" = "O Bridgey usa a Acessibilidade para mover o ponteiro e digitar durante uma sessão visível.";
-"remote.accessibility.off" = "Permita o Bridgey em Privacidade e Segurança › Acessibilidade para mover o ponteiro e digitar.";
+"remote.accessibility.on" = "O macOS permite que o Bridgey mova o ponteiro e digite. O Bridgey só envia comandos durante uma sessão de controle remoto com indicador visível.";
+"remote.accessibility.off" = "Verifique o Bridgey em Privacidade e Segurança → Acessibilidade. Essa permissão concede controle sobre o Mac. Conceda somente se confiar no Bridgey.";
+"remote.accessibility.override" = "Verifique o Bridgey em Privacidade e Segurança → System & App Protection Override. O controle remoto exige acesso a todo o Mac. O acesso a apps selecionados é insuficiente. Conceda essa permissão somente se confiar no Bridgey.";
 "remote.stop.title" = "Parar a qualquer momento";
 "remote.stop.shortcut" = "Control-Option-Esc";
 "remote.stop.detail" = "Parar ou usar o atalho revoga o acesso até você permitir o telefone novamente.";
@@ -215,8 +216,8 @@
 "remote.reason.timeout" = "6 segundos sem entrada";
 "remote.reason.disabled" = "Permissão desativada";
 "remote.reason.refusedDisabled" = "Telefone sem permissão";
-"remote.reason.permissionLost" = "Acesso removido";
-"remote.reason.refusedPermission" = "Acessibilidade necessária";
+"remote.reason.permissionLost" = "O macOS revogou a permissão para controlar o ponteiro e o teclado";
+"remote.reason.refusedPermission" = "O macOS bloqueou o controle do ponteiro e do teclado";
 "remote.reason.noStop" = "Botão Parar ou atalho indisponível.";
 "remote.reason.busy" = "Outro telefone controla o Mac";
 "remote.reason.invalid" = "Solicitação inválida";

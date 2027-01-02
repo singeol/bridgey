@@ -193,11 +193,12 @@
 "remote.active.detail" = "%@ desde %@";
 "remote.mode.touchpad" = "Panel táctil";
 "remote.mode.presentation" = "Presentación";
-"remote.accessibility" = "Accesibilidad";
+"remote.accessibility" = "Puntero y teclado";
 "remote.accessibility.allowed" = "Permitido";
 "remote.accessibility.open" = "Abrir Ajustes del Sistema";
-"remote.accessibility.on" = "Bridgey usa Accesibilidad para mover el puntero y escribir durante una sesión visible.";
-"remote.accessibility.off" = "Autoriza Bridgey en Privacidad y seguridad › Accesibilidad para mover el puntero y escribir.";
+"remote.accessibility.on" = "macOS permite a Bridgey mover el puntero y escribir. Bridgey solo envía comandos durante una sesión de control remoto con el indicador visible.";
+"remote.accessibility.off" = "Revisa Bridgey en Privacidad y seguridad → Accesibilidad. Este permiso permite a Bridgey controlar tu Mac. Concédelo solo si confías en Bridgey.";
+"remote.accessibility.override" = "Revisa Bridgey en Privacidad y seguridad → System & App Protection Override. Para el control remoto se necesita acceso a todo el Mac. El acceso a las apps seleccionadas es insuficiente. Concede este permiso solo si confías en Bridgey.";
 "remote.stop.title" = "Detener en cualquier momento";
 "remote.stop.shortcut" = "Control-Opción-Escape";
 "remote.stop.detail" = "Pulsa Detener o usa el atajo para revocar el permiso hasta que vuelvas a concederlo.";
@@ -215,8 +216,8 @@
 "remote.reason.timeout" = "6 segundos sin actividad";
 "remote.reason.disabled" = "Permiso desactivado";
 "remote.reason.refusedDisabled" = "Teléfono sin permiso";
-"remote.reason.permissionLost" = "Acceso retirado";
-"remote.reason.refusedPermission" = "Se requiere Accesibilidad";
+"remote.reason.permissionLost" = "macOS retiró el permiso para controlar el puntero y el teclado";
+"remote.reason.refusedPermission" = "macOS bloqueó el control del puntero y el teclado";
 "remote.reason.noStop" = "No se pudo mostrar Detener o activar el atajo.";
 "remote.reason.busy" = "Otro teléfono tiene el control";
 "remote.reason.invalid" = "Solicitud no válida";

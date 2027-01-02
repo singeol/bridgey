@@ -193,11 +193,12 @@
 "remote.active.detail" = "%@ seit %@";
 "remote.mode.touchpad" = "Trackpad";
 "remote.mode.presentation" = "Präsentation";
-"remote.accessibility" = "Bedienungshilfen";
+"remote.accessibility" = "Zeiger und Tastatur";
 "remote.accessibility.allowed" = "Erlaubt";
 "remote.accessibility.open" = "Systemeinstellungen öffnen";
-"remote.accessibility.on" = "Bridgey nutzt die Bedienungshilfen für Zeiger und Eingaben während sichtbarer Sitzungen.";
-"remote.accessibility.off" = "Erlaube Bridgey unter Datenschutz & Sicherheit › Bedienungshilfen für Zeiger und Eingaben.";
+"remote.accessibility.on" = "macOS erlaubt Bridgey, den Zeiger zu bewegen und Text einzugeben. Bridgey sendet Eingaben nur während einer Sitzung mit sichtbarer Anzeige.";
+"remote.accessibility.off" = "Prüfe Bridgey unter Datenschutz & Sicherheit → Bedienungshilfen. Diese Berechtigung gibt Bridgey Kontrolle über deinen Mac. Erteile sie nur, wenn du Bridgey vertraust.";
+"remote.accessibility.override" = "Prüfe Bridgey unter Datenschutz & Sicherheit → System & App Protection Override. Für die Fernsteuerung ist Zugriff auf den gesamten Mac erforderlich. Der Zugriff auf ausgewählte Apps reicht nicht aus. Erteile die Berechtigung nur, wenn du Bridgey vertraust.";
 "remote.stop.title" = "Jederzeit beenden";
 "remote.stop.shortcut" = "Control-Wahl-Escape";
 "remote.stop.detail" = "Stopp oder der Kurzbefehl entzieht diesem Telefon den Zugriff bis zur erneuten Freigabe.";
@@ -215,8 +216,8 @@
 "remote.reason.timeout" = "6 Sekunden ohne Eingabe";
 "remote.reason.disabled" = "Berechtigung deaktiviert";
 "remote.reason.refusedDisabled" = "Telefon nicht zugelassen";
-"remote.reason.permissionLost" = "Zugriff entzogen";
-"remote.reason.refusedPermission" = "Bedienungshilfen erforderlich";
+"remote.reason.permissionLost" = "macOS hat die Berechtigung zur Steuerung von Zeiger und Tastatur entzogen";
+"remote.reason.refusedPermission" = "macOS hat die Steuerung von Zeiger und Tastatur blockiert";
 "remote.reason.noStop" = "Stopp oder Kurzbefehl nicht verfügbar.";
 "remote.reason.busy" = "Ein anderes Telefon steuert den Mac";
 "remote.reason.invalid" = "Ungültige Anfrage";

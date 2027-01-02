@@ -195,7 +195,7 @@ struct ClickCounter {
     }
 }
 
-/// Posts CGEvents at the HID level. Needs Accessibility access; without it macOS drops them.
+/// Posts CGEvents at the HID level. macOS drops them if permission to post events is missing.
 @MainActor
 final class CGEventInjector: RemoteInputInjecting {
     private let source = CGEventSource(stateID: .hidSystemState)

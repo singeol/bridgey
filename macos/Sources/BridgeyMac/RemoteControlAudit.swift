@@ -8,7 +8,7 @@ struct RemoteControlAuditEntry: Codable, Identifiable, Equatable {
     let deviceName: String
     /// `touchpad` or `presentation`; nil when the start was invalid.
     let mode: String?
-    /// False for a start the Mac refused (off, not allowed, busy, no Accessibility).
+    /// False for a start the Mac refused (off, not allowed, busy, no input permission).
     let accepted: Bool
     let startedAt: Date
     let endedAt: Date

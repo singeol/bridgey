@@ -49,9 +49,9 @@ final class RemoteInputHostTests: XCTestCase {
     private var host: RemoteInputHost!
     private var now = Date(timeIntervalSince1970: 1_800_000_000)
     private var allowed: Set<String> = ["phone"]
-    private var trusted = true
+    private var mayPost = true
     private var sent: [(device: String, kind: String, payload: [String: Any])] = []
-    private var accessibilityRequests = 0
+    private var postEventRequests = 0
     private var directory: URL!
     private let sessionID = "0b9a54a2-6a4c-4b9e-8f45-3c2a1d0e9f11"
     private var sequence = 0
@@ -65,8 +65,8 @@ final class RemoteInputHostTests: XCTestCase {
             injector: injector,
             indicator: indicator,
             audit: audit,
-            accessibility: { [unowned self] in self.trusted },
-            requestAccessibility: { [unowned self] in self.accessibilityRequests += 1 },
+            canPostEvents: { [unowned self] in self.mayPost },
+            requestPostEventAccess: { [unowned self] in self.postEventRequests += 1 },
             frontmostBundleID: { "com.apple.iWork.Keynote" },
             clock: { [unowned self] in self.now },
             schedulesTimer: false
@@ -110,7 +110,7 @@ final class RemoteInputHostTests: XCTestCase {
         XCTAssertEqual(sent.last?.payload["sequence"] as? Int, 1)
     }
 
-    @MainActor func testStartIsRefusedWhenNotAllowedWithoutAccessibilityOrWhenBusy() {
+    @MainActor func testStartIsRefusedWhenNotAllowedWithoutPostEventAccessOrWhenBusy() {
         makeHost()
         allowed = []
         start()
@@ -119,14 +119,14 @@ final class RemoteInputHostTests: XCTestCase {
         XCTAssertEqual(sent.last?.payload["reason"] as? String, "disabled")
 
         allowed = ["phone", "tablet"]
-        trusted = false
+        mayPost = false
         now += 2
         start(session: UUID().uuidString)
         XCTAssertNil(host.active)
         XCTAssertEqual(sent.last?.payload["reason"] as? String, "permission_required")
-        XCTAssertEqual(accessibilityRequests, 0, "an incoming session never prompts for Accessibility")
+        XCTAssertEqual(postEventRequests, 0, "an incoming session never prompts for input access")
 
-        trusted = true
+        mayPost = true
         now += 2
         start(session: UUID().uuidString)
         XCTAssertNotNil(host.active)
@@ -340,7 +340,7 @@ final class RemoteInputHostTests: XCTestCase {
         XCTAssertNil(indicator.laser)
     }
 
-    @MainActor func testRevokedGrantOrAccessibilityEndsTheSession() {
+    @MainActor func testRevokedGrantOrPostEventAccessEndsTheSession() {
         makeHost()
         start()
         allowed = []
@@ -354,7 +354,7 @@ final class RemoteInputHostTests: XCTestCase {
         start(session: UUID().uuidString)
         host.policyChanged()
         XCTAssertNotNil(host.active)
-        trusted = false
+        mayPost = false
         host.tick()
         XCTAssertNil(host.active)
         XCTAssertEqual(host.audit.entries.first?.endReason, "permission_required")
@@ -444,18 +444,63 @@ final class RemoteInputHostTests: XCTestCase {
         XCTAssertEqual(host.audit.entries.first?.endReason, "disconnected")
     }
 
-    // MARK: Accessibility
+    // MARK: Input access
 
-    @MainActor func testAccessibilityIsAskedOnlyWhenTheUserTurnsRemoteControlOn() {
+    @MainActor func testStartRechecksPostingPermissionAndNeverQueuesDeniedInput() {
         makeHost()
-        trusted = false
-        host.refreshAccessibility()
-        XCTAssertEqual(accessibilityRequests, 0)
+        host.refreshInputAccess()
+        XCTAssertTrue(host.postEventAllowed)
+        mayPost = false
+        start()
+        message("input.pointer", ["dx": 12, "dy": 2])
+        message("input.text", ["text": "test"])
+        XCTAssertFalse(host.postEventAllowed)
+        XCTAssertNil(host.active)
+        XCTAssertNil(indicator.shown)
+        XCTAssertEqual(sent.map(\.kind), ["input.session.stop"])
+        XCTAssertEqual(sent.last?.payload["reason"] as? String, "permission_required")
+        XCTAssertEqual(host.audit.entries.first?.accepted, false)
+        XCTAssertEqual(postEventRequests, 0)
+
+        mayPost = true
+        host.refreshInputAccess()
+        XCTAssertNil(host.active)
+        now += 2
+        let next = UUID().uuidString.lowercased()
+        start(session: next)
+        XCTAssertEqual(host.active?.inputSessionID, next)
+        XCTAssertTrue(injector.calls.isEmpty)
+        message("input.text", ["text": "new"], session: next)
+        XCTAssertEqual(injector.calls, [.type("new")])
+    }
+
+    @MainActor func testReturningFromSettingsEndsControlIfPostingPermissionWasRemoved() {
+        makeHost()
+        start()
+        message("input.button", ["button": "left", "action": "down"])
+        mayPost = false
+        host.refreshInputAccess()
+        host.tick()
+        message("input.text", ["text": "late"])
+        XCTAssertEqual(injector.calls, [.button(.left, true), .button(.left, false)])
+        XCTAssertNil(host.active)
+        XCTAssertNil(indicator.shown)
+        XCTAssertFalse(host.postEventAllowed)
+        XCTAssertEqual(sent.map(\.kind), ["input.session.started", "input.session.stop"])
+        XCTAssertEqual(sent.last?.payload["reason"] as? String, "permission_required")
+        XCTAssertEqual(postEventRequests, 0)
+    }
+
+    @MainActor func testPostEventAccessIsRequestedOnlyWhenTheUserTurnsRemoteControlOn() {
+        makeHost()
+        mayPost = false
+        host.refreshInputAccess()
+        XCTAssertEqual(postEventRequests, 0)
         host.remoteControlEnabled()
-        XCTAssertEqual(accessibilityRequests, 1)
-        trusted = true
+        XCTAssertEqual(postEventRequests, 1)
+        mayPost = true
         host.remoteControlEnabled()
-        XCTAssertEqual(accessibilityRequests, 1, "never once it is allowed")
-        XCTAssertTrue(host.accessibilityTrusted)
+        XCTAssertEqual(postEventRequests, 1, "never once it is allowed")
+        XCTAssertTrue(host.postEventAllowed)
     }
 }

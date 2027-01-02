@@ -56,7 +56,7 @@ replaces its session. Another phone receives `busy`.
 | `local_stop` | host | the host stopped control and revoked the phone’s grant |
 | `timeout` | host | 6 seconds without input or a heartbeat |
 | `disabled` | host | remote control is off on the host, or not granted to this device |
-| `permission_required` | host | the operating system has not allowed the host to inject input (macOS Accessibility) |
+| `permission_required` | host | the operating system has not allowed the host to send pointer and keyboard events (macOS PostEvent) |
 | `stop_unavailable` | host | the host could not show the indicator or register its emergency shortcut |
 | `busy` | host | another device is controlling the host |
 | `invalid` | host | the start was malformed or asked for an unknown mode |

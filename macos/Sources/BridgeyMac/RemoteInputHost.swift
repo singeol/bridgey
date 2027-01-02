@@ -1,5 +1,5 @@
 import AppKit
-import ApplicationServices
+import CoreGraphics
 import Foundation
 
 /// The visible side of a session: the pill with Stop, the stop shortcut and the laser dot.
@@ -29,8 +29,8 @@ final class RemoteInputHost: ObservableObject {
     }
 
     @Published private(set) var active: ActiveSession?
-    /// macOS lets Bridgey inject input (Accessibility). Refreshed when Settings asks.
-    @Published private(set) var accessibilityTrusted = false
+    /// Last preflight result for Settings. Never used to authorize a new session without rechecking.
+    @Published private(set) var postEventAllowed = false
     let audit: RemoteControlAuditLog
 
     /// Sends a host-to-controller payload to a device; false when it is not connected.
@@ -42,8 +42,8 @@ final class RemoteInputHost: ObservableObject {
 
     private let injector: RemoteInputInjecting
     private let indicator: RemoteControlIndicating
-    private let accessibility: () -> Bool
-    private let requestAccessibility: () -> Void
+    private let canPostEvents: () -> Bool
+    private let requestPostEventAccess: () -> Void
     private let frontmostBundleID: () -> String?
     private let clock: () -> Date
     private let schedulesTimer: Bool
@@ -88,8 +88,8 @@ final class RemoteInputHost: ObservableObject {
         injector: RemoteInputInjecting,
         indicator: RemoteControlIndicating,
         audit: RemoteControlAuditLog,
-        accessibility: @escaping () -> Bool,
-        requestAccessibility: @escaping () -> Void = {},
+        canPostEvents: @escaping () -> Bool,
+        requestPostEventAccess: @escaping () -> Void = {},
         frontmostBundleID: @escaping () -> String? = { nil },
         clock: @escaping () -> Date = Date.init,
         schedulesTimer: Bool = true
@@ -97,21 +97,23 @@ final class RemoteInputHost: ObservableObject {
         self.injector = injector
         self.indicator = indicator
         self.audit = audit
-        self.accessibility = accessibility
-        self.requestAccessibility = requestAccessibility
+        self.canPostEvents = canPostEvents
+        self.requestPostEventAccess = requestPostEventAccess
         self.frontmostBundleID = frontmostBundleID
         self.clock = clock
         self.schedulesTimer = schedulesTimer
     }
 
-    /// The app's host: CGEvents, the pill, the audit file and the real Accessibility check.
+    /// The app's host: CGEvents, the pill, the audit file and the system check for posting CGEvents.
     static func live() -> RemoteInputHost {
         RemoteInputHost(
             injector: CGEventInjector(),
             indicator: RemoteControlIndicator(),
             audit: RemoteControlAuditLog(),
-            accessibility: AccessibilityAccess.isTrusted,
-            requestAccessibility: AccessibilityAccess.request,
+            // AXIsProcessTrusted can be true with access to just one app on macOS 27.3.
+            // Quartz checks a separate permission when posting system-wide events.
+            canPostEvents: { CGPreflightPostEventAccess() },
+            requestPostEventAccess: { _ = CGRequestPostEventAccess() },
             frontmostBundleID: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
         )
     }
@@ -179,11 +181,10 @@ final class RemoteInputHost: ObservableObject {
             end(.replaced, notify: false)
         }
         guard isAllowed(deviceID) else { return refuse(id, deviceID: deviceID, deviceName: deviceName, mode: mode, reason: .disabled) }
-        guard accessibility() else {
-            accessibilityTrusted = false
+        refreshInputAccess()
+        guard postEventAllowed else {
             return refuse(id, deviceID: deviceID, deviceName: deviceName, mode: mode, reason: .permissionRequired)
         }
-        accessibilityTrusted = true
         guard indicator.show(deviceName: deviceName, mode: mode, onStop: { [weak self] in self?.stopLocally() }) else {
             return refuse(id, deviceID: deviceID, deviceName: deviceName, mode: mode, reason: .stopUnavailable)
         }
@@ -273,16 +274,15 @@ final class RemoteInputHost: ObservableObject {
         end(.disabled, notify: true)
     }
 
-    /// Once a second during a session: the idle timeout, the grant and Accessibility.
+    /// Once a second during a session: the idle timeout, the grant and permission to post events.
     func tick() {
         guard let current = session else { return }
         if expired(current, at: clock()) {
             end(.timeout, notify: true)
         } else if !isAllowed(current.deviceID) {
             end(.disabled, notify: true)
-        } else if !accessibility() {
-            accessibilityTrusted = false
-            end(.permissionRequired, notify: true)
+        } else {
+            refreshInputAccess()
         }
     }
 
@@ -328,35 +328,24 @@ final class RemoteInputHost: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
     }
 
-    // MARK: Accessibility
+    // MARK: Permission to post mouse and keyboard events
 
-    func refreshAccessibility() {
-        let trusted = accessibility()
-        if accessibilityTrusted != trusted { accessibilityTrusted = trusted }
+    func refreshInputAccess() {
+        let allowed = canPostEvents()
+        if postEventAllowed != allowed { postEventAllowed = allowed }
+        if !allowed, session != nil { end(.permissionRequired, notify: true) }
     }
 
-    /// The user just turned remote control on: ask macOS for Accessibility once, if it is missing.
-    /// Never called at launch or for an incoming session.
+    /// Only a local opt-in can prompt. A phone cannot request a macOS permission.
     func remoteControlEnabled() {
-        refreshAccessibility()
-        if !accessibilityTrusted { requestAccessibility() }
+        refreshInputAccess()
+        guard !postEventAllowed else { return }
+        requestPostEventAccess()
+        refreshInputAccess()
     }
 }
 
 /// Remote control is usable: on for this Mac and granted to at least one device.
 func remoteControlEffectivelyEnabled(globalEnabled: Bool, deviceGrants: [String: Bool]) -> Bool {
     globalEnabled && deviceGrants.values.contains(true)
-}
-
-/// macOS Accessibility, which CGEvent posting needs. Asked for only when the user turns remote
-/// control on.
-enum AccessibilityAccess {
-    static func isTrusted() -> Bool { AXIsProcessTrusted() }
-
-    /// Shows macOS's own prompt, which leads to System Settings > Privacy & Security > Accessibility.
-    static func request() {
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-    }
-
-    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 }
